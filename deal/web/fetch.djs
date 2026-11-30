@@ -20,6 +20,10 @@ async command #Fetch:start(input, init) {
 
     if (request.redirect !== "follow")
         throw new TypeError("The host transport currently supports redirect:'follow' only.");
+    if (request.mode === "no-cors")
+        throw new TypeError("Opaque no-cors responses are not implemented by the host transport.");
+    if (request.cache === "force-cache" || request.cache === "only-if-cached")
+        throw new TypeError("The host transport does not implement browser cache lookup modes.");
     if (request.integrity)
         throw new TypeError("Subresource integrity is not available in the host transport.");
 
@@ -41,7 +45,8 @@ async command #Fetch:start(input, init) {
             Headers: Object.fromEntries(request.headers.entries()),
             Id: id,
             BodyBase64: request._hasBody ? Make.base64FromBytes(request._bytes) : null,
-            Credentials: request.credentials
+            Credentials: request.credentials,
+            Mode: request.mode
         });
 
         // Await the CLR Task directly. ClearScript's Task/Promise conversion
