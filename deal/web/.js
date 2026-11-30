@@ -154,11 +154,13 @@ class Request extends Body {
             throw new TypeError("Cannot construct a Request from a body that has already been consumed.");
         const source = input instanceof Request ? input : null;
         const hasBody = Object.prototype.hasOwnProperty.call(init, "body");
-        const bodyValue = hasBody ? init.body : source ? source._bodyValue : null;
-        const bodyPresent = bodyValue !== null && bodyValue !== undefined;
-        let body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
+        const bodyValue = hasBody ? init.body : source ? source._bytes : null;
+        const bodyPresent = hasBody
+            ? bodyValue !== null && bodyValue !== undefined
+            : source ? source._hasBody : false;
+        const body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
         super(body, false);
-        this._bodyValue = bodyValue;
+        this._bodyValue = bodyPresent ? body.slice() : null;
         this._hasBody = bodyPresent;
         this.url = source ? source.url : String(input);
         this.method = String(init.method !== undefined ? init.method : source ? source.method : "GET").toUpperCase();
