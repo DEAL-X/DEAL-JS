@@ -116,11 +116,13 @@ class DealBlob {
 const BlobType = typeof Blob !== "undefined" ? Blob : DealBlob;
 
 class Body {
-    constructor(bytes, bodyUsed = false) {
+    constructor(bytes, bodyUsed = false, hasBody = true) {
         this._bytes = Make.uint8Array(bytes);
         this.bodyUsed = !!bodyUsed;
+        this._hasBody = !!hasBody;
     }
     _consume() {
+        if (!this._hasBody) return Promise.resolve(this._bytes);
         if (this.bodyUsed) return Promise.reject(new TypeError("Body has already been consumed."));
         this.bodyUsed = true;
         return Promise.resolve(this._bytes);
@@ -166,8 +168,7 @@ class Request extends Body {
             if (!headers.has("content-type"))
                 headers.set("content-type", "application/x-www-form-urlencoded;charset=UTF-8");
         } else body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
-        super(body, false);
-        this._hasBody = bodyPresent;
+        super(body, false, bodyPresent);
         this.url = source ? source.url : String(input);
         this.method = String(init.method !== undefined ? init.method : source ? source.method : "GET").toUpperCase();
         if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(this.method) || ["CONNECT", "TRACE", "TRACK"].includes(this.method))
@@ -218,7 +219,7 @@ class Response extends Body {
             throw new RangeError("Response status must be 200-599, or 0 for an error response.");
         if ([204, 205, 304].includes(status) && body != null)
             throw new TypeError("Responses with status 204, 205, or 304 cannot have a body.");
-        super(bytes, false);
+        super(bytes, false, body != null);
         this.status = status;
         this.statusText = init.statusText || "";
         this.headers = new Headers(init.headers);
@@ -230,7 +231,7 @@ class Response extends Body {
     }
     clone() {
         if (this.bodyUsed) throw new TypeError("Body has already been consumed.");
-        return new Response(this._bytes.slice(), this);
+        return new Response(this._hasBody ? this._bytes.slice() : null, this);
     }
     static error() { return new Response(null, { status: 0, type: "error" }); }
     static redirect(url, status = 302) {
