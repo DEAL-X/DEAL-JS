@@ -15,5 +15,6 @@ namespace MiMFa.Net.Transfers
         public string Id { get; set; }
         public string BodyBase64 { get; set; }
         public string Credentials { get; set; } = "same-origin";
+        public string Mode { get; set; } = "cors";
     }
 }
