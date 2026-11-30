@@ -212,14 +212,15 @@ class Response extends Body {
     constructor(body = null, init = {}) {
         init = init == null ? {} : init;
         const bytes = body == null ? new Uint8Array(0) : Make.uint8Array(body);
-        this.status = init.status === undefined ? 200 : Number(init.status);
+        const status = init.status === undefined ? 200 : Number(init.status);
         const isError = init.type === "error";
-        if (!Number.isInteger(this.status) || this.status > 599 ||
-            (isError ? this.status !== 0 : this.status < 200))
+        if (!Number.isInteger(status) || status > 599 ||
+            (isError ? status !== 0 : status < 200))
             throw new RangeError("Response status must be 200-599, or 0 for an error response.");
-        if ([204, 205, 304].includes(this.status) && body != null)
+        if ([204, 205, 304].includes(status) && body != null)
             throw new TypeError("Responses with status 204, 205, or 304 cannot have a body.");
         super(bytes, false);
+        this.status = status;
         this.statusText = init.statusText || "";
         this.headers = new Headers(init.headers);
         this.url = init.url || "";
