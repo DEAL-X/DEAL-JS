@@ -150,6 +150,7 @@ class Body {
 // ------------------------------------------------------------
 class Request extends Body {
     constructor(input, init = {}) {
+        init = init == null ? {} : init;
         if (input instanceof Request && input.bodyUsed)
             throw new TypeError("Cannot construct a Request from a body that has already been consumed.");
         const source = input instanceof Request ? input : null;
@@ -158,7 +159,13 @@ class Request extends Body {
         const bodyPresent = hasBody
             ? bodyValue !== null && bodyValue !== undefined
             : source ? source._hasBody : false;
-        const body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
+        const headers = new Headers(init.headers !== undefined ? init.headers : source && source.headers);
+        let body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
+        if (typeof URLSearchParams !== "undefined" && bodyValue instanceof URLSearchParams) {
+            body = Make.uint8Array(bodyValue.toString());
+            if (!headers.has("content-type"))
+                headers.set("content-type", "application/x-www-form-urlencoded;charset=UTF-8");
+        }
         super(body, false);
         this._bodyValue = bodyPresent ? body.slice() : null;
         this._hasBody = bodyPresent;
@@ -166,7 +173,7 @@ class Request extends Body {
         this.method = String(init.method !== undefined ? init.method : source ? source.method : "GET").toUpperCase();
         if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(this.method) || ["CONNECT", "TRACE", "TRACK"].includes(this.method))
             throw new TypeError("Invalid request method.");
-        this.headers = new Headers(init.headers !== undefined ? init.headers : source && source.headers);
+        this.headers = headers;
         this.credentials = init.credentials !== undefined ? init.credentials : source ? source.credentials : "same-origin";
         this.cache = init.cache !== undefined ? init.cache : source ? source.cache : "default";
         this.mode = init.mode !== undefined ? init.mode : source ? source.mode : "cors";
