@@ -64,9 +64,9 @@ class Headers {
         return key.toLowerCase();
     }
     _value(value) {
-        const val = String(value).trim();
-        if (/[\r\n]/.test(val)) throw new TypeError("Invalid header value.");
-        return val;
+        const raw = String(value);
+        if (/[\r\n]/.test(raw)) throw new TypeError("Invalid header value.");
+        return raw.replace(/^[\t ]+|[\t ]+$/g, "");
     }
     append(name, value) {
         const key = this._name(name), val = this._value(value);
@@ -210,13 +210,16 @@ class Request extends Body {
 // ------------------------------------------------------------
 class Response extends Body {
     constructor(body = null, init = {}) {
+        init = init == null ? {} : init;
         const bytes = body == null ? new Uint8Array(0) : Make.uint8Array(body);
-        super(bytes, false);
         this.status = init.status === undefined ? 200 : Number(init.status);
         const isError = init.type === "error";
         if (!Number.isInteger(this.status) || this.status > 599 ||
             (isError ? this.status !== 0 : this.status < 200))
             throw new RangeError("Response status must be 200-599, or 0 for an error response.");
+        if ([204, 205, 304].includes(this.status) && body != null)
+            throw new TypeError("Responses with status 204, 205, or 304 cannot have a body.");
+        super(bytes, false);
         this.statusText = init.statusText || "";
         this.headers = new Headers(init.headers);
         this.url = init.url || "";
