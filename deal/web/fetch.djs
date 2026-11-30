@@ -1,7 +1,5 @@
-// DEAL Fetch compatibility layer for the ClearScript host.
-// Transfer owns URL resolution, HTTP/file transport, request validation,
-// response metadata, and byte encoding. This module only adapts the Web API
-// Request and Response objects to the native host bridge.
+// Fetch adapts the Web Fetch API objects to the native Transfer transport.
+// Request and Response behavior stays in JavaScript; Transfer handles only I/O.
 
 function getTransport() {
     const transport = typeof application !== "undefined" && application.Engine && application.Engine.Transfer;
@@ -12,71 +10,59 @@ function getTransport() {
 
 async command #Fetch:start(input, init) {
     let request;
+    const source = input instanceof Request ? input : null;
     try {
-        request = input instanceof Request && init === undefined
-            ? input.clone()
-            : new Request(input, init);
+        request = new Request(input, init);
     } catch (error) {
-        return Promise.reject(error);
+        throw error;
     }
 
+    if (source && source._hasBody)
+        source.bodyUsed = true;
+
     if (request.signal && request.signal.aborted)
-        return Promise.reject(abortError());
+        throw request.signal.reason || abortError();
 
-    // These options require browser security or lifecycle services that
-    // ClearScript does not provide. Reject them rather than silently ignoring.
     if (request.redirect !== "follow")
-        return Promise.reject(new TypeError("The host transport supports redirect:'follow' only."));
-    if (request.mode !== "cors")
-        return Promise.reject(new TypeError("The host transport supports mode:'cors' only; browser CORS is not emulated."));
-    if (request.cache !== "default")
-        return Promise.reject(new TypeError("Browser cache modes are not implemented by the host transport."));
+        throw new TypeError("The host transport currently supports redirect:'follow' only.");
     if (request.integrity)
-        return Promise.reject(new TypeError("Subresource integrity is not implemented by the host transport."));
-    if (request.referrer)
-        return Promise.reject(new TypeError("Browser referrer policy is not implemented by the host transport."));
-    if (request.keepalive)
-        return Promise.reject(new TypeError("Browser keepalive semantics are not implemented by the host transport."));
+        throw new TypeError("Subresource integrity is not available in the host transport.");
 
-    let transport, id, abortListener, operation;
+    let transport, id, abortListener;
     try {
         transport = getTransport();
         id = "fetch-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 
-        if (request.signal && typeof request.signal.addEventListener === "function") {
+        if (request.signal) {
             abortListener = () => transport.Abort(id);
             request.signal.addEventListener("abort", abortListener, { once: true });
         }
 
-        // The C# TransferRequest is the single boundary between DEAL's Fetch
-        // objects and the host transport. URL normalization happens in C#.
-        operation = transport.FetchRequestJsonAsync(JSON.stringify({
+        const requestJson = JSON.stringify({
             Method: request.method,
             Url: request.url,
             BaseAddress: typeof location !== "undefined" ? location.href : null,
             Timeout: request.timeout,
             Headers: Object.fromEntries(request.headers.entries()),
             Id: id,
-            BodyBase64: request._bytes.length
-                ? Make.base64FromBytes(request._bytes)
-                : null,
+            BodyBase64: request._hasBody ? Make.base64FromBytes(request._bytes) : null,
             Credentials: request.credentials
-        }));
-    } catch (error) {
-        if (abortListener) request.signal.removeEventListener("abort", abortListener);
-        return Promise.reject(error);
-    }
+        });
 
-    return Promise.resolve(operation).then(json => {
-        if (request.signal && request.signal.aborted) throw abortError();
+        // Await the CLR Task directly. ClearScript's Task/Promise conversion
+        // exposes it as a JavaScript awaitable; Promise.resolve(Task) is not
+        // needed and can expose CLR Task members in some host configurations.
+        const json = await transport.FetchRequestJsonAsync(requestJson);
 
-        // Transfer always returns response bytes as Base64. This avoids
-        // treating arbitrary text (HTML, JSON, etc.) as encoded binary data.
+        if (request.signal && request.signal.aborted)
+            throw request.signal.reason || abortError();
+
         const result = JSON.parse(String(json));
         const body = Make.bytesFromBase64(result.data || "");
         return new Response(body, result);
-    }).catch(error => {
-        if (request.signal && request.signal.aborted) throw abortError();
+    } catch (error) {
+        if (request.signal && request.signal.aborted)
+            throw request.signal.reason || abortError();
 
         const hostErrorName = error && (
             error.name ||
@@ -90,9 +76,10 @@ async command #Fetch:start(input, init) {
         )) throw timeoutError();
 
         throw error;
-    }).finally(() => {
-        if (abortListener) request.signal.removeEventListener("abort", abortListener);
-    });
+    } finally {
+        if (abortListener)
+            request.signal.removeEventListener("abort", abortListener);
+    }
 }
 
 command Fetch.isDealFetch = true;
