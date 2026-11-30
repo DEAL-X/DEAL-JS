@@ -178,10 +178,6 @@ namespace MiMFa.Net.Transfers
                 !string.Equals(credentials, "include", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Invalid Fetch credentials mode.", nameof(credentials));
 
-            if ((method == "GET" || method == "HEAD") &&
-                (data != null || bodyBase64 != null))
-                throw new InvalidOperationException("GET and HEAD requests cannot contain a body.");
-
             var cancellation = new CancellationTokenSource();
 
             if (timeout > 0)
@@ -278,10 +274,10 @@ namespace MiMFa.Net.Transfers
                             redirected = !UriEquals(finalUrl, requestUri),
 
                             // Text is transferred as text; binary content remains Base64.
-                            data = responseIsText
-                                ? DecodeText(responseBody, response.Content?.Headers?.ContentType?.CharSet)
-                                : Convert.ToBase64String(responseBody),
-                            dataEncoding = responseIsText ? "text" : "base64",
+                            // Keep the bridge representation unambiguous for every content type.
+                            // JavaScript receives bytes only after decoding this Base64 value.
+                            data = Convert.ToBase64String(responseBody),
+                            dataEncoding = "base64",
 
                             headers = responseHeaders
                         });
@@ -336,10 +332,8 @@ namespace MiMFa.Net.Transfers
                 statusText = "OK",
                 ok = true,
                 redirected = false,
-                data = IsTextContentType(contentType.Split(';')[0])
-                    ? DecodeText(bytes, contentType.Contains(";") ? contentType.Substring(contentType.IndexOf(';') + 1).Replace("charset=", "").Trim() : null)
-                    : Convert.ToBase64String(bytes),
-                dataEncoding = IsTextContentType(contentType.Split(';')[0]) ? "text" : "base64",
+                data = Convert.ToBase64String(bytes),
+                dataEncoding = "base64",
                 headers = headers
             });
         }
@@ -391,6 +385,24 @@ namespace MiMFa.Net.Transfers
                 case ".pdf": return "application/pdf";
                 default: return "application/octet-stream";
             }
+        }
+
+        /// <summary>
+        /// Executes a complete Fetch request described by JSON and returns a JSON string.
+        /// Keeping the bridge as a string avoids ClearScript's CLR object conversion
+        /// from changing the shape or encoding of large response bodies.
+        /// </summary>
+        public async Task<string> FetchJsonAsync(string requestJson)
+        {
+            if (string.IsNullOrWhiteSpace(requestJson))
+                throw new ArgumentException("The Fetch request is missing.", nameof(requestJson));
+
+            var request = JsonConvert.DeserializeObject<TransferRequest>(requestJson);
+            if (request == null)
+                throw new ArgumentException("The Fetch request is invalid.", nameof(requestJson));
+
+            var result = await FetchAsync(request).ConfigureAwait(false);
+            return result.ToString(Formatting.None);
         }
 
         /// <summary>JSON bridge for script hosts that do not expose Newtonsoft types.</summary>
