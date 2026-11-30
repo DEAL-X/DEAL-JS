@@ -235,8 +235,6 @@ namespace MiMFa.Net.Transfers
                         var responseBody = response.Content == null
                             ? Array.Empty<byte>()
                             : await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-                        var responseIsText = IsTextContentType(response.Content?.Headers?.ContentType?.MediaType);
-
                         var responseHeaders =
                             new Dictionary<string, string>(
                                 StringComparer.OrdinalIgnoreCase);
@@ -338,36 +336,6 @@ namespace MiMFa.Net.Transfers
             });
         }
 
-        private static bool IsTextContentType(string mediaType)
-        {
-            if (string.IsNullOrWhiteSpace(mediaType)) return false;
-            mediaType = mediaType.Trim();
-            return mediaType.StartsWith("text/", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("application/javascript", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("application/xml", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string DecodeText(byte[] bytes, string charset)
-        {
-            if (!string.IsNullOrWhiteSpace(charset))
-            {
-                try
-                {
-                    charset = charset.Trim().Trim('"');
-                    return System.Text.Encoding.GetEncoding(charset).GetString(bytes);
-                }
-                catch (ArgumentException)
-                {
-                    // Fall back to UTF-8 when the server declares an unknown charset.
-                }
-            }
-            return System.Text.Encoding.UTF8.GetString(bytes);
-        }
-
         private static string GetContentType(string path)
         {
             switch (Path.GetExtension(path).ToLowerInvariant())
@@ -392,7 +360,7 @@ namespace MiMFa.Net.Transfers
         /// Keeping the bridge as a string avoids ClearScript's CLR object conversion
         /// from changing the shape or encoding of large response bodies.
         /// </summary>
-        public async Task<string> FetchJsonAsync(string requestJson)
+        public async Task<string> FetchRequestJsonAsync(string requestJson)
         {
             if (string.IsNullOrWhiteSpace(requestJson))
                 throw new ArgumentException("The Fetch request is missing.", nameof(requestJson));
