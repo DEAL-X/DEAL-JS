@@ -263,6 +263,10 @@ namespace MiMFa.Net.Transfers
 
                         foreach (var header in response.Headers)
                         {
+                            if (string.Equals(header.Key, "Set-Cookie", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(header.Key, "Set-Cookie2", StringComparison.OrdinalIgnoreCase))
+                                continue;
+
                             responseHeaders[header.Key] =
                                 string.Join(", ", header.Value);
                         }
