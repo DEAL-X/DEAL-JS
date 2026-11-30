@@ -58,7 +58,8 @@ async command #Fetch:start(input, init) {
             throw request.signal.reason || abortError();
 
         const result = JSON.parse(String(json));
-        const body = Make.bytesFromBase64(result.data || "");
+        const noBody = request.method === "HEAD" || [204, 205, 304].includes(Number(result.status));
+        const body = noBody ? null : Make.bytesFromBase64(result.data || "");
         return new Response(body, result);
     } catch (error) {
         if (request.signal && request.signal.aborted)
