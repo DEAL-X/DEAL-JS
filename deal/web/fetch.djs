@@ -53,6 +53,7 @@ command #Fetch:start(input, init) {
         operation = transport.FetchRequestJsonAsync(JSON.stringify({
             Method: request.method,
             Url: request.url,
+            BaseAddress: typeof location !== "undefined" ? location.href : null,
             Timeout: request.timeout,
             Headers: Object.fromEntries(request.headers.entries()),
             Id: id,
