@@ -119,8 +119,19 @@ namespace MiMFa.Net.Transfers
             if (Resource != null && !string.IsNullOrWhiteSpace(request.BaseAddress))
                 request.Url = Resource.Normalize(request.Url, request.BaseAddress);
 
+            if (!string.Equals(request.Mode, "cors", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(request.Mode, "same-origin", StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException("The host transport supports Fetch mode 'cors' and 'same-origin' only.");
+
+            if (string.Equals(request.Mode, "same-origin", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var targetUri) ||
+                    !IsSameOrigin(targetUri, request.BaseAddress))
+                    throw new InvalidOperationException("A same-origin Fetch request cannot target another origin.");
+            }
+
             return FetchAsync(request.Method, request.Url, request.Data, request.ContentType,
-                request.Timeout, request.Headers, request.Id, request.BodyBase64, request.Credentials);
+                request.Timeout, request.Headers, request.Id, request.BodyBase64, request.Credentials, request.BaseAddress);
         }
 
         public JObject Fetch(
@@ -154,7 +165,8 @@ namespace MiMFa.Net.Transfers
             JObject headers = null,
             string id = null,
             string bodyBase64 = null,
-            string credentials = "same-origin")
+            string credentials = "same-origin",
+            string baseAddress = null)
         {
             if (!IsAlive || _client == null)
                 throw new ObjectDisposedException(nameof(Transfer));
@@ -214,7 +226,11 @@ namespace MiMFa.Net.Transfers
                     // caller-supplied Cookie value and apply the host cookie jar
                     // only when credentials are not omitted.
                     request.Headers.Remove("Cookie");
-                    if (!string.Equals(credentials, "omit", StringComparison.OrdinalIgnoreCase))
+                    bool sendCredentials =
+                        string.Equals(credentials, "include", StringComparison.OrdinalIgnoreCase) ||
+                        (string.Equals(credentials, "same-origin", StringComparison.OrdinalIgnoreCase) &&
+                         IsSameOrigin(requestUri, baseAddress));
+                    if (sendCredentials)
                     {
                         string cookieHeader = _cookies.GetCookieHeader(requestUri);
                         if (!string.IsNullOrEmpty(cookieHeader))
@@ -226,7 +242,7 @@ namespace MiMFa.Net.Transfers
                         HttpCompletionOption.ResponseContentRead,
                         cancellation.Token).ConfigureAwait(false))
                     {
-                        if (!string.Equals(credentials, "omit", StringComparison.OrdinalIgnoreCase))
+                        if (sendCredentials)
                         {
                             if (response.Headers.TryGetValues("Set-Cookie", out var setCookies))
                             {
@@ -247,6 +263,10 @@ namespace MiMFa.Net.Transfers
 
                         foreach (var header in response.Headers)
                         {
+                            if (string.Equals(header.Key, "Set-Cookie", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(header.Key, "Set-Cookie2", StringComparison.OrdinalIgnoreCase))
+                                continue;
+
                             responseHeaders[header.Key] =
                                 string.Join(", ", header.Value);
                         }
@@ -565,6 +585,17 @@ namespace MiMFa.Net.Transfers
         // ------------------------------------------------------------
         // Utilities
         // ------------------------------------------------------------
+
+        private static bool IsSameOrigin(Uri requestUri, string baseAddress)
+        {
+            if (requestUri == null ||
+                !Uri.TryCreate(baseAddress, UriKind.Absolute, out var baseUri))
+                return false;
+
+            return string.Equals(requestUri.Scheme, baseUri.Scheme, StringComparison.OrdinalIgnoreCase) &&
+                   string.Equals(requestUri.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase) &&
+                   requestUri.Port == baseUri.Port;
+        }
 
         private bool UriEquals(string first, Uri second)
         {

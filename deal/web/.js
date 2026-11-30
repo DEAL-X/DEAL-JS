@@ -64,9 +64,9 @@ class Headers {
         return key.toLowerCase();
     }
     _value(value) {
-        const val = String(value).trim();
-        if (/[\r\n]/.test(val)) throw new TypeError("Invalid header value.");
-        return val;
+        const raw = String(value);
+        if (/[\r\n]/.test(raw)) throw new TypeError("Invalid header value.");
+        return raw.replace(/^[\t ]+|[\t ]+$/g, "");
     }
     append(name, value) {
         const key = this._name(name), val = this._value(value);
@@ -116,11 +116,13 @@ class DealBlob {
 const BlobType = typeof Blob !== "undefined" ? Blob : DealBlob;
 
 class Body {
-    constructor(bytes, bodyUsed = false) {
+    constructor(bytes, bodyUsed = false, hasBody = true) {
         this._bytes = Make.uint8Array(bytes);
         this.bodyUsed = !!bodyUsed;
+        this._hasBody = !!hasBody;
     }
     _consume() {
+        if (!this._hasBody) return Promise.resolve(this._bytes);
         if (this.bodyUsed) return Promise.reject(new TypeError("Body has already been consumed."));
         this.bodyUsed = true;
         return Promise.resolve(this._bytes);
@@ -150,24 +152,45 @@ class Body {
 // ------------------------------------------------------------
 class Request extends Body {
     constructor(input, init = {}) {
+        init = init == null ? {} : init;
         if (input instanceof Request && input.bodyUsed)
             throw new TypeError("Cannot construct a Request from a body that has already been consumed.");
         const source = input instanceof Request ? input : null;
         const hasBody = Object.prototype.hasOwnProperty.call(init, "body");
-        const body = hasBody ? Make.uint8Array(init.body) : source ? source._bytes.slice() : new Uint8Array(0);
-        super(body, false);
+        const bodyValue = hasBody ? init.body : source ? source._bytes : null;
+        const bodyPresent = hasBody
+            ? bodyValue !== null && bodyValue !== undefined
+            : source ? source._hasBody : false;
+        const headers = new Headers(init.headers !== undefined ? init.headers : source && source.headers);
+        let body;
+        if (typeof URLSearchParams !== "undefined" && bodyValue instanceof URLSearchParams) {
+            body = Make.uint8Array(bodyValue.toString());
+            if (!headers.has("content-type"))
+                headers.set("content-type", "application/x-www-form-urlencoded;charset=UTF-8");
+        } else body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
+        super(body, false, bodyPresent);
         this.url = source ? source.url : String(input);
-        this.method = String(init.method || (source && source.method) || "GET").toUpperCase();
-        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(this.method)) throw new TypeError("Invalid request method.");
-        this.headers = new Headers(init.headers !== undefined ? init.headers : source && source.headers);
-        this.credentials = init.credentials || (source && source.credentials) || "same-origin";
-        this.cache = init.cache || (source && source.cache) || "default";
-        this.mode = init.mode || (source && source.mode) || "cors";
-        this.redirect = init.redirect || (source && source.redirect) || "follow";
-        this.referrer = init.referrer || (source && source.referrer) || "";
-        this.integrity = init.integrity || (source && source.integrity) || "";
+        this.method = String(init.method !== undefined ? init.method : source ? source.method : "GET").toUpperCase();
+        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(this.method) || ["CONNECT", "TRACE", "TRACK"].includes(this.method))
+            throw new TypeError("Invalid request method.");
+        this.headers = headers;
+        this.credentials = init.credentials !== undefined ? init.credentials : source ? source.credentials : "same-origin";
+        this.cache = init.cache !== undefined ? init.cache : source ? source.cache : "default";
+        this.mode = init.mode !== undefined ? init.mode : source ? source.mode : "cors";
+        this.redirect = init.redirect !== undefined ? init.redirect : source ? source.redirect : "follow";
+        this.referrer = init.referrer !== undefined ? init.referrer : source ? source.referrer : "about:client";
+        this.referrerPolicy = init.referrerPolicy !== undefined ? init.referrerPolicy : source ? source.referrerPolicy : "";
+        this.integrity = init.integrity !== undefined ? init.integrity : source ? source.integrity : "";
         this.keepalive = init.keepalive === undefined ? !!(source && source.keepalive) : !!init.keepalive;
         this.signal = init.signal || (source && source.signal) || null;
+        if (!["omit", "same-origin", "include"].includes(this.credentials))
+            throw new TypeError("Invalid credentials mode.");
+        if (!["same-origin", "no-cors", "cors"].includes(this.mode))
+            throw new TypeError("Invalid request mode.");
+        if (!["follow", "error", "manual"].includes(this.redirect))
+            throw new TypeError("Invalid redirect mode.");
+        if (this.cache !== "default" && !["no-store", "reload", "no-cache", "force-cache", "only-if-cached"].includes(this.cache))
+            throw new TypeError("Invalid cache mode.");
         if (this.signal != null && (
             typeof this.signal.aborted !== "boolean" ||
             typeof this.signal.addEventListener !== "function" ||
@@ -175,7 +198,7 @@ class Request extends Body {
         )) throw new TypeError("Request.signal must be an AbortSignal.");
         this.timeout = init.timeout !== undefined ? Number(init.timeout) : source ? source.timeout : 30000;
         if (!Number.isFinite(this.timeout) || this.timeout < 0) throw new TypeError("Request timeout must be a non-negative number.");
-        if ((this.method === "GET" || this.method === "HEAD") && this._bytes.length)
+        if ((this.method === "GET" || this.method === "HEAD") && this._hasBody)
             throw new TypeError("Request with GET or HEAD method cannot have a body.");
         if (this.method === "GET" || this.method === "HEAD") this._bytes = new Uint8Array(0);
     }
@@ -187,11 +210,17 @@ class Request extends Body {
 // ------------------------------------------------------------
 class Response extends Body {
     constructor(body = null, init = {}) {
+        init = init == null ? {} : init;
         const bytes = body == null ? new Uint8Array(0) : Make.uint8Array(body);
-        super(bytes, false);
-        this.status = init.status === undefined ? 200 : Number(init.status);
-        if (!Number.isInteger(this.status) || this.status < 0 || this.status > 599)
-            throw new RangeError("Response status must be an integer between 0 and 599.");
+        const status = init.status === undefined ? 200 : Number(init.status);
+        const isError = init.type === "error";
+        if (!Number.isInteger(status) || status > 599 ||
+            (isError ? status !== 0 : status < 200))
+            throw new RangeError("Response status must be 200-599, or 0 for an error response.");
+        if ([204, 205, 304].includes(status) && body != null)
+            throw new TypeError("Responses with status 204, 205, or 304 cannot have a body.");
+        super(bytes, false, body != null);
+        this.status = status;
         this.statusText = init.statusText || "";
         this.headers = new Headers(init.headers);
         this.url = init.url || "";
@@ -202,7 +231,7 @@ class Response extends Body {
     }
     clone() {
         if (this.bodyUsed) throw new TypeError("Body has already been consumed.");
-        return new Response(this._bytes.slice(), this);
+        return new Response(this._hasBody ? this._bytes.slice() : null, this);
     }
     static error() { return new Response(null, { status: 0, type: "error" }); }
     static redirect(url, status = 302) {
