@@ -199,14 +199,6 @@ class Response extends Body {
         this.type = init.type || "default";
         this.ok = this.status >= 200 && this.status <= 299;
 
-        // DEAL convenience alias: expose the unconsumed response payload as
-        // text while retaining the standard text(), json(), and arrayBuffer()
-        // body readers.
-        Object.defineProperty(this, "data", {
-            enumerable: true,
-            configurable: false,
-            get: () => Make.textFromBytes(this._bytes)
-        });
     }
     clone() {
         if (this.bodyUsed) throw new TypeError("Body has already been consumed.");
