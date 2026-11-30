@@ -113,6 +113,12 @@ namespace MiMFa.Net.Transfers
         public Task<JObject> FetchAsync(TransferRequest request)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
+
+            // Resolve relative addresses against the caller's current document
+            // when available; absolute URLs remain unchanged.
+            if (Resource != null && !string.IsNullOrWhiteSpace(request.BaseAddress))
+                request.Url = Resource.Normalize(request.Url, request.BaseAddress);
+
             return FetchAsync(request.Method, request.Url, request.Data, request.ContentType,
                 request.Timeout, request.Headers, request.Id, request.BodyBase64, request.Credentials);
         }
@@ -178,10 +184,6 @@ namespace MiMFa.Net.Transfers
                 !string.Equals(credentials, "include", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Invalid Fetch credentials mode.", nameof(credentials));
 
-            if ((method == "GET" || method == "HEAD") &&
-                (data != null || bodyBase64 != null))
-                throw new InvalidOperationException("GET and HEAD requests cannot contain a body.");
-
             var cancellation = new CancellationTokenSource();
 
             if (timeout > 0)
@@ -239,8 +241,6 @@ namespace MiMFa.Net.Transfers
                         var responseBody = response.Content == null
                             ? Array.Empty<byte>()
                             : await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-                        var responseIsText = IsTextContentType(response.Content?.Headers?.ContentType?.MediaType);
-
                         var responseHeaders =
                             new Dictionary<string, string>(
                                 StringComparer.OrdinalIgnoreCase);
@@ -277,11 +277,10 @@ namespace MiMFa.Net.Transfers
 
                             redirected = !UriEquals(finalUrl, requestUri),
 
-                            // Text is transferred as text; binary content remains Base64.
-                            data = responseIsText
-                                ? DecodeText(responseBody, response.Content?.Headers?.ContentType?.CharSet)
-                                : Convert.ToBase64String(responseBody),
-                            dataEncoding = responseIsText ? "text" : "base64",
+                            // Keep the bridge representation unambiguous for every content type.
+                            // JavaScript receives bytes only after decoding this Base64 value.
+                            data = Convert.ToBase64String(responseBody),
+                            dataEncoding = "base64",
 
                             headers = responseHeaders
                         });
@@ -336,42 +335,10 @@ namespace MiMFa.Net.Transfers
                 statusText = "OK",
                 ok = true,
                 redirected = false,
-                data = IsTextContentType(contentType.Split(';')[0])
-                    ? DecodeText(bytes, contentType.Contains(";") ? contentType.Substring(contentType.IndexOf(';') + 1).Replace("charset=", "").Trim() : null)
-                    : Convert.ToBase64String(bytes),
-                dataEncoding = IsTextContentType(contentType.Split(';')[0]) ? "text" : "base64",
+                data = Convert.ToBase64String(bytes),
+                dataEncoding = "base64",
                 headers = headers
             });
-        }
-
-        private static bool IsTextContentType(string mediaType)
-        {
-            if (string.IsNullOrWhiteSpace(mediaType)) return false;
-            mediaType = mediaType.Trim();
-            return mediaType.StartsWith("text/", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("application/javascript", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("application/xml", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ||
-                mediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string DecodeText(byte[] bytes, string charset)
-        {
-            if (!string.IsNullOrWhiteSpace(charset))
-            {
-                try
-                {
-                    charset = charset.Trim().Trim('"');
-                    return System.Text.Encoding.GetEncoding(charset).GetString(bytes);
-                }
-                catch (ArgumentException)
-                {
-                    // Fall back to UTF-8 when the server declares an unknown charset.
-                }
-            }
-            return System.Text.Encoding.UTF8.GetString(bytes);
         }
 
         private static string GetContentType(string path)
@@ -391,6 +358,24 @@ namespace MiMFa.Net.Transfers
                 case ".pdf": return "application/pdf";
                 default: return "application/octet-stream";
             }
+        }
+
+        /// <summary>
+        /// Executes a complete Fetch request described by JSON and returns a JSON string.
+        /// Keeping the bridge as a string avoids ClearScript's CLR object conversion
+        /// from changing the shape or encoding of large response bodies.
+        /// </summary>
+        public async Task<string> FetchRequestJsonAsync(string requestJson)
+        {
+            if (string.IsNullOrWhiteSpace(requestJson))
+                throw new ArgumentException("The Fetch request is missing.", nameof(requestJson));
+
+            var request = JsonConvert.DeserializeObject<TransferRequest>(requestJson);
+            if (request == null)
+                throw new ArgumentException("The Fetch request is invalid.", nameof(requestJson));
+
+            var result = await FetchAsync(request).ConfigureAwait(false);
+            return result.ToString(Formatting.None);
         }
 
         /// <summary>JSON bridge for script hosts that do not expose Newtonsoft types.</summary>

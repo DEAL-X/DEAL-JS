@@ -7,6 +7,7 @@ namespace MiMFa.Net.Transfers
     {
         public string Method { get; set; } = "GET";
         public string Url { get; set; }
+        public string BaseAddress { get; set; }
         public string Data { get; set; }
         public string ContentType { get; set; } = "application/json";
         public int Timeout { get; set; } = 30000;

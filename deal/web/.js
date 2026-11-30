@@ -198,6 +198,7 @@ class Response extends Body {
         this.redirected = !!init.redirected;
         this.type = init.type || "default";
         this.ok = this.status >= 200 && this.status <= 299;
+
     }
     clone() {
         if (this.bodyUsed) throw new TypeError("Body has already been consumed.");

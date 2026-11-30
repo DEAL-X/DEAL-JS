@@ -1,89 +1,83 @@
 // DEAL Fetch compatibility layer for the ClearScript host.
-// This implements the supported Fetch request/response subset over Transfer.
-// The hosting V8ScriptEngine must enable EnableTaskPromiseConversion so the
-// .NET Task<JObject> returned by FetchAsync becomes awaitable by JavaScript.
-// Browser-only features (CORS enforcement, service workers, streaming bodies,
-// cache modes and browser-origin policy) are not simulated.
+// Transfer owns URL resolution, HTTP/file transport, request validation,
+// response metadata, and byte encoding. This module only adapts the Web API
+// Request and Response objects to the native host bridge.
 
-// ------------------------------------------------------------
-// Native transport bridge
-// ------------------------------------------------------------
 function getTransport() {
     const transport = typeof application !== "undefined" && application.Engine && application.Engine.Transfer;
     if (!transport) throw new Error("The DEAL Transfer host is not available.");
     if (!transport.IsAlive) transport.Initial();
     return transport;
 }
-command #Fetch:start(input, init = {}) {
+
+command #Fetch:start(input, init) {
     let request;
     try {
-        request = input instanceof Request && init === undefined ? input.clone() : new Request(input, init);
-    } catch (error) { return Promise.reject(error); }
+        request = input instanceof Request && init === undefined
+            ? input.clone()
+            : new Request(input, init);
+    } catch (error) {
+        return Promise.reject(error);
+    }
 
-    if (request.signal && request.signal.aborted) return Promise.reject(abortError());
+    if (request.signal && request.signal.aborted)
+        return Promise.reject(abortError());
+
+    // These options require browser security or lifecycle services that
+    // ClearScript does not provide. Reject them rather than silently ignoring.
     if (request.redirect !== "follow")
-        return Promise.reject(new TypeError("The host transport currently supports redirect:'follow' only."));
+        return Promise.reject(new TypeError("The host transport supports redirect:'follow' only."));
     if (request.mode !== "cors")
-        return Promise.reject(new TypeError("The host Fetch transport supports mode:'cors' only; it does not emulate browser CORS or navigation modes."));
-    if (request.credentials !== "omit" && request.credentials !== "same-origin" && request.credentials !== "include")
-        return Promise.reject(new TypeError("Invalid credentials mode."));
-    // There is no browser-origin context in ClearScript. The host treats
-    // same-origin and include identically; omit is enforced by Transfer.
+        return Promise.reject(new TypeError("The host transport supports mode:'cors' only; browser CORS is not emulated."));
     if (request.cache !== "default")
-        return Promise.reject(new TypeError("The host Fetch transport does not implement browser cache modes."));
+        return Promise.reject(new TypeError("Browser cache modes are not implemented by the host transport."));
     if (request.integrity)
-        return Promise.reject(new TypeError("Subresource integrity is not implemented by the host Fetch transport."));
+        return Promise.reject(new TypeError("Subresource integrity is not implemented by the host transport."));
     if (request.referrer)
-        return Promise.reject(new TypeError("Browser referrer policy is not implemented by the host Fetch transport."));
+        return Promise.reject(new TypeError("Browser referrer policy is not implemented by the host transport."));
     if (request.keepalive)
-        return Promise.reject(new TypeError("Browser keepalive semantics are not implemented by the host Fetch transport."));
+        return Promise.reject(new TypeError("Browser keepalive semantics are not implemented by the host transport."));
 
     let transport, id, abortListener, operation;
     try {
         transport = getTransport();
         id = "fetch-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-        const bodyBase64 = request._bytes.length ? Make.base64FromBytes(request._bytes) : null;
-        const headersJson = JSON.stringify(Object.fromEntries(request.headers.entries()));
+
         if (request.signal && typeof request.signal.addEventListener === "function") {
             abortListener = () => transport.Abort(id);
             request.signal.addEventListener("abort", abortListener, { once: true });
         }
-        const pathProvider = typeof application !== "undefined" && application.Engine && application.Engine.Resource;
-        const baseAddress = typeof location !== "undefined" ? location.href : null;
-        const resolvedUrl = pathProvider ? pathProvider.Normalize(request.url, baseAddress) : request.url;
-        operation = transport.FetchJsonAsync(request.method, resolvedUrl, null, null, request.timeout, headersJson, id, bodyBase64, request.credentials);
+
+        // The C# TransferRequest is the single boundary between DEAL's Fetch
+        // objects and the host transport. URL normalization happens in C#.
+        operation = transport.FetchRequestJsonAsync(JSON.stringify({
+            Method: request.method,
+            Url: request.url,
+            BaseAddress: typeof location !== "undefined" ? location.href : null,
+            Timeout: request.timeout,
+            Headers: Object.fromEntries(request.headers.entries()),
+            Id: id,
+            BodyBase64: request._bytes.length
+                ? Make.base64FromBytes(request._bytes)
+                : null,
+            Credentials: request.credentials
+        }));
     } catch (error) {
         if (abortListener) request.signal.removeEventListener("abort", abortListener);
         return Promise.reject(error);
     }
 
-    return Promise.resolve(operation).then(nativeResult => {
+    return Promise.resolve(operation).then(json => {
         if (request.signal && request.signal.aborted) throw abortError();
-        const result = JSON.parse(nativeResult.ToString());
-        // The host bridge normally returns Base64 text. Accept byte arrays as
-        // well so older/custom Transfer implementations remain interoperable.
-        let responseBytes;
-        if (result.dataEncoding === "text") {
-            responseBytes = Make.uint8Array(result.data || "");
-        } else if (Array.isArray(result.data)) {
-            responseBytes = Make.uint8Array(result.data);
-        } else if (result.data == null || typeof result.data === "string") {
-            responseBytes = Make.bytesFromBase64(result.data || "");
-        } else {
-            throw new TypeError("Unexpected Fetch response body type from Transfer: " +
-                Object.prototype.toString.call(result.data) + ".");
-        }
-        const response = new Response(responseBytes, {
-            status: result.status,
-            statusText: result.statusText,
-            headers: result.headers,
-            url: result.url,
-            redirected: result.redirected,
-            type: result.type || "basic"
-        });
-        return response;
+
+        // Transfer always returns response bytes as Base64. This avoids
+        // treating arbitrary text (HTML, JSON, etc.) as encoded binary data.
+        const result = JSON.parse(String(json));
+        const body = Make.bytesFromBase64(result.data || "");
+        return new Response(body, result);
     }).catch(error => {
         if (request.signal && request.signal.aborted) throw abortError();
+
         const hostErrorName = error && (
             error.name ||
             (error.GetType && error.GetType().Name) ||
@@ -94,6 +88,7 @@ command #Fetch:start(input, init = {}) {
             hostErrorName === "TaskCanceledException" ||
             /task.*cancel|canceled|cancelled/i.test(String(error && error.message || ""))
         )) throw timeoutError();
+
         throw error;
     }).finally(() => {
         if (abortListener) request.signal.removeEventListener("abort", abortListener);
