@@ -50,7 +50,7 @@ command #Fetch:start(input, init) {
 
         // The C# TransferRequest is the single boundary between DEAL's Fetch
         // objects and the host transport. URL normalization happens in C#.
-        operation = transport.FetchJsonAsync(JSON.stringify({
+        operation = transport.FetchRequestJsonAsync(JSON.stringify({
             Method: request.method,
             Url: request.url,
             Timeout: request.timeout,
