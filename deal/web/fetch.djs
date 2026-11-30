@@ -9,13 +9,8 @@ function getTransport() {
 }
 
 async command #Fetch:start(input, init) {
-    let request;
     const source = input instanceof Request ? input : null;
-    try {
-        request = new Request(input, init);
-    } catch (error) {
-        throw error;
-    }
+    const request = new Request(input, init);
 
     if (source && source._hasBody)
         source.bodyUsed = true;
