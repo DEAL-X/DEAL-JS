@@ -9,7 +9,7 @@ namespace MiMFa.Net.Transfers
         public string Url { get; set; }
         public string BaseAddress { get; set; }
         public string Data { get; set; }
-        public string ContentType { get; set; } = "application/json";
+        public string ContentType { get; set; }
         public int Timeout { get; set; } = 30000;
         public JObject Headers { get; set; }
         public string Id { get; set; }
