@@ -10,7 +10,7 @@ function getTransport() {
     return transport;
 }
 
-command #Fetch:start(input, init) {
+async command #Fetch:start(input, init) {
     let request;
     try {
         request = input instanceof Request && init === undefined

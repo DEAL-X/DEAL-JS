@@ -325,14 +325,12 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (string.IsNullOrWhiteSpace(path)) return 0;
             path = Uri.UnescapeDataString(path);
-            var compiler = this.Engine as MiMFa.Engine.Engine;
-            if (compiler == null) return 0;
-            var resolved = (compiler as Engine)?.Resource?.Normalize(path) ?? path;
+            var resolved = Engine.Resource.Normalize(path) ?? path;
             if (Uri.TryCreate(resolved, UriKind.Absolute, out var address) &&
                 (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps))
                 return UseUrl(resolved, force);
             else if (address != null && address.IsFile) path = address.LocalPath;
-            var val = compiler?.Resource?.Normalize(path);
+            var val = Engine.Resource.Normalize(path);
             if (!string.IsNullOrEmpty(val) && val.EndsWith(@"\")) return UseFolder(val, force);
             int num;
             return (num = UseFile(val, force)) > 0 ? num : UseFolder(val, force);
@@ -363,14 +361,13 @@ namespace MiMFa.Engine.DEAL.JS
             int results = 0;
             try
             {
-                var rp = Engine.Resource;
-                if (rp != null && rp.Exists(folder))
+                if (Engine.Resource.Exists(folder))
                 {
-                    var res = UseFile(folder + Path.DirectorySeparatorChar + Engine.Resource.DefaultName, force);
-                    if (res > 0) return res;
+                    results = UseFile(folder + Path.DirectorySeparatorChar + Engine.Resource.DefaultName, force);
+                    if (results > 0) return results;
                     else
                     {
-                        foreach (var adrs in rp.GetFolderContents(folder))
+                        foreach (var adrs in Engine.Resource.GetFolderContents(folder))
                         {
                             if (adrs.IsFile) results += UseFile(adrs.Path, force);
                             else if (adrs.IsFolder) results += UseFolder(adrs.Path, force);
@@ -390,19 +387,17 @@ namespace MiMFa.Engine.DEAL.JS
             file = Engine.Resource.Normalize(file);
             try
             {
-                var compiler = this.Engine as MiMFa.Engine.Engine;
-                var rp = compiler?.Resource;
-                if (!force && (compiler as Engine).HasDependency(file)) return 1;
-                if (rp != null && rp.Exists(file))
+                if (!force && Engine.HasDependency(file)) return 1;
+                if (Engine.Resource.Exists(file))
                 {
                     if (!Regex.IsMatch(file, @"[/\\]\.(deal|djs|js)$", RegexOptions.IgnoreCase))
-                        num += UseFile(rp.ParentDirectory(file).TrimEnd('/', '\\') + Path.DirectorySeparatorChar);
-                    int c = (compiler as Engine).Dependencies.Count;
-                    (compiler as Engine).UseDependency(
-                        new Input(rp.GetFileText(file, System.Text.Encoding.UTF8), file),
+                        num += UseFile(Engine.Resource.ParentDirectory(file).TrimEnd('/', '\\') + Path.DirectorySeparatorChar);
+                    int c = Engine.Dependencies.Count;
+                    Engine.UseDependency(
+                        new Input(Engine.Resource.GetFileText(file, System.Text.Encoding.UTF8), file),
                         force
                     );
-                    return num + (compiler as Engine).Dependencies.Count - c;
+                    return num + Engine.Dependencies.Count - c;
                 }
             }
             catch { }

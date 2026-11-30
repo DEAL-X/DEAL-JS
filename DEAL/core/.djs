@@ -1,9 +1,6 @@
-use deal/core;
-
 reserve number = "Number";
-
-reserve #object:identifier = "Object";
-reserve #array:identifier = "Array";
-reserve #math:identifier = "Math";
-reserve #string:identifier = "String";
-reserve #json:identifier = "JSON";
+reserve object = "Object";
+reserve array = "Array";
+reserve math = "Math";
+reserve string = "String";
+reserve json = "JSON";
