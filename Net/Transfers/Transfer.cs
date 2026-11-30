@@ -113,6 +113,12 @@ namespace MiMFa.Net.Transfers
         public Task<JObject> FetchAsync(TransferRequest request)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
+
+            // Resolve relative addresses against the caller's current document
+            // when available; absolute URLs remain unchanged.
+            if (Resource != null && !string.IsNullOrWhiteSpace(request.BaseAddress))
+                request.Url = Resource.Normalize(request.Url, request.BaseAddress);
+
             return FetchAsync(request.Method, request.Url, request.Data, request.ContentType,
                 request.Timeout, request.Headers, request.Id, request.BodyBase64, request.Credentials);
         }
@@ -271,7 +277,6 @@ namespace MiMFa.Net.Transfers
 
                             redirected = !UriEquals(finalUrl, requestUri),
 
-                            // Text is transferred as text; binary content remains Base64.
                             // Keep the bridge representation unambiguous for every content type.
                             // JavaScript receives bytes only after decoding this Base64 value.
                             data = Convert.ToBase64String(responseBody),
