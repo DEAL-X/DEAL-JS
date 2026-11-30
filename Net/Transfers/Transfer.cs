@@ -119,6 +119,17 @@ namespace MiMFa.Net.Transfers
             if (Resource != null && !string.IsNullOrWhiteSpace(request.BaseAddress))
                 request.Url = Resource.Normalize(request.Url, request.BaseAddress);
 
+            if (!string.Equals(request.Mode, "cors", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(request.Mode, "same-origin", StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException("The host transport supports Fetch mode 'cors' and 'same-origin' only.");
+
+            if (string.Equals(request.Mode, "same-origin", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var targetUri) ||
+                    !IsSameOrigin(targetUri, request.BaseAddress))
+                    throw new InvalidOperationException("A same-origin Fetch request cannot target another origin.");
+            }
+
             return FetchAsync(request.Method, request.Url, request.Data, request.ContentType,
                 request.Timeout, request.Headers, request.Id, request.BodyBase64, request.Credentials, request.BaseAddress);
         }
