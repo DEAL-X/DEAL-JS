@@ -160,14 +160,13 @@ class Request extends Body {
             ? bodyValue !== null && bodyValue !== undefined
             : source ? source._hasBody : false;
         const headers = new Headers(init.headers !== undefined ? init.headers : source && source.headers);
-        let body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
+        let body;
         if (typeof URLSearchParams !== "undefined" && bodyValue instanceof URLSearchParams) {
             body = Make.uint8Array(bodyValue.toString());
             if (!headers.has("content-type"))
                 headers.set("content-type", "application/x-www-form-urlencoded;charset=UTF-8");
-        }
+        } else body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
         super(body, false);
-        this._bodyValue = bodyPresent ? body.slice() : null;
         this._hasBody = bodyPresent;
         this.url = source ? source.url : String(input);
         this.method = String(init.method !== undefined ? init.method : source ? source.method : "GET").toUpperCase();
