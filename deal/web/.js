@@ -154,20 +154,34 @@ class Request extends Body {
             throw new TypeError("Cannot construct a Request from a body that has already been consumed.");
         const source = input instanceof Request ? input : null;
         const hasBody = Object.prototype.hasOwnProperty.call(init, "body");
-        const body = hasBody ? Make.uint8Array(init.body) : source ? source._bytes.slice() : new Uint8Array(0);
+        const bodyValue = hasBody ? init.body : source ? source._bodyValue : null;
+        const bodyPresent = bodyValue !== null && bodyValue !== undefined;
+        let body = bodyValue == null ? new Uint8Array(0) : Make.uint8Array(bodyValue);
         super(body, false);
+        this._bodyValue = bodyValue;
+        this._hasBody = bodyPresent;
         this.url = source ? source.url : String(input);
-        this.method = String(init.method || (source && source.method) || "GET").toUpperCase();
-        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(this.method)) throw new TypeError("Invalid request method.");
+        this.method = String(init.method !== undefined ? init.method : source ? source.method : "GET").toUpperCase();
+        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(this.method) || ["CONNECT", "TRACE", "TRACK"].includes(this.method))
+            throw new TypeError("Invalid request method.");
         this.headers = new Headers(init.headers !== undefined ? init.headers : source && source.headers);
-        this.credentials = init.credentials || (source && source.credentials) || "same-origin";
-        this.cache = init.cache || (source && source.cache) || "default";
-        this.mode = init.mode || (source && source.mode) || "cors";
-        this.redirect = init.redirect || (source && source.redirect) || "follow";
-        this.referrer = init.referrer || (source && source.referrer) || "";
-        this.integrity = init.integrity || (source && source.integrity) || "";
+        this.credentials = init.credentials !== undefined ? init.credentials : source ? source.credentials : "same-origin";
+        this.cache = init.cache !== undefined ? init.cache : source ? source.cache : "default";
+        this.mode = init.mode !== undefined ? init.mode : source ? source.mode : "cors";
+        this.redirect = init.redirect !== undefined ? init.redirect : source ? source.redirect : "follow";
+        this.referrer = init.referrer !== undefined ? init.referrer : source ? source.referrer : "about:client";
+        this.referrerPolicy = init.referrerPolicy !== undefined ? init.referrerPolicy : source ? source.referrerPolicy : "";
+        this.integrity = init.integrity !== undefined ? init.integrity : source ? source.integrity : "";
         this.keepalive = init.keepalive === undefined ? !!(source && source.keepalive) : !!init.keepalive;
         this.signal = init.signal || (source && source.signal) || null;
+        if (!["omit", "same-origin", "include"].includes(this.credentials))
+            throw new TypeError("Invalid credentials mode.");
+        if (!["same-origin", "no-cors", "cors"].includes(this.mode))
+            throw new TypeError("Invalid request mode.");
+        if (!["follow", "error", "manual"].includes(this.redirect))
+            throw new TypeError("Invalid redirect mode.");
+        if (this.cache !== "default" && !["no-store", "reload", "no-cache", "force-cache", "only-if-cached"].includes(this.cache))
+            throw new TypeError("Invalid cache mode.");
         if (this.signal != null && (
             typeof this.signal.aborted !== "boolean" ||
             typeof this.signal.addEventListener !== "function" ||
@@ -175,7 +189,7 @@ class Request extends Body {
         )) throw new TypeError("Request.signal must be an AbortSignal.");
         this.timeout = init.timeout !== undefined ? Number(init.timeout) : source ? source.timeout : 30000;
         if (!Number.isFinite(this.timeout) || this.timeout < 0) throw new TypeError("Request timeout must be a non-negative number.");
-        if ((this.method === "GET" || this.method === "HEAD") && this._bytes.length)
+        if ((this.method === "GET" || this.method === "HEAD") && this._hasBody)
             throw new TypeError("Request with GET or HEAD method cannot have a body.");
         if (this.method === "GET" || this.method === "HEAD") this._bytes = new Uint8Array(0);
     }
@@ -190,8 +204,10 @@ class Response extends Body {
         const bytes = body == null ? new Uint8Array(0) : Make.uint8Array(body);
         super(bytes, false);
         this.status = init.status === undefined ? 200 : Number(init.status);
-        if (!Number.isInteger(this.status) || this.status < 0 || this.status > 599)
-            throw new RangeError("Response status must be an integer between 0 and 599.");
+        const isError = init.type === "error";
+        if (!Number.isInteger(this.status) || this.status > 599 ||
+            (isError ? this.status !== 0 : this.status < 200))
+            throw new RangeError("Response status must be 200-599, or 0 for an error response.");
         this.statusText = init.statusText || "";
         this.headers = new Headers(init.headers);
         this.url = init.url || "";
