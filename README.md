@@ -772,7 +772,15 @@ The common object hierarchy is:
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept. `Cookies.Document` is based on the standard `document.cookie` API; `Cookies.All` uses the Chromium CDP cookie command and is not available through Firefox.
 
-A `BrowserTab` exposes synchronous `Id`, `Url`, `Title`, `Window`, and `Windows` properties. Its common navigation and history methods include `Load`, `Navigate`, `Reload`, `Back`, `Forward`, `Go`, `Locate`, and `Relocate`. Browser-level operations are `Open`, `Activate`, and `Close`. The current tab can also be closed with `browser.Tab.Close()`.
+Navigation methods are available at three scopes, with matching URL and timeout arguments for `Load`, `Navigate`, and `Go` (the timeout is optional and defaults to the driver's setting):
+
+- `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
+- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `Back`, `Forward`, `GoBack`, `GoForward`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that tab.
+- `browser.Tab.Window` exposes the same tab-scoped navigation methods. It is the page's JavaScript `window` proxy, not a separate browser-process window; its navigation methods operate on the tab that owns it.
+- `Go(delta)` is also available on the tab and window proxies for relative history movement. `Go(url, timeout)` navigates to an address. The overloads keep the URL and history forms distinct.
+- The non-`Async` methods are synchronous; each operation has a corresponding `...Async()` method.
+
+Browser-level operations also include `Open`, `Activate`, and `Close`. The current tab can be closed with `browser.Tab.Close()`.
 
 The Window proxy exposes `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, `Cookies`, and `Storage`. Their public properties are PascalCase. Examples include:
 
