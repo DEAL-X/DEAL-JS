@@ -70,7 +70,7 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 - `browser.tab.window` is the page's JavaScript `window` proxy. It exposes the same tab-scoped navigation methods as `browser.tab`; it does not create or select a different browser tab.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history.
 - `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
-- `browser.tab.close()` closes the current tab and refreshes the current-tab reference.
+- `browser.tab.close()` and `browser.tab.window.close()` close the owning tab and refresh the current-tab reference; `browser.close()` closes the browser instance.
 - `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle. `browser.tabs.get(id)` retrieves a tab by ID.
 - `browser.activate(tab)` activates a tab and updates the current-tab reference.
 
