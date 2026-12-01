@@ -2,7 +2,7 @@
 
 These are manual smoke-test scripts, not a standalone test framework. Run each `.djs` file through the DEAL.JS engine with `deal/web` available, a configured ClearScript V8 host, and the browser/Transfer services initialized.
 
-- [Navigation-Handlers-Smoke-Test.djs](runtime/Navigation-Handlers-Smoke-Test.djs) checks `current`, `back`, `next`, `loaded`, and refreshed browser-object references across `load` and `go`.
+- [Navigation-Handlers-Smoke-Test.djs](runtime/Navigation-Handlers-Smoke-Test.djs) checks `current`, `back`, `next`, `loaded`, and refreshed browser-object references across `load`, multiple `go` navigations, and repeated back navigation. The DEAL commands use the asynchronous browser APIs.
 - [Fetch-Handlers-Smoke-Test.djs](runtime/Fetch-Handlers-Smoke-Test.djs) checks that `fetched` changes on a successful response and resets after a rejected request.
 
 The navigation test visits `example.com` and `example.org`; the Fetch test needs outbound HTTPS access. A successful .NET build does not replace these runtime checks.

@@ -10,20 +10,28 @@ async function runNavigationHandlersSmokeTest() {
 
     assert(loaded === true, "loaded must be true after load completes.");
     assert(current === firstUrl, "current must contain the loaded page URL.");
-    assert(back === null && next === null, "load opens a new tab and clears unknown history values.");
+    assert(back === null && next === null, "load opens a new tab and resets the tracked history.");
+    assert(tab !== null && window !== null && document !== null, "load must refresh tab, window, and document.");
 
     const secondUrl = String(await go("https://example.org/"));
     assert(loaded === true, "loaded must be true after go completes.");
     assert(current === secondUrl, "current must contain the latest navigated URL.");
-    assert(back === firstUrl, "back must contain the URL before the latest go.");
-    assert(next === null, "next must be cleared after a new forward navigation.");
+    assert(back === firstUrl, "back must contain the previous URL.");
+    assert(next === null, "next must be null after a new navigation.");
+
+    const thirdUrl = String(await go("https://example.net/"));
+    assert(current === thirdUrl && back === secondUrl, "a second navigation must advance the tracked history.");
 
     const returnedUrl = String(await go(null));
-    assert(loaded === true, "loaded must be true after going back.");
-    assert(current === returnedUrl && current === firstUrl, "current must follow the browser's back navigation.");
-    assert(next === secondUrl, "next must contain the URL that was left when going back.");
-    assert(back === null, "back must be null when no earlier DEAL-managed entry is known.");
-    assert(tab !== null && String(tab.Url) === current, "tab must refresh to the newly current browser tab.");
+    assert(current === returnedUrl && current === secondUrl, "go(null) must navigate to the previous entry.");
+    assert(back === firstUrl, "back must move to the entry before the current one.");
+    assert(next === thirdUrl, "next must preserve the forward entry after going back.");
+
+    await go(null);
+    assert(current === firstUrl, "a second go(null) must move back another entry.");
+    assert(back === null && next === secondUrl, "back and next must describe the adjacent known entries.");
+    assert(tab !== null && String(tab.Url) === current, "tab must refresh to the current browser tab.");
+    assert(window !== null && document !== null, "window and document must refresh after navigation.");
 
     return true;
 }

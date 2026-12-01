@@ -10,9 +10,16 @@ command document = null;
 var _BROWSER_navigationEntries = [];
 var _BROWSER_navigationIndex = -1;
 
-function BROWSER_initializeHandlers (refresh = false) {
+async function BROWSER_initializeHandlers (refresh = false) {
     if(refresh || tab === null) {
-        tab = application.Engine.Browser.Tab;
+        const tabs = await application.Engine.Browser.GetTabsAsync();
+        tab = null;
+        for (let i = 0; i < tabs.Count; i++) {
+            if (tabs[i].IsCurrent) {
+                tab = tabs[i];
+                break;
+            }
+        }
         window = tab === null ? null : tab.Window;
         document = window === null ? null : window.Document;
     }

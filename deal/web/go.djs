@@ -7,8 +7,8 @@ async command #Go:start() {
     const goingBack = address == null || String(address).trim() === "";
     try {
         const result = arguments.length > 1
-            ? await application.Engine.Browser.Go(address, arguments[1])
-            : await application.Engine.Browser.Go(address);
+            ? await application.Engine.Browser.GoAsync(address, arguments[1])
+            : await application.Engine.Browser.GoAsync(address);
         current = result == null ? null : String(result);
 
         if (current === null) {
@@ -43,7 +43,7 @@ async command #Go:start() {
             ? _BROWSER_navigationEntries[_BROWSER_navigationIndex + 1]
             : null;
         loaded = current !== null;
-        BROWSER_initializeHandlers(true);
+        await BROWSER_initializeHandlers(true);
         return result;
     } catch (reason) {
         loaded = false;
