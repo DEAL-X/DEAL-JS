@@ -14,7 +14,8 @@ namespace MiMFa.Engine.DEAL.JS
 
         public int BreakSectionSwitch { get; set; } = 0;
         public int BreakSequenceSwitch { get; set; } = 0;
-        public string ArgumentName { get; set; } = "argument";
+        public string DataArgumentName { get; set; } = "data";
+        public string ReasonArgumentName { get; set; } = "reason";
         public string[] EqualSigns => new string[] { "=", "=>", "->", "be", "of", "in" };
         public string[] AssignSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in" };
         public string[] BreakSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in", "as", "is", "==", "===" };
@@ -832,13 +833,20 @@ namespace MiMFa.Engine.DEAL.JS
                     case "then":
                     case "otherwise":
                     case "anyway":
+                        var args = new List<Node>();
                         if (node.Token.Is("otherwise"))
+                        {
+                            args.Add(Engine.CreateNode(ReasonArgumentName, NodeType.Chunk, TokenType.Keyword));
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}catch");
+                        }
                         else if (node.Token.Is("anyway"))
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}finally");
                         else
+                        {
+                            args.Add(Engine.CreateNode(DataArgumentName, NodeType.Chunk, TokenType.Keyword));
+                            args.Add(Engine.CreateNode(ReasonArgumentName, NodeType.Chunk, TokenType.Keyword));
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
-
+                        }
                         if (next == null) return new Node();
                         if (Engine.IsDelimiters(next) || next.Is(BreakSigns))
                         {
@@ -855,9 +863,9 @@ namespace MiMFa.Engine.DEAL.JS
                             var child = NormalCompactAssembleNode(walker);
                             if (child != null)
                                 if (child.Is(NodeType.BlockStructure))
-                                    child = Engine.CreateCallableNode(Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
+                                    child = Engine.CreateCallableNode(child, args.ToArray());
                                 else if (!child.Is(NodeType.CallStructure) || child.Count > 0)
-                                    child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateLineNode(child)), Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
+                                    child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateLineNode(child)), args.ToArray());
                             return node.Update(NodeType.CallStructure).Add(child);
                         }
 
@@ -870,7 +878,7 @@ namespace MiMFa.Engine.DEAL.JS
                             Engine.CreatePackNode(
                                 Engine.CreateCallableNode(
                                     TrimmedCompactAssembleNode(walker),
-                                    Engine.CreateNode(ArgumentName)
+                                    Engine.CreateNode(DataArgumentName)
                                     )
                                 )
                             );
@@ -883,9 +891,9 @@ namespace MiMFa.Engine.DEAL.JS
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
                                 Engine.CreateCallableNode(
-                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({ArgumentName}) === index"),
-                                    Engine.CreateNode(ArgumentName)),
-                                    Engine.CreateNode(ArgumentName)
+                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({DataArgumentName}) === index"),
+                                    Engine.CreateNode(DataArgumentName)),
+                                    Engine.CreateNode(DataArgumentName)
                                     )
                                 )
                             );

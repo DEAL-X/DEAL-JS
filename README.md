@@ -109,10 +109,8 @@ DEAL follows **five** main principles:
     * So the previous instructions will compile to the pure JavaScript code below:
     ```js
     for(const url of list) browser.open(url).then((data) => {
-        handle(data);
         append(all("h3#title"), destination);
-    }).catch((data) => {
-        handle(data);
+    }).catch((reason) => {
         log.error(`Could not load the ${url}!`);
     });
     ```
@@ -347,9 +345,9 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     It will compile to:7
     ```js
     new Promise((resolve, reject)=>js-procedure)
-        .then((data)=>js-procedure)
-        .catch((data)=>js-procedure)
-        .finally((data)=>js-procedure)
+        .then((data, reason)=>js-procedure)
+        .catch((reason)=>js-procedure)
+        .finally(()=>js-procedure)
     ```
 
 #### Collections
@@ -705,7 +703,7 @@ There are multiple defined variables accessible globally, which users can intera
     DOCUMENT 		        // The current loaded document in the tab window
     ```
     ```ts
-    DATA				    // The received data object
+    DATA				    // First inputted object in the auto generated functions
     ```
     ```ts
     CURRENT     		    // The current navigated entry
@@ -751,10 +749,10 @@ Fetch("https://example.com/data", {
     method: "GET",
     headers: { "Accept": "application/json" },
     timeout: 15000
-}).then((argument)=>{
+}).then((data, reason)=>{
     if (data.ok)
         print(await data.json());
-}).catch((argument)=>{
+}).catch((reason)=>{
     Log.error("HTTP " + data.status);
 });
 ```
