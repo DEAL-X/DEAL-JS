@@ -808,7 +808,7 @@ The File System Access API is accessed through the browser's native file pickers
 
 Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.
 
-The navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
+Navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), browser/tab/window scope checks are in [Browser-Navigation-Scope-Smoke-Test.djs](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
 
 #### Current-tab tracking and closing
 
