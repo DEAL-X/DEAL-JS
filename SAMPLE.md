@@ -226,7 +226,7 @@ The samples are grouped by purpose:
 - [tests/](Samples/tests/) — manual runtime smoke tests for navigation handlers and Fetch response state.
 - [tutorials/](Samples/tutorials/) — progressive DEAL.JS examples combining navigation, Fetch, and handler identifiers.
 
-Start with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation smoke test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs) and [Fetch smoke test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs).
+Start with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation-handler smoke test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), [browser navigation-scope smoke test](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and [Fetch smoke test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs).
 
 DEAL.JS runs on ClearScript V8 with `V8ScriptEngineFlags.EnableArrayConversion` enabled. ClearScript marshals a JavaScript array as a CLR `object[]`; it does not construct a strongly typed `string[]` from a JavaScript array. Consequently, pass arrays directly only when the target API accepts the converted array type, or provide a narrow array adapter for APIs whose main implementation accepts a generic collection interface.
 
