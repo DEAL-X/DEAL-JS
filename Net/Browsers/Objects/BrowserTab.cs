@@ -42,7 +42,11 @@ namespace MiMFa.Net.Browsers.Objects
             if (page == null) throw new ArgumentNullException(nameof(page));
         }
 
-        public void Dispose() => Close();
+        public void Dispose()
+        {
+            try { Close(); }
+            catch { /* The browser session owns and disposes its page sessions. */ }
+        }
 
         public string Load(string address) => LoadAsync(address).GetAwaiter().GetResult();
         public Task<string> LoadAsync(string address) => Page.ReplaceNavigateAsync(ResolveAddress(address));
