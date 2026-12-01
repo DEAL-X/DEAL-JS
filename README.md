@@ -724,7 +724,7 @@ There are multiple defined variables accessible globally, which users can intera
     ITS				        // The current object or class will accessible through this one
     ```
 
-These five values are global, case-insensitive handler identifiers. `current`, `back`, and `next` contain URL strings or `null`. The `load` command opens a new tab, sets `current` to its URL, and clears `back` and `next`. The `go(url)` command navigates the current tab, moves the previous `current` into `back`, and clears `next`. Calling `go(null)` goes back one browser-history entry, moves the previous `current` into `next`, and clears `back`.
+These five values are global, case-insensitive handler identifiers. `current`, `back`, and `next` contain URL strings or `null`. The `load` command opens a new tab, sets `current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current tab, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `current`, `back`, and `next` from the adjacent known entries.
 
 `loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
 

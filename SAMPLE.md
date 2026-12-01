@@ -89,7 +89,7 @@ async function main() {
 main();
 ```
 
-`current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe navigation performed through these DEAL commands; they do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is pending or after failure, and true after successful navigation.
+`current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe the adjacent entries known through DEAL's `load` and `go` commands. A new `load` starts a new tracked sequence; `go(url)` discards tracked forward entries; and `go(null)` moves backward while keeping the known forward entry in `next`. They do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is pending or after failure, and true after successful navigation.
 
 Select the browser from the .NET host. Chrome is the backward-compatible default; Edge shares the Chromium driver implementation, while Firefox uses WebDriver BiDi:
 
