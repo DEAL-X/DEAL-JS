@@ -49,9 +49,11 @@ namespace MiMFa.Net.Browsers.Objects
         }
 
         public string Load(string address, int timeoutMilliseconds = 0) => LoadAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
-        public Task<string> LoadAsync(string address, int timeoutMilliseconds = 0) => Page.ReplaceNavigateAsync(ResolveAddress(address), timeoutMilliseconds);
+        public Task<string> LoadAsync(string address, int timeoutMilliseconds = 0) =>
+            Page.ReplaceNavigateAsync(ResolveAddress(string.IsNullOrWhiteSpace(address) ? "about:blank" : address), ResolveTimeout(timeoutMilliseconds));
         public string Navigate(string address, int timeoutMilliseconds = 0) => NavigateAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
-        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 0) => Page.NavigateAsync(ResolveAddress(address), timeoutMilliseconds);
+        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 0) =>
+            Page.NavigateAsync(ResolveAddress(address), ResolveTimeout(timeoutMilliseconds));
         public string Reload() => ReloadAsync().GetAwaiter().GetResult();
         public Task<string> ReloadAsync() => Page.ReloadAsync();
         public string Back() => BackAsync().GetAwaiter().GetResult();
@@ -62,8 +64,9 @@ namespace MiMFa.Net.Browsers.Objects
         public Task<string> ForwardAsync() => Page.GoForwardAsync();
         public string GoForward() => Forward();
         public Task<string> GoForwardAsync() => ForwardAsync();
-        public string Go(string address, int timeoutMilliseconds = 0) => Navigate(address, timeoutMilliseconds);
-        public Task<string> GoAsync(string address, int timeoutMilliseconds = 0) => NavigateAsync(address, timeoutMilliseconds);
+        public string Go(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
+        public Task<string> GoAsync(string address, int timeoutMilliseconds = 0) =>
+            string.IsNullOrWhiteSpace(address) ? BackAsync() : NavigateAsync(address, timeoutMilliseconds);
         public string Go(int delta) => GoAsync(delta).GetAwaiter().GetResult();
         public Task<string> GoAsync(int delta) => Page.GoAsync(delta);
         public string SetLocation(string address, bool addHistoryEntry = false) => SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult();
@@ -111,6 +114,7 @@ namespace MiMFa.Net.Browsers.Objects
         }
 
         internal string ResolveAddress(string address) => _browser.Resource == null ? address : _browser.Resource.Normalize(address, Page.Url);
+        private int ResolveTimeout(int timeoutMilliseconds) => timeoutMilliseconds > 0 ? timeoutMilliseconds : _browser.Timeout;
 
         private static string NormalizePickerOptions(string optionsJson)
         {
