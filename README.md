@@ -18,7 +18,7 @@ DEAL is a **declarative**, **abstract**, **deterministic**, **explicit**, **hybr
 
 DEAL.JS does not attempt to translate unrestricted natural language directly into executable programs. Instead, it defines a constrained grammatical language whose instructions have explicit compilation semantics, while allowing ordinary JavaScript to coexist freely within the same source.
 
-Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) are organized into [tests](Samples/tests/), [tutorials](Samples/tutorials/), and [practicals](Samples/practicals/). DEAL source is the primary format throughout; JavaScript snapshots are retained where useful as compiler expectations or results.
+Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) include runtime [tests](Samples/tests/) and [tutorials](Samples/tutorials/). DEAL source is the primary format throughout.
 
 
 ## Main principles
@@ -706,23 +706,29 @@ There are multiple defined variables accessible globally, which users can intera
     DATA				    // First inputted object in the auto generated functions
     ```
     ```ts
-    CURRENT     		    // The current navigated entry
+    current                 // URL of the current entry navigated through DEAL
     ```
     ```ts
-    BACK     			    // The previous navigated entry
+    back                    // The previous known navigation URL, or null
     ```
     ```ts
-    NEXT     			    // The forward navigated entry
+    next                    // The next known navigation URL after going back, or null
     ```
     ```ts
-    LOADED				    // The current document was loaded successfully or not
+    loaded                  // Whether the latest load/go operation completed successfully
     ```
     ```ts
-    FETCHED			        // The current response was received successfully or not
+    fetched                 // Whether the latest fetch produced a Response successfully
     ```
     ```ts
     ITS				        // The current object or class will accessible through this one
     ```
+
+These five values are global, case-insensitive handler identifiers. `current`, `back`, and `next` contain URL strings or `null`. The `load` command opens a new tab, sets `current` to its URL, and clears `back` and `next`. The `go(url)` command navigates the current tab, moves the previous `current` into `back`, and clears `next`. Calling `go(null)` goes back one browser-history entry, moves the previous `current` into `next`, and clears `back`.
+
+`loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
+
+The navigation values track URLs known through DEAL's `load` and `go` commands; they are not an enumeration of the browser's complete native history. Navigation performed directly through the browser UI or other APIs does not update these three values.
 
 ### Native web runtime
 
@@ -733,31 +739,23 @@ DEAL.JS separates HTTP transport from browser-page control. The same web library
 The JavaScript `fetch` compatibility layer converts request bodies to bytes, transfers binary data through Base64, and converts the native response into a JavaScript `Response`.
 
 ```deal
-Fetch "https://example.com/data", {
-    method: "GET",
-    headers: { "Accept": "application/json" },
-    timeout: 15000
-};
-then if data ok, print await data json();
-otherwise log error "HTTP " + data status;
-```
-
-It compiles to ordinary JavaScript:
-
-```javascript
-Fetch("https://example.com/data", {
-    method: "GET",
-    headers: { "Accept": "application/json" },
-    timeout: 15000
-}).then((data, reason)=>{
-    if (data.ok)
-        print(await data.json());
-}).catch((reason)=>{
-    Log.error("HTTP " + data.status);
-});
+Def async FetchExample() be {
+    Consider response be await fetch("https://example.com/data", {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        timeout: 15000
+    });
+    If response.ok,
+        Print await response.json();
+    Otherwise,
+        Log.error("HTTP " + response.status);
+}
+FetchExample();
 ```
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
+
+The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
 The common object hierarchy is:
 
 - `BROWSER`: the `Browser` provider.
@@ -799,7 +797,7 @@ The File System Access API is accessed through the browser's native file pickers
 
 Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.
 
-The native browser test is [Browser-Driver-Smoke-Test.js](Samples/tests/runtime/Browser-Driver-Smoke-Test.js); run it once with each driver configured by the .NET host. The Chromium-specific file-picker checks remain in [Browser-Object-Model-Smoke-Test.js](Samples/tests/runtime/Browser-Object-Model-Smoke-Test.js). Fetch and local-file checks are in [Native-Web-Smoke-Test.js](Samples/tests/runtime/Native-Web-Smoke-Test.js).
+The navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
 
 #### Current-tab tracking and closing
 
@@ -812,9 +810,9 @@ When `browser.Tab.Close()` closes the current tab, the provider waits for the cl
 The shared `Router` normalizes incomplete web addresses and resolves local paths. Browser navigation, Fetch, the legacy `Send` request helper, and remote `USE`/`REUSE` module resolution use the same provider.
 
 ```javascript
-browser.tab.load("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
+browser.tab.load("./SAMPLE.md");
 
-Consider response be await fetch("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
+Consider response be await fetch("./SAMPLE.md");
 Consider html be await response.text();
 ```
 
@@ -865,14 +863,11 @@ engine.AddHostObject("host", new ExtendedHostFunctions());
 Use `Use deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
 ## DEAL.JS samples
 
-The sample collection is divided by intent rather than keeping unrelated files together:
+The sample collection currently contains:
 
-- **[Tests](Samples/tests/)** contains DEAL and JavaScript compiler stress inputs, their expected JavaScript and captured result files, plus browser and Fetch smoke tests.
-- **[Tutorials](Samples/tutorials/)** contains progressive, commented DEAL.JS examples intended to teach the language and its browser integration.
-- **[Practicals](Samples/practicals/)** contains larger, adaptable workflows, including browser scraping and the research-catalog processing pipeline.
+- **[Tests](Samples/tests/)** — manual runtime smoke tests for navigation state and Fetch response state.
+- **[Tutorials](Samples/tutorials/)** — a progressive example combining browser navigation, Fetch, and the global handler identifiers.
 
-The [Research Catalog Processing](Samples/practicals/Research-Catalog-Processing.djs) fixture validates five synthetic records, expecting two accepted records and three rejections (duplicate identifier, missing price, and out-of-range discount), with explicit checks for derived values and provenance metadata.
-
-For the recommended learning path, begin with [01 - Getting Started](Samples/tutorials/01-Getting-Started.djs), continue with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), and then study [Web Scraping 1](Samples/practicals/Web-Scraping-1.djs).
+Start with the [browser and Fetch tutorial](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs) and [Fetch test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs) in a configured host.
 
 

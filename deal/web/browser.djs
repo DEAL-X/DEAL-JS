@@ -7,10 +7,16 @@ command tab = null;
 command window = null;
 command document = null;
 
-function BROWSER_initializeHandlers () {
-	if(tab === null) {
-		tab = application.Engine.Browser.Tab;
-		window = application.Engine.Browser.Tab.Window;
-		document = application.Engine.Browser.Tab.Window.Document;
-	}
+command current = null;
+command back = null;
+command next = null;
+command loaded = false;
+command fetched = false;
+
+function BROWSER_initializeHandlers (refresh = false) {
+    if(refresh || tab === null) {
+        tab = application.Engine.Browser.Tab;
+        window = tab === null ? null : tab.Window;
+        document = window === null ? null : window.Document;
+    }
 }
