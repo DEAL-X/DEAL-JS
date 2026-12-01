@@ -67,6 +67,8 @@ namespace MiMFa.Net.Browsers.Objects
         public Task<string> LocateAsync(string address) => Tab.LocateAsync(address);
         public string Relocate(string address) => Tab.Relocate(address);
         public Task<string> RelocateAsync(string address) => Tab.RelocateAsync(address);
+        public bool Close() => Tab.Close();
+        public Task<bool> CloseAsync() => Tab.CloseAsync();
         public string GetName() => GetNameAsync().GetAwaiter().GetResult();
         public Task<string> GetNameAsync() => EvaluateAsync("window.name");
         public string GetInnerWidth() => GetInnerWidthAsync().GetAwaiter().GetResult();
