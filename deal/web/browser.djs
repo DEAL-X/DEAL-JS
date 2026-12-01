@@ -1,5 +1,5 @@
 use deal/core;
-use deal/make/logical.djs;
+use deal/make/logical;
 
 command #browser:identifier = application.Engine.Browser;
 
@@ -7,8 +7,7 @@ command tab = null;
 command window = null;
 command document = null;
 
-var _BROWSER_navigationEntries = [];
-var _BROWSER_navigationIndex = -1;
+command loaded = false;
 
 async function BROWSER_initializeHandlers (refresh = false) {
     if(refresh || tab === null) {

@@ -1,4 +1,7 @@
-use ./browser;
+use deal/core;
+use deal/make/logical;
+
+command fetched = false;
 
 // Fetch adapts the Web Fetch API objects to the native Transfer transport.
 // Request and Response behavior stays in JavaScript; Transfer handles only I/O.
