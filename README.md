@@ -780,7 +780,7 @@ Navigation methods are available at three scopes, with matching URL and timeout 
 - `Go(delta)` is also available on the tab and window proxies for relative history movement. `Go(url, timeout)` navigates to an address. The overloads keep the URL and history forms distinct.
 - The non-`Async` methods are synchronous; each operation has a corresponding `...Async()` method.
 
-Browser-level operations also include `Open`, `Activate`, and `Close`. The current tab can be closed with `browser.Tab.Close()`.
+Browser-level operations also include `Open`, `Activate`, and `Close`. Both `browser.Tab.Close()` and `browser.Tab.Window.Close()` close the tab in their respective scopes; `browser.Close()` closes the browser instance.
 
 The Window proxy exposes `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, `Cookies`, and `Storage`. Their public properties are PascalCase. Examples include:
 
