@@ -81,14 +81,26 @@ namespace MiMFa.Net.Browsers
         public Task<BrowserPage> LoadAsync(string url, int timeoutMilliseconds = 0) => Session.LoadAsync(url, timeoutMilliseconds);
         public string Reload() => Session.Reload();
         public Task<string> ReloadAsync() => Session.ReloadAsync();
+        public string Navigate(string address, int timeoutMilliseconds = 0) => Go(address, timeoutMilliseconds);
+        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds);
         public string Go(string address, int timeoutMilliseconds = 0) => Session.Go(address, timeoutMilliseconds);
         public Task<string> GoAsync(string address, int timeoutMilliseconds = 0) => Session.GoAsync(address, timeoutMilliseconds);
+        public string Go(int delta) => Tab?.Go(delta);
+        public Task<string> GoAsync(int delta) => Tab == null ? Task.FromResult<string>(null) : Tab.GoAsync(delta);
+        public string Back() => GoBack();
+        public Task<string> BackAsync() => GoBackAsync();
         public string GoBack() => Session.GoBack();
         public Task<string> GoBackAsync() => Session.GoBackAsync();
+        public string Forward() => GoForward();
+        public Task<string> ForwardAsync() => GoForwardAsync();
         public string GoForward() => Session.GoForward();
         public Task<string> GoForwardAsync() => Session.GoForwardAsync();
         public string SetLocation(string address, bool addHistoryEntry = false) => Session.SetLocation(address, addHistoryEntry);
         public Task<string> SetLocationAsync(string address, bool addHistoryEntry = false) => Session.SetLocationAsync(address, addHistoryEntry);
+        public string Locate(string address) => SetLocation(address, false);
+        public Task<string> LocateAsync(string address) => SetLocationAsync(address, false);
+        public string Relocate(string address) => SetLocation(address, true);
+        public Task<string> RelocateAsync(string address) => SetLocationAsync(address, true);
 
         internal JObject SendBrowserCommand(string method, JObject parameters = null)
         {
