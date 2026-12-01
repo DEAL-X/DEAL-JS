@@ -682,28 +682,31 @@ There are multiple defined variables accessible globally, which users can intera
 * A very small set of them defined bult-in variables (application, browser, window, document, its, ...)
 * Some of the global variables that will update based on the current status are named Handler Identifiers, including:
     ```ts
-    APPLICATION 		    // The current application (MiMFa Scraper)
+    application 		    // The current application (MiMFa Scraper)
     ```
     ```ts
-    BROWSER 			    // The current browser
+    browser 			    // The current browser
     ```
     ```ts
-    TAB   		            // The current tab
+    tab   		            // The current tab
     ```
     ```ts
-    WINDOW   		        // The current tab window
+    window   		        // The current tab window
     ```
     ```ts
-    NAVIGATOR			    // The current tab window navigator
+    navigator			    // The current tab window navigator
     ```
     ```ts
-    HISTORY 			    // The current tab window navigator history
+    history 			    // The current tab window navigator history
     ```
     ```ts
-    DOCUMENT 		        // The current loaded document in the tab window
+    document 		        // The current loaded document in the tab window
     ```
     ```ts
-    DATA				    // First inputted object in the auto generated functions
+    data				    // First inputted object in the auto generated functions
+    ```
+    ```ts
+    reason				    // Exception object in the auto generated functions
     ```
     ```ts
     current                 // URL of the current entry navigated through DEAL
@@ -721,7 +724,7 @@ There are multiple defined variables accessible globally, which users can intera
     fetched                 // Whether the latest fetch produced a Response successfully
     ```
     ```ts
-    ITS				        // The current object or class will accessible through this one
+    its				        // The current object or class will accessible through this one
     ```
 
 These five values are global, case-insensitive handler identifiers. `current`, `back`, and `next` contain URL strings or `null`. The `load` command opens a new tab, sets `current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current tab, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `current`, `back`, and `next` from the adjacent known entries.
@@ -758,14 +761,14 @@ The host transport supports HTTP and HTTPS, common request methods, request and 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
 The common object hierarchy is:
 
-- `BROWSER`: the `Browser` provider.
-- `BROWSER.Driver`: the selected browser driver.
-- `BROWSER.Session`: the active protocol-neutral browser session.
-- `BROWSER.Tab`: the currently displayed tab in the provider's browser session.
-- `BROWSER.Tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `BROWSER.Tabs.Current` resolves the current tab.
-- `BROWSER.Tab.Window`: the remote Window proxy.
-- `BROWSER.Tab.Windows`: the child-frame collection.
-- `BROWSER.Downloads`, `BROWSER.Permissions`, and `BROWSER.Runtime`: optional browser-level services.
+- `browser`: the `Browser` provider.
+- `browser.Driver`: the selected browser driver.
+- `browser.Session`: the active protocol-neutral browser session.
+- `browser.Tab`: the currently displayed tab in the provider's browser session.
+- `browser.Tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.Tabs.Current` resolves the current tab.
+- `browser.Tab.Window`: the remote Window proxy.
+- `browser.Tab.Windows`: the child-frame collection.
+- `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept. `Cookies.Document` is based on the standard `document.cookie` API; `Cookies.All` uses the Chromium CDP cookie command and is not available through Firefox.
 

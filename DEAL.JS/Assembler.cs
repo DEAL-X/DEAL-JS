@@ -844,6 +844,7 @@ namespace MiMFa.Engine.DEAL.JS
                         else
                         {
                             args.Add(Engine.CreateNode(DataArgumentName, NodeType.Chunk, TokenType.Keyword));
+                            args.Add(Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol));
                             args.Add(Engine.CreateNode(ReasonArgumentName, NodeType.Chunk, TokenType.Keyword));
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
                         }

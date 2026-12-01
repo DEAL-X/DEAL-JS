@@ -25,7 +25,7 @@ namespace MiMFa.Engine.DEAL.JS
                     new Parser(),
                     new Assembler(),
                     new Generator()
-                }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider())
+                }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider() {DefaultExtension = ".djs" } )
         {
         }
 
