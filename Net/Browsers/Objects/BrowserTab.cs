@@ -48,16 +48,22 @@ namespace MiMFa.Net.Browsers.Objects
             catch { /* The browser session owns and disposes its page sessions. */ }
         }
 
-        public string Load(string address) => LoadAsync(address).GetAwaiter().GetResult();
-        public Task<string> LoadAsync(string address) => Page.ReplaceNavigateAsync(ResolveAddress(address));
-        public string Navigate(string address) => NavigateAsync(address).GetAwaiter().GetResult();
-        public Task<string> NavigateAsync(string address) => Page.NavigateAsync(ResolveAddress(address));
+        public string Load(string address, int timeoutMilliseconds = 60000) => LoadAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
+        public Task<string> LoadAsync(string address, int timeoutMilliseconds = 60000) => Page.ReplaceNavigateAsync(ResolveAddress(address), timeoutMilliseconds);
+        public string Navigate(string address, int timeoutMilliseconds = 60000) => NavigateAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
+        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 60000) => Page.NavigateAsync(ResolveAddress(address), timeoutMilliseconds);
         public string Reload() => ReloadAsync().GetAwaiter().GetResult();
         public Task<string> ReloadAsync() => Page.ReloadAsync();
         public string Back() => BackAsync().GetAwaiter().GetResult();
         public Task<string> BackAsync() => Page.GoBackAsync();
+        public string GoBack() => Back();
+        public Task<string> GoBackAsync() => BackAsync();
         public string Forward() => ForwardAsync().GetAwaiter().GetResult();
         public Task<string> ForwardAsync() => Page.GoForwardAsync();
+        public string GoForward() => Forward();
+        public Task<string> GoForwardAsync() => ForwardAsync();
+        public string Go(string address, int timeoutMilliseconds = 60000) => Navigate(address, timeoutMilliseconds);
+        public Task<string> GoAsync(string address, int timeoutMilliseconds = 60000) => NavigateAsync(address, timeoutMilliseconds);
         public string Go(int delta) => GoAsync(delta).GetAwaiter().GetResult();
         public Task<string> GoAsync(int delta) => Page.GoAsync(delta);
         public string SetLocation(string address, bool addHistoryEntry = false) => SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult();
