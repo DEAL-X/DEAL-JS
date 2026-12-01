@@ -1,3 +1,5 @@
+use ./browser;
+
 // Fetch adapts the Web Fetch API objects to the native Transfer transport.
 // Request and Response behavior stays in JavaScript; Transfer handles only I/O.
 
@@ -9,6 +11,7 @@ function getTransport() {
 }
 
 async command #Fetch:start(input, init) {
+    fetched = false;
     const source = input instanceof Request ? input : null;
     const request = new Request(input, init);
 
@@ -60,8 +63,11 @@ async command #Fetch:start(input, init) {
         const result = JSON.parse(String(json));
         const noBody = request.method === "HEAD" || [204, 205, 304].includes(Number(result.status));
         const body = noBody ? null : Make.bytesFromBase64(result.data || "");
-        return new Response(body, result);
+        const response = new Response(body, result);
+        fetched = true;
+        return response;
     } catch (error) {
+        fetched = false;
         if (request.signal && request.signal.aborted)
             throw request.signal.reason || abortError();
 

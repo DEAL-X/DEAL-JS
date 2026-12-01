@@ -142,14 +142,14 @@ For each asynchronous public or internal operation, provide the synchronous conv
 5. [x] Add `FirefoxDriver`, the BiDi transport, and Firefox browser/page sessions for common operations.
 6. [x] Move Fetch transport to `Net/Fetch` and update engine wiring/namespaces.
 7. [x] Audit the migrated Browser and Fetch classes for file separation, namespace/folder alignment, member ordering, synchronous/async pairs, and synchronous properties.
-8. [x] Update README.md, SAMPLE.md, sample directory guides, and add a cross-driver browser smoke test. The smoke test still needs to be executed against real Chrome, Edge, and Firefox installations.
+8. [x] Update README.md and SAMPLE.md, and add runtime smoke tests for DEAL navigation handlers and Fetch response state. These do not replace real-browser compatibility runs against Chrome, Edge, and Firefox.
 9. [x] Replace `BrowserTabInfo` with lazy `BrowserTab` handles and consolidate duplicate timeout overloads.
 
 ## Implementation status
 
 The core architecture and source migration are now present on the feature branch. The common browser provider no longer owns Chromium target management or a DevTools connection; it delegates to a selected driver and session. Chromium and Firefox have separate session implementations, and Fetch is a peer subsystem.
 
-The Windows GitHub Actions build passes on the current branch snapshot, verifying compilation. The cross-driver runtime smoke test has been added at `Samples/tests/runtime/Browser-Driver-Smoke-Test.js`, but a real-browser run against Chrome, Edge, and Firefox is still required; compilation alone does not establish protocol/runtime compatibility.
+The navigation and Fetch handler smoke tests are in `Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs` and `Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs`. They require a configured ClearScript host. Real-browser runs against Chrome, Edge, and Firefox are still required; compilation alone does not establish protocol/runtime compatibility.
 
 ## Compatibility policy
 

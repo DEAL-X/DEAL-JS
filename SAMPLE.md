@@ -65,6 +65,32 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 - `browser.tabs.get(id)` retrieves a tab by ID.
 - `browser.activate(tab)` activates a tab and updates the current-tab reference.
 
+### DEAL navigation commands and global state
+
+The DEAL `load` and `go` commands update global navigation handlers directly when their own asynchronous operations complete. They also refresh the global `tab`, `window`, and `document` references to the browser's newly current tab.
+
+```deal
+async function main() {
+    const firstPage = await load("https://example.com/");
+    Print(current); // URL of the newly opened tab
+    Print(back);    // null: load opens a new tab
+    Print(next);    // null
+    Print(loaded);  // true after navigation completes
+
+    const secondUrl = await go("https://example.org/");
+    Print(current); // second URL
+    Print(back);    // first URL
+    Print(next);    // null
+
+    await go(null); // Navigate one entry backward
+    Print(current); // Previous URL
+    Print(next);    // URL that was just left
+}
+main();
+```
+
+`current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe the adjacent entries known through DEAL's `load` and `go` commands. A new `load` starts a new tracked sequence; `go(url)` discards tracked forward entries; and `go(null)` moves backward while keeping the known forward entry in `next`. They do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is pending or after failure, and true after successful navigation.
+
 Select the browser from the .NET host. Chrome is the backward-compatible default; Edge shares the Chromium driver implementation, while Firefox uses WebDriver BiDi:
 
 ```csharp
@@ -137,6 +163,8 @@ Otherwise,
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe bodies, redirects, timeouts, cancellation, and a host cookie jar. It is not a complete browser Fetch implementation: browser CORS policy, service workers, browser cache modes, opaque `no-cors` responses, browser referrer policy, integrity checks, keepalive semantics, and streaming response bodies are not implemented.
 
+The global `fetched` handler is false while a request is pending or after it rejects. It becomes true once Fetch has constructed and returned a `Response`. HTTP error statuses still count as received responses, so use `response.ok` or `response.status` to check HTTP success.
+
 At the .NET layer, the transport types live in `MiMFa.Net.Fetch` (`Transfer` and `FetchRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.
 
 The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConversion` so explicitly asynchronous .NET Task results can be awaited from JavaScript.
@@ -146,9 +174,9 @@ The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConver
 Browser navigation, Fetch, the legacy `Send` helper, and module resolution share the configured `Router`:
 
 ```deal
-browser.tab.load("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
+browser.tab.load("./SAMPLE.md");
 
-Consider response be await fetch("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
+Consider response be await fetch("./SAMPLE.md");
 Consider html be await response.text();
 ```
 
@@ -186,11 +214,10 @@ After `browser.tab.close()` closes the current tab, the provider waits for the b
 
 The samples are grouped by purpose:
 
-- [tests/](Samples/tests/) — language/compiler stress tests, expected JavaScript, actual result snapshots, and browser/Fetch smoke tests.
-- [tutorials/](Samples/tutorials/) — descriptive, progressive DEAL.JS learning examples.
-- [practicals/](Samples/practicals/) — larger, realistic DEAL.JS workflows that can be adapted to real projects.
+- [tests/](Samples/tests/) — manual runtime smoke tests for navigation handlers and Fetch response state.
+- [tutorials/](Samples/tutorials/) — progressive DEAL.JS examples combining navigation, Fetch, and handler identifiers.
 
-Lets start with [01 - Getting Started](Samples/tutorials/01-Getting-Started.djs).
+Start with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation smoke test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs) and [Fetch smoke test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs).
 
 DEAL.JS runs on ClearScript V8 with `V8ScriptEngineFlags.EnableArrayConversion` enabled. ClearScript marshals a JavaScript array as a CLR `object[]`; it does not construct a strongly typed `string[]` from a JavaScript array. Consequently, pass arrays directly only when the target API accepts the converted array type, or provide a narrow array adapter for APIs whose main implementation accepts a generic collection interface.
 
