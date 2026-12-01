@@ -11,9 +11,8 @@ namespace MiMFa.Net.Browsers.Objects
     public sealed class BrowserTab : IDisposable
     {
         private readonly Browser _browser;
-        private BrowserPage _page;
 
-        internal BrowserPage Page => _page ?? (_page = _browser.GetPage(Id));
+        internal BrowserPage Page => _browser.GetPage(Id);
         public string Id { get; }
         public string Type { get; set; }
         public object Url => Page.EvaluateValue("location.href");
@@ -40,17 +39,10 @@ namespace MiMFa.Net.Browsers.Objects
 
         internal BrowserTab(Browser browser, BrowserPage page) : this(browser, page?.TargetId)
         {
-            _page = page ?? throw new ArgumentNullException(nameof(page));
+            if (page == null) throw new ArgumentNullException(nameof(page));
         }
 
-        public void Dispose()
-        {
-            try
-            {
-                if (!Close()) _page?.Dispose();
-            }
-            catch { _page?.Dispose(); }
-        }
+        public void Dispose() => Close();
 
         public string Load(string address) => LoadAsync(address).GetAwaiter().GetResult();
         public Task<string> LoadAsync(string address) => Page.ReplaceNavigateAsync(ResolveAddress(address));
