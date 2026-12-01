@@ -43,12 +43,12 @@ namespace MiMFa.Net.Browsers.Objects
         }
         public Task<bool> IsLoadedAsync() => Document.IsLoadedAsync();
 
-        public string Load(string address, int timeoutMilliseconds = 60000) => Tab.Load(address, timeoutMilliseconds);
-        public Task<string> LoadAsync(string address, int timeoutMilliseconds = 60000) => Tab.LoadAsync(address, timeoutMilliseconds);
-        public string Navigate(string address, int timeoutMilliseconds = 60000) => Tab.Navigate(address, timeoutMilliseconds);
-        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 60000) => Tab.NavigateAsync(address, timeoutMilliseconds);
-        public string Go(string address, int timeoutMilliseconds = 60000) => Tab.Go(address, timeoutMilliseconds);
-        public Task<string> GoAsync(string address, int timeoutMilliseconds = 60000) => Tab.GoAsync(address, timeoutMilliseconds);
+        public string Load(string address, int timeoutMilliseconds = 0) => Tab.Load(address, timeoutMilliseconds);
+        public Task<string> LoadAsync(string address, int timeoutMilliseconds = 0) => Tab.LoadAsync(address, timeoutMilliseconds);
+        public string Navigate(string address, int timeoutMilliseconds = 0) => Tab.Navigate(address, timeoutMilliseconds);
+        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 0) => Tab.NavigateAsync(address, timeoutMilliseconds);
+        public string Go(string address, int timeoutMilliseconds = 0) => Tab.Go(address, timeoutMilliseconds);
+        public Task<string> GoAsync(string address, int timeoutMilliseconds = 0) => Tab.GoAsync(address, timeoutMilliseconds);
         public string Go(int delta) => Tab.Go(delta);
         public Task<string> GoAsync(int delta) => Tab.GoAsync(delta);
         public string Reload() => Tab.Reload();
