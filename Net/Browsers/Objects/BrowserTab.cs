@@ -11,9 +11,8 @@ namespace MiMFa.Net.Browsers.Objects
     public sealed class BrowserTab : IDisposable
     {
         private readonly Browser _browser;
-        private BrowserPage _page;
 
-        internal BrowserPage Page => _page ?? (_page = _browser.GetPage(Id));
+        internal BrowserPage Page => _browser.GetPage(Id);
         public string Id { get; }
         public string Type { get; set; }
         public object Url => Page.EvaluateValue("location.href");
@@ -40,28 +39,34 @@ namespace MiMFa.Net.Browsers.Objects
 
         internal BrowserTab(Browser browser, BrowserPage page) : this(browser, page?.TargetId)
         {
-            _page = page ?? throw new ArgumentNullException(nameof(page));
+            if (page == null) throw new ArgumentNullException(nameof(page));
         }
 
         public void Dispose()
         {
-            try
-            {
-                if (!Close()) _page?.Dispose();
-            }
-            catch { _page?.Dispose(); }
+            try { Close(); }
+            catch { /* The browser session owns and disposes its page sessions. */ }
         }
 
-        public string Load(string address) => LoadAsync(address).GetAwaiter().GetResult();
-        public Task<string> LoadAsync(string address) => Page.ReplaceNavigateAsync(ResolveAddress(address));
-        public string Navigate(string address) => NavigateAsync(address).GetAwaiter().GetResult();
-        public Task<string> NavigateAsync(string address) => Page.NavigateAsync(ResolveAddress(address));
+        public string Load(string address, int timeoutMilliseconds = 0) => LoadAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
+        public Task<string> LoadAsync(string address, int timeoutMilliseconds = 0) =>
+            Page.ReplaceNavigateAsync(ResolveAddress(string.IsNullOrWhiteSpace(address) ? "about:blank" : address), ResolveTimeout(timeoutMilliseconds));
+        public string Navigate(string address, int timeoutMilliseconds = 0) => NavigateAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
+        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 0) =>
+            Page.NavigateAsync(ResolveAddress(address), ResolveTimeout(timeoutMilliseconds));
         public string Reload() => ReloadAsync().GetAwaiter().GetResult();
         public Task<string> ReloadAsync() => Page.ReloadAsync();
         public string Back() => BackAsync().GetAwaiter().GetResult();
         public Task<string> BackAsync() => Page.GoBackAsync();
+        public string GoBack() => Back();
+        public Task<string> GoBackAsync() => BackAsync();
         public string Forward() => ForwardAsync().GetAwaiter().GetResult();
         public Task<string> ForwardAsync() => Page.GoForwardAsync();
+        public string GoForward() => Forward();
+        public Task<string> GoForwardAsync() => ForwardAsync();
+        public string Go(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
+        public Task<string> GoAsync(string address, int timeoutMilliseconds = 0) =>
+            string.IsNullOrWhiteSpace(address) ? BackAsync() : NavigateAsync(address, timeoutMilliseconds);
         public string Go(int delta) => GoAsync(delta).GetAwaiter().GetResult();
         public Task<string> GoAsync(int delta) => Page.GoAsync(delta);
         public string SetLocation(string address, bool addHistoryEntry = false) => SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult();
@@ -109,6 +114,7 @@ namespace MiMFa.Net.Browsers.Objects
         }
 
         internal string ResolveAddress(string address) => _browser.Resource == null ? address : _browser.Resource.Normalize(address, Page.Url);
+        private int ResolveTimeout(int timeoutMilliseconds) => timeoutMilliseconds > 0 ? timeoutMilliseconds : _browser.Timeout;
 
         private static string NormalizePickerOptions(string optionsJson)
         {

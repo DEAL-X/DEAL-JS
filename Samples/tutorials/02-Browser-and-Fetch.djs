@@ -22,6 +22,14 @@ async function main() {
     Print("Previous URL: " + back);
     Print("Loaded: " + loaded);
 
+    // Browser-level navigation targets the active tab; Load opens a new tab.
+    await browser.GoAsync("https://example.net/", 60000);
+
+    // Tab and Window navigation stay inside the selected tab.
+    await browser.Tab.Window.GoAsync("https://example.org/", 60000);
+    await browser.Tab.GoAsync(-1);
+    await browser.Tab.Window.ReloadAsync();
+
     await go(null);
     Print("After going back: " + current);
     Print("Forward URL: " + next);

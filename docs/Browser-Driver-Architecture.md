@@ -145,6 +145,16 @@ For each asynchronous public or internal operation, provide the synchronous conv
 8. [x] Update README.md and SAMPLE.md, and add runtime smoke tests for DEAL navigation handlers and Fetch response state. These do not replace real-browser compatibility runs against Chrome, Edge, and Firefox.
 9. [x] Replace `BrowserTabInfo` with lazy `BrowserTab` handles and consolidate duplicate timeout overloads.
 
+## Browser navigation scopes
+
+The public browser API exposes the same navigation operations at three related scopes:
+
+- `Browser` owns the provider/session. `Load(url, timeout)` opens a new tab; `Go(url, timeout)` and `Navigate(url, timeout)` navigate the active tab.
+- `BrowserTab` is a handle to one tab. Its `Load`, `Navigate`, `Go(url)`, history, reload, and location methods never create or switch tabs.
+- `BrowserWindow` is the page's JavaScript Window proxy for its owning tab. It forwards the same tab-scoped navigation operations to that tab; it does not represent a separate native browser window.
+
+URL navigation methods share the `(string address, int timeoutMilliseconds = 0)` argument shape. `Go(int delta)` is a separate history overload on tab/window scopes (and on the provider, where it delegates to the current tab). Sync and `Async` pairs are kept together so callers can choose synchronous convenience or awaitable execution without changing the operation's scope.
+
 ## Implementation status
 
 The core architecture and source migration are now present on the feature branch. The common browser provider no longer owns Chromium target management or a DevTools connection; it delegates to a selected driver and session. Chromium and Firefox have separate session implementations, and Fetch is a peer subsystem.

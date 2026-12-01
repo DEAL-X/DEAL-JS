@@ -29,40 +29,49 @@ Reuse https://example.com/modules/selectors.djs;
 
 Both statements use the shared resource and path resolution. `Use` skips a dependency already registered by the compiler; `Reuse` processes it again. Reuse does not independently guarantee a fresh remote download.
 
-## 3. Open and control a browser tab
+## 3. Navigate at browser, tab, and window scope
 
-The browser-facing convenience methods are synchronous. They complete the host operation and return the resulting value directly; do not put `await` before them.
+The same navigation operations are available on `browser`, `browser.tab`, and `browser.tab.window`. Their argument shapes are consistent: `Load(url, timeoutMilliseconds)`, `Navigate(url, timeoutMilliseconds)`, and `Go(url, timeoutMilliseconds)` accept an address and an optional timeout. `Go(delta)` is the relative-history overload on the tab and window proxies. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use deal/core;
 Use deal/web;
 
-Consider tab be browser.open("https://example.com");
+// Browser scope: Load opens a new tab; Go/Navigate use the active tab.
+Consider openedPage be browser.load("https://example.com", 60000);
+browser.go("https://example.org/results", 60000);
 
-Consider title be browser.tab.window.document.title;
-Consider currentUrl be browser.tab.window.location.href;
-Consider online be browser.tab.window.navigator.onLine;
+// Tab scope: all operations below stay in this tab.
+Consider tab be browser.tab;
+tab.load("https://example.net", 60000);
+tab.navigate("https://example.org", 60000);
+tab.back();
+tab.forward();
+tab.go(-1);
+tab.reload();
 
-browser.tab.navigate("https://example.org/results");
-browser.tab.back();
-browser.tab.forward();
-browser.tab.reload();
+// Window scope: these methods act on the tab that owns this window proxy.
+tab.window.load("https://example.com", 60000);
+tab.window.go("https://example.org", 60000);
+tab.window.go(-1);
+tab.window.reload();
+tab.window.document.title;
 
-browser.tab.close();
-// browser.tab now refers to the tab the selected browser displays next.
+// browser.tab always resolves the currently displayed tab.
 ```
 
-The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider. The browser API is organized by responsibility:
+The browser-facing convenience methods are synchronous. Their explicitly named `...Async()` counterparts are awaitable.
 
-- `browser.open(url)` opens a tab and returns its `BrowserTab`.
-- `browser.close()` closes the browser instance.
-- `browser.tab` resolves the currently displayed tab.
-- `browser.tab.load(url)` replaces the current document.
-- `browser.tab.navigate(url)` performs normal navigation.
-- `browser.tab.back()`, `forward()`, `go(delta)`, and `reload()` control navigation history.
-- `browser.tab.close()` closes the current tab and refreshes the current-tab reference.
-- `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle.
-- `browser.tabs.get(id)` retrieves a tab by ID.
+The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
+
+- `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
+- `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
+- `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `back`, `forward`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
+- `browser.tab.window` is the page's JavaScript `window` proxy. It exposes the same tab-scoped navigation methods as `browser.tab`; it does not create or select a different browser tab.
+- `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history.
+- `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
+- `browser.tab.close()` and `browser.tab.window.close()` close the owning tab and refresh the current-tab reference; `browser.close()` closes the browser instance.
+- `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle. `browser.tabs.get(id)` retrieves a tab by ID.
 - `browser.activate(tab)` activates a tab and updates the current-tab reference.
 
 ### DEAL navigation commands and global state
@@ -217,7 +226,7 @@ The samples are grouped by purpose:
 - [tests/](Samples/tests/) — manual runtime smoke tests for navigation handlers and Fetch response state.
 - [tutorials/](Samples/tutorials/) — progressive DEAL.JS examples combining navigation, Fetch, and handler identifiers.
 
-Start with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation smoke test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs) and [Fetch smoke test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs).
+Start with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation-handler smoke test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), [browser navigation-scope smoke test](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and [Fetch smoke test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs).
 
 DEAL.JS runs on ClearScript V8 with `V8ScriptEngineFlags.EnableArrayConversion` enabled. ClearScript marshals a JavaScript array as a CLR `object[]`; it does not construct a strongly typed `string[]` from a JavaScript array. Consequently, pass arrays directly only when the target API accepts the converted array type, or provide a narrow array adapter for APIs whose main implementation accepts a generic collection interface.
 

@@ -772,7 +772,15 @@ The common object hierarchy is:
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept. `Cookies.Document` is based on the standard `document.cookie` API; `Cookies.All` uses the Chromium CDP cookie command and is not available through Firefox.
 
-A `BrowserTab` exposes synchronous `Id`, `Url`, `Title`, `Window`, and `Windows` properties. Its common navigation and history methods include `Load`, `Navigate`, `Reload`, `Back`, `Forward`, `Go`, `Locate`, and `Relocate`. Browser-level operations are `Open`, `Activate`, and `Close`. The current tab can also be closed with `browser.Tab.Close()`.
+Navigation methods are available at three scopes, with matching URL and timeout arguments for `Load`, `Navigate`, and `Go` (the timeout is optional and defaults to the driver's setting):
+
+- `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
+- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `Back`, `Forward`, `GoBack`, `GoForward`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that tab.
+- `browser.Tab.Window` exposes the same tab-scoped navigation methods. It is the page's JavaScript `window` proxy, not a separate browser-process window; its navigation methods operate on the tab that owns it.
+- `Go(delta)` is also available on the tab and window proxies for relative history movement. `Go(url, timeout)` navigates to an address. The overloads keep the URL and history forms distinct.
+- The non-`Async` methods are synchronous; each operation has a corresponding `...Async()` method.
+
+Browser-level operations also include `Open`, `Activate`, and `Close`. Both `browser.Tab.Close()` and `browser.Tab.Window.Close()` close the tab in their respective scopes; `browser.Close()` closes the browser instance.
 
 The Window proxy exposes `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, `Cookies`, and `Storage`. Their public properties are PascalCase. Examples include:
 
@@ -800,7 +808,7 @@ The File System Access API is accessed through the browser's native file pickers
 
 Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.
 
-The navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
+Navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), browser/tab/window scope checks are in [Browser-Navigation-Scope-Smoke-Test.djs](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
 
 #### Current-tab tracking and closing
 
