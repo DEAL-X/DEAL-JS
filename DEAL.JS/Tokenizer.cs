@@ -198,6 +198,10 @@ namespace MiMFa.Engine.DEAL.JS
 
                         case "variable":
                         case "constant":
+                        case "private":
+                        case "internal":
+                        case "protected":
+                        case "public":
                             walker.Move(word.Length);
                             walker.MoveToProcedure();
                             return new Token(TokenType.Statement, word, location);

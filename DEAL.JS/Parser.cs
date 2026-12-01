@@ -130,6 +130,13 @@ namespace MiMFa.Engine.DEAL.JS
                     if(lv == "constant") token.Value = "const";
                     else token.Value = "var";
                     break;
+
+                case "private":
+                case "protected":
+                case "internal":
+                case "public":
+                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend);
+                    yield break;
             }
 
             foreach (var node in base.ParseStatementToken(token, walker))

@@ -141,6 +141,13 @@ namespace MiMFa.Engine.JavaScript
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend);
                     yield break;
 
+                case "interface":
+                case "class":
+                case "enum":
+                case "package":
+                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Region | NodeType.Line);
+                    yield break;
+
             }
 
             keywords = ExtractKeywordToken(token, walker, true);
@@ -157,14 +164,6 @@ namespace MiMFa.Engine.JavaScript
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Line);
                 yield break;
 
-                case "interface":
-                case "class":
-                case "enum":
-                case "package":
-                default:
-                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Region | NodeType.Line);
-                    yield break;
-
                 case "import":
                 case "export":
                     yield return new Node(token, NodeType.Structure | NodeType.Prepend | NodeType.Region | NodeType.Line);
@@ -178,11 +177,8 @@ namespace MiMFa.Engine.JavaScript
                     yield return new Node(token, NodeType.Prepend);
                     yield break;
 
-                case "private":
-                case "protected":
-                case "internal":
-                case "public":
                 case "static":
+                default:
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend);
                     yield break;
             }

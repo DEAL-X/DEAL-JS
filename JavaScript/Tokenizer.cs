@@ -102,10 +102,6 @@ namespace MiMFa.Engine.JavaScript
                     walker.MoveToProcedure();
                     return new Token(TokenType.IdentifierKeyword, word, location);
 
-                case "private":
-                case "internal":
-                case "protected":
-                case "public":
                 case "static":
                     walker.Move(word.Length);
                     walker.MoveToProcedure();

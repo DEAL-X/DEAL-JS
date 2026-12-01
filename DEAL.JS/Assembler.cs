@@ -517,6 +517,27 @@ namespace MiMFa.Engine.DEAL.JS
                         Engine.CreateBlockNode(NormalSectionAssembleNode(walker)),
                         walker.PeekProcedure()?.Is("finally", "catch") == true ? AssembleNode(walker) : null
                     );
+
+                case "private":
+                    var n1 = SectionAssembleNode(walker);
+                    if (n1 == null) return node;
+                    n1.AccessType |= AccessType.Private;
+                    return node.Add(n1);
+                case "protected":
+                    var n2 = SectionAssembleNode(walker);
+                    if (n2 == null) return node;
+                    n2.AccessType |= AccessType.Protected;
+                    return node.Add(n2);
+                case "internal":
+                    var n3 = SectionAssembleNode(walker);
+                    if (n3 == null) return node;
+                    n3.AccessType |= AccessType.Internal;
+                    return node.Add(n3);
+                case "public":
+                    var n4 = SectionAssembleNode(walker);
+                    if (n4 == null) return node;
+                    n4.AccessType |= AccessType.Public;
+                    return node.Add(n4);
             }
 
             return base.AssembleStatementNode(node, walker);
@@ -811,22 +832,12 @@ namespace MiMFa.Engine.DEAL.JS
                     case "then":
                     case "otherwise":
                     case "anyway":
-                        string handler = $"Handle({ArgumentName});";
                         if (node.Token.Is("otherwise"))
-                        {
-                            handler = $"Handle({ArgumentName}, false);";
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}catch");
-                        }
                         else if (node.Token.Is("anyway"))
-                        {
-                            handler = $"Handle({ArgumentName});";
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}finally");
-                        }
                         else
-                        {
-                            handler = $"Handle({ArgumentName}, true);";
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
-                        }
 
                         if (next == null) return new Node();
                         if (Engine.IsDelimiters(next) || next.Is(BreakSigns))
@@ -844,9 +855,9 @@ namespace MiMFa.Engine.DEAL.JS
                             var child = NormalCompactAssembleNode(walker);
                             if (child != null)
                                 if (child.Is(NodeType.BlockStructure))
-                                    child = Engine.CreateCallableNode(Engine.CreateLineNode(child.Insert(0, Engine.CreateNode(handler))), Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
+                                    child = Engine.CreateCallableNode(Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
                                 else if (!child.Is(NodeType.CallStructure) || child.Count > 0)
-                                    child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateNode(handler), Engine.CreateLineNode(child)), Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
+                                    child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateLineNode(child)), Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
                             return node.Update(NodeType.CallStructure).Add(child);
                         }
 

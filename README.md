@@ -681,7 +681,7 @@ Selectors describe what should be selected, but not only DOM elements, potential
 
 ### Handlers
 There are multiple defined variables accessible globally, which users can interact with.
-* A very small set of them defined bult-in (APPLICATION, BROWSER, WINDOW, DOCUMENT, RESPONSE, ITS, ...)
+* A very small set of them defined bult-in variables (application, browser, window, document, its, ...)
 * Some of the global variables that will update based on the current status are named Handler Identifiers, including:
     ```ts
     APPLICATION 		    // The current application (MiMFa Scraper)
@@ -705,10 +705,7 @@ There are multiple defined variables accessible globally, which users can intera
     DOCUMENT 		        // The current loaded document in the tab window
     ```
     ```ts
-    RESPONSE			    // The latest response received
-    ```
-    ```ts
-    DATA				    // The root of iterated objects
+    DATA				    // The received data object
     ```
     ```ts
     CURRENT     		    // The current navigated entry
@@ -738,30 +735,28 @@ DEAL.JS separates HTTP transport from browser-page control. The same web library
 The JavaScript `fetch` compatibility layer converts request bodies to bytes, transfers binary data through Base64, and converts the native response into a JavaScript `Response`.
 
 ```deal
-Consider response constant be await fetch "https://example.com/data", {
+Fetch "https://example.com/data", {
     method: "GET",
     headers: { "Accept": "application/json" },
     timeout: 15000
 };
-
-If response ok is not true, throw new Error "HTTP " + response.status;
-
-Consider data constant be await response.json();
+then if data ok, print await data json();
+otherwise log error "HTTP " + data status;
 ```
 
 It compiles to ordinary JavaScript:
 
 ```javascript
-const response = await fetch("https://example.com/data", {
+Fetch("https://example.com/data", {
     method: "GET",
     headers: { "Accept": "application/json" },
     timeout: 15000
+}).then((argument)=>{
+    if (data.ok)
+        print(await data.json());
+}).catch((argument)=>{
+    Log.error("HTTP " + data.status);
 });
-
-if (response.ok != true)
-    throw new Error("HTTP " + response.status);
-
-const data = await response.json();
 ```
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
