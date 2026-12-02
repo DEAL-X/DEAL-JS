@@ -55,7 +55,7 @@ async command #Fetch:start(input, init) {
             Mode: request.mode
         });
 
-        const responseJson = transport.FetchRequestJson(requestJson);
+        const responseJson = await transport.FetchRequestJsonAsync(requestJson);
 
         if (request.signal && request.signal.aborted)
             throw request.signal.reason || abortError();
