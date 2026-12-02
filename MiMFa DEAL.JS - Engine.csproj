@@ -202,7 +202,6 @@
 
 
   <ItemGroup>
-    <Resource Include="deal\\ai\\studio.djs"><CopyToOutputDirectory>Always</CopyToOutputDirectory></Resource>
     <Resource Include="deal\ai\studio.djs"><CopyToOutputDirectory>Always</CopyToOutputDirectory></Resource>
     <Resource Include="Newtonsoft.Json.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
