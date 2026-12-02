@@ -58,12 +58,12 @@ async command #Fetch:start(input, init) {
         // Await the CLR Task directly. ClearScript's Task/Promise conversion
         // exposes it as a JavaScript awaitable; Promise.resolve(Task) is not
         // needed and can expose CLR Task members in some host configurations.
-        const json = await transport.FetchRequestJsonAsync(requestJson);
+        const responseJson = await transport.FetchRequestJsonAsync(requestJson);
 
         if (request.signal && request.signal.aborted)
             throw request.signal.reason || abortError();
 
-        const result = JSON.parse(String(json));
+        const result = JSON.parse(String(responseJson));
         const noBody = request.method === "HEAD" || [204, 205, 304].includes(Number(result.status));
         const body = noBody ? null : Make.bytesFromBase64(result.data || "");
         const response = new Response(body, result);
