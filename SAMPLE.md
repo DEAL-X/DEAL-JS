@@ -172,6 +172,16 @@ Otherwise,
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe bodies, redirects, timeouts, cancellation, and a host cookie jar. It is not a complete browser Fetch implementation: browser CORS policy, service workers, browser cache modes, opaque `no-cors` responses, browser referrer policy, integrity checks, keepalive semantics, and streaming response bodies are not implemented.
 
+The same request can use DEAL's promise-handler syntax without writing JavaScript callbacks explicitly:
+
+```deal
+fetch https://jsonplaceholder.typicode.com/posts?_limit=5,
+    then Print data,
+    otherwise Print error;
+```
+
+Here, `data` is the returned `Response` object (use `data.json()` or `data.text()` to read its body). The `otherwise` handler exposes the rejection as `error`; `reason` remains available as a compatibility alias.
+
 The global `fetched` handler is false while a request is pending or after it rejects. It becomes true once Fetch has constructed and returned a `Response`. HTTP error statuses still count as received responses, so use `response.ok` or `response.status` to check HTTP success.
 
 At the .NET layer, the transport types live in `MiMFa.Net.Fetch` (`Transfer` and `FetchRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.

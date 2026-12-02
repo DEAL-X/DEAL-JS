@@ -759,6 +759,16 @@ FetchExample();
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
+
+The DEAL shorthand also supports direct promise handlers with an unquoted URL:
+
+```deal
+fetch https://jsonplaceholder.typicode.com/posts?_limit=5,
+    then Print data,
+    otherwise Print error;
+```
+
+The `then` handler receives the `Response` as `data`; the `otherwise` handler receives the rejection as `error`. The previous `reason` identifier remains available as an alias.
 The common object hierarchy is:
 
 - `browser`: the `Browser` provider.
