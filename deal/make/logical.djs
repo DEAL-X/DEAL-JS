@@ -55,8 +55,21 @@ command Make.base64FromBytes (value) {
 };
 
 command Make.bytesFromBase64 (value) {
-    const input = String(value || "").replace(/\\s+/g, "");
-    if (input.length % 4 !== 0 || /[^A-Za-z0-9+\/=]/.test(input))
+    const source = String(value || "");
+    let input = "";
+    for (let i = 0; i < source.length; i++) {
+        const ch = source[i];
+        if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n")
+            continue;
+        if (ch !== "=" && Make.base64Alphabet.indexOf(ch) < 0)
+            throw new TypeError("Invalid Base64 input.");
+        input += ch;
+    }
+    if (input.length % 4 !== 0)
+        throw new TypeError("Invalid Base64 input.");
+
+    const padding = input.endsWith("==") ? 2 : input.endsWith("=") ? 1 : 0;
+    if (input.indexOf("=") >= 0 && input.indexOf("=") < input.length - padding)
         throw new TypeError("Invalid Base64 input.");
 
     const output = [];
