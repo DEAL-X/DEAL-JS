@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
+    <Compile Remove="AI Studio/**/*.cs" />
     <None Remove="deal\.djs" />
     <None Remove="deal\data\file.djs" />
     <None Remove="deal\data\log.djs" />
@@ -200,6 +201,7 @@
 
 
   <ItemGroup>
+    <Resource Include="deal\\ai\\studio.djs"><CopyToOutputDirectory>Always</CopyToOutputDirectory></Resource>
     <Resource Include="Newtonsoft.Json.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>
