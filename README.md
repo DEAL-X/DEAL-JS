@@ -18,6 +18,12 @@ DEAL is a **declarative**, **abstract**, **deterministic**, **explicit**, **hybr
 
 DEAL.JS does not attempt to translate unrestricted natural language directly into executable programs. Instead, it defines a constrained grammatical language whose instructions have explicit compilation semantics, while allowing ordinary JavaScript to coexist freely within the same source.
 
+### AI Studio
+
+**AI Studio** is a reusable .NET library built alongside DEAL.JS. Its first domain workflow is assisted YouTube video production, with both a direct C# API and a DEAL.JS module. The workflow engine persists progress and approval requests independently of its user interface, allowing console and React clients to share the same production session.
+
+See [AI Studio](AI%20Studio/README.md) for the current implementation and runnable console sample.
+
 Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) include runtime [tests](Samples/tests/) and [tutorials](Samples/tutorials/). DEAL source is the primary format throughout.
 
 
