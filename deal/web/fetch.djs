@@ -13,7 +13,7 @@ function getTransport() {
     return transport;
 }
 
-async command #Fetch:start(input, init) {
+command #Fetch:start(input, init) {
     fetched = false;
     const source = input instanceof Request ? input : null;
     const request = new Request(input, init);
