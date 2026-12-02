@@ -55,7 +55,7 @@ command Make.base64FromBytes (value) {
 };
 
 command Make.bytesFromBase64 (value) {
-    const input = String(value || "").replace(/\\s+/g, "");
+    const input = String(value || "").replace(/\s+/g, "");
     if (input.length % 4 !== 0 || /[^A-Za-z0-9+\/=]/.test(input))
         throw new TypeError("Invalid Base64 input.");
 
