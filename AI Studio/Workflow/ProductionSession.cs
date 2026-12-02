@@ -12,7 +12,8 @@ namespace MiMFa.Engine.AI.Studio.Workflow
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public AIStudioOptions Options { get; set; } = new AIStudioOptions();
-        [JsonConverter(typeof(StringEnumConverter))]\n        public ProductionStatus Status { get; set; } = ProductionStatus.Running;
+        [JsonConverter(typeof(StringEnumConverter))]\n        [JsonConverter(typeof(StringEnumConverter))]
+        public ProductionStatus Status { get; set; } = ProductionStatus.Running;
         public string CurrentStep { get; set; } = "research-topics";
         public InteractionRequest PendingInteraction { get; set; }
         public JObject Data { get; set; } = new JObject();
@@ -25,7 +26,8 @@ namespace MiMFa.Engine.AI.Studio.Workflow
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public string SessionId { get; set; }
-        [JsonConverter(typeof(StringEnumConverter))]\n        public InteractionType Type { get; set; }
+        [JsonConverter(typeof(StringEnumConverter))]\n        [JsonConverter(typeof(StringEnumConverter))]
+        public InteractionType Type { get; set; }
         public string Title { get; set; }
         public string Message { get; set; }
         public string Content { get; set; }
