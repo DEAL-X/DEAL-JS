@@ -13,7 +13,7 @@ function getTransport() {
     return transport;
 }
 
-async command #Fetch:start(input, init) {
+async command #fetch:start(input, init) {
     fetched = false;
     const source = input instanceof Request ? input : null;
     const request = new Request(input, init);
@@ -88,5 +88,3 @@ async command #Fetch:start(input, init) {
             request.signal.removeEventListener("abort", abortListener);
     }
 }
-
-command Fetch.isDealFetch = true;

@@ -1,6 +1,6 @@
 use ./browser;
 
-async command #Go:start() {
+async command #go:start() {
     loaded = false;
     const address = arguments.length > 0 ? arguments[0] : null;
     const previous = current;

@@ -1,6 +1,6 @@
 use ./browser;
 
-async command #Load:start() {
+async command #load:start() {
     loaded = false;
     try {
         const page = await application.Engine.Browser.LoadAsync(...arguments);
