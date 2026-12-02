@@ -57,6 +57,7 @@
 </ItemGroup>
 
   <ItemGroup>
+    <Content Include="deal\ai\studio.djs"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
     <Content Include="deal\.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -202,6 +203,7 @@
 
   <ItemGroup>
     <Resource Include="deal\\ai\\studio.djs"><CopyToOutputDirectory>Always</CopyToOutputDirectory></Resource>
+    <Resource Include="deal\ai\studio.djs"><CopyToOutputDirectory>Always</CopyToOutputDirectory></Resource>
     <Resource Include="Newtonsoft.Json.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>
