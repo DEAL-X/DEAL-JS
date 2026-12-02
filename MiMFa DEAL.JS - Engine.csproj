@@ -52,7 +52,6 @@
     <None Remove="deal\web\download.js" />
     <None Remove="deal\web\send.js" />
     <None Remove="deal\web\temporary.js" />
-      <None Remove="Samples\**\*" />
 </ItemGroup>
 
   <ItemGroup>
@@ -327,9 +326,6 @@
     <None Update="deal\web\transfer.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-      <Content Include="Samples\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
 </ItemGroup>
 
 </Project>
