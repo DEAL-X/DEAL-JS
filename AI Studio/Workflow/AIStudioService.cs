@@ -33,6 +33,7 @@ namespace MiMFa.Engine.AI.Studio.Workflow
             if (session.PendingInteraction != null || session.Status == ProductionStatus.Completed || session.Status == ProductionStatus.Failed)
                 return session;
             session.Status = ProductionStatus.Running;
+            session.Error = null;
             try
             {
                 while (true)
