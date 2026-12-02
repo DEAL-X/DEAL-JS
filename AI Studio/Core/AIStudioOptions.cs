@@ -1,4 +1,3 @@
-using Newtonsoft.Json;
 namespace MiMFa.Engine.AI.Studio
 {
     public class AIStudioOptions
@@ -9,11 +8,5 @@ namespace MiMFa.Engine.AI.Studio
         public string AspectRatio { get; set; } = "16:9";
         public string OutputDirectory { get; set; }
         public string ContentType { get; set; } = "YouTube";
-        public JObjectData ToData() => new JObjectData(JsonConvert.SerializeObject(this));
-    }
-    public sealed class JObjectData
-    {
-        public string Json { get; }
-        public JObjectData(string json) { Json = json; }
     }
 }
