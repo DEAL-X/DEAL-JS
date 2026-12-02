@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using MiMFa.Engine.AI.Studio;
 namespace MiMFa.Engine.AI.Studio.Providers
 {
     public interface IAgent<TInput, TOutput>
