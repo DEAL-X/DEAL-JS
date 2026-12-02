@@ -274,6 +274,16 @@ namespace MiMFa.Engine.DEAL.JS
                                 )
                             ) : AssembleNode(walker)
                         );
+                    if (next?.Is("{") == true)
+                        return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
+                            Engine.CreatePackNode(),
+                            walker.PeekProcedure()?.Is(AssignSigns) == true ?
+                            Engine.CreateReturnedBlockNode(
+                                NormalSectionAssembleNode(
+                                    MoveToStartProcedure(ref walker)
+                                )
+                            ) : AssembleNode(walker)
+                        );
                     var cname = walker.WalkProcedure();
                     next = walker.PeekProcedure();
                     while (next?.Is("*", "async") == true)
@@ -349,11 +359,11 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     if (walker.IsRunning && walker.Current.Is("end")) walker.Walk();
                     Location--;
-                    if (Engine.IsSeparators(walker.Current))
-                    {
-                        BreakSequenceSwitch++;
-                        walker.Walk();
-                    }
+                    //if (Engine.IsSeparators(walker.Current))
+                    //{
+                    //    BreakSequenceSwitch++;
+                    //    walker.Walk();
+                    //}
                     if (node.Token.Is("doing"))
                         return Engine.CreateCallableNode(Engine.CreateBlockNode(doChildren.ToArray()));
                     else return Engine.CreateBlockNode(doChildren.ToArray());
@@ -814,8 +824,8 @@ namespace MiMFa.Engine.DEAL.JS
                 before != null &&
                 (
                     (
-                        !before.Is(TokenType.Start | TokenType.Scope) &&
-                        !(Engine as Engine).IsOrganizers(before)
+                        !before.Is(TokenType.Start | TokenType.Scope) //&&
+                        //!Engine.IsOrganizers(before)
                     ) 
                     &&
                     (
@@ -844,6 +854,8 @@ namespace MiMFa.Engine.DEAL.JS
                         else
                         {
                             args.Add(Engine.CreateNode(DataArgumentName, NodeType.Chunk, TokenType.Keyword));
+                            args.Add(Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol));
+                            args.Add(Engine.CreateNode(ReasonArgumentName, NodeType.Chunk, TokenType.Keyword));
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
                         }
                         if (next == null) return new Node();

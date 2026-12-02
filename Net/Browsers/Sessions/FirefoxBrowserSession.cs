@@ -29,7 +29,13 @@ namespace MiMFa.Net.Browsers.Sessions
             {
                 var tabs = GetTabs();
                 var current = tabs.FirstOrDefault(item => item.IsCurrent);
-                if (current == null) return null;
+                if (current == null)
+                {
+                    // No current tab found - browser may have just started without a visible tab.
+                    // Create a new tab (about:blank) so Tab is always available.
+                    var newTab = OpenTabAsync("about:blank").GetAwaiter().GetResult();
+                    return newTab;
+                }
                 CurrentPage = GetPage(current.Id);
                 _currentContextId = current.Id;
                 return GetTab(CurrentPage);

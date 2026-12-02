@@ -37,7 +37,7 @@ async command #Go:start() {
         _WEB_update();
 
         loaded = current !== null;
-        await BROWSER_initializeHandlers(true);
+        BROWSER_initializeHandlers(true);
         return result;
     } catch (reason) {
         loaded = false;

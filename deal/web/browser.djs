@@ -9,9 +9,10 @@ command document = null;
 
 command loaded = false;
 
-async function BROWSER_initializeHandlers (refresh = false) {
+
+function BROWSER_initializeHandlers (refresh = false) {
     if(refresh || tab === null) {
-        const tabs = await application.Engine.Browser.GetTabsAsync();
+        const tabs = application.Engine.Browser.GetTabs();
         tab = null;
         for (let i = 0; i < tabs.Count; i++) {
             if (tabs[i].IsCurrent) {
@@ -19,6 +20,9 @@ async function BROWSER_initializeHandlers (refresh = false) {
                 break;
             }
         }
+        // If still no current tab, the C# side will have created one
+        // Force a refresh to pick it up
+        if (tab === null && !refresh) return BROWSER_initializeHandlers(true);
         window = tab === null ? null : tab.Window;
         document = window === null ? null : window.Document;
     }

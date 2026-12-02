@@ -10,7 +10,7 @@ async command #Load:start() {
         back = null;
         next = null;
         loaded = current !== null;
-        await BROWSER_initializeHandlers(true);
+        BROWSER_initializeHandlers(true);
         return page;
     } catch (reason) {
         loaded = false;
