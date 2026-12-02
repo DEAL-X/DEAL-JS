@@ -105,7 +105,8 @@ namespace MiMFa.Engine.AI.Studio.Workflow
                 if (response.Approved != true)
                 {
                     session.Status = ProductionStatus.Paused;
-                    session.Error = "Narration was not approved. Continue the project to generate a new draft.";\n                    session.CurrentStep = "write-narration";
+                    session.Error = "Narration was not approved. Continue the project to generate a new draft.";
+                    session.CurrentStep = "write-narration";
                     session.PendingInteraction = null;
                     await Store.SaveAsync(session, cancellationToken).ConfigureAwait(false);
                     return session;
