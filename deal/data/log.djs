@@ -10,7 +10,7 @@ command Log.message (title = null, message = null) {
 	let t = (new Date()).toLocaleString() + Log.separator;
 	if(title != null) t += title + ":" + Log.separator;
 	if(message != null) t += message;
-	application.Engine.Resource.AppendFileContents(Log.path, t);
+	application.Engine.Resource.AppendFileLine(Log.path, t);
 	return t;
 }
 command Log.subject (message = null) => Log.message(message, "");
