@@ -44,8 +44,14 @@ namespace MiMFa.Engine.AI.Studio.Interaction
         public async Task<ProductionSession> RunAsync(string id, CancellationToken cancellationToken = default(CancellationToken))
         {
             var session = await Service.GetProjectAsync(id, cancellationToken).ConfigureAwait(false);
-            while (session != null && session.PendingInteraction != null)
+            while (session != null && session.Status != ProductionStatus.Completed && session.Status != ProductionStatus.Failed)
             {
+                if (session.PendingInteraction == null)
+                {
+                    if (session.Status != ProductionStatus.Paused) break;
+                    session = await Service.ContinueProjectAsync(id, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
                 var response = await InteractionProvider.AskAsync(session.PendingInteraction, cancellationToken).ConfigureAwait(false);
                 session = await Service.RespondAsync(id, response, cancellationToken).ConfigureAwait(false);
             }
