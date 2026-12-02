@@ -55,21 +55,38 @@ command Make.base64FromBytes (value) {
 };
 
 command Make.bytesFromBase64 (value) {
-    const input = String(value || "").replace(/\s+/g, "");
-    if (input.length % 4 !== 0 || /[^A-Za-z0-9+\/=]/.test(input))
+    const source = String(value || "");
+    let input = "";
+    for (let i = 0; i < source.length; i++) {
+        const code = source.charCodeAt(i);
+        if (code === 9 || code === 10 || code === 11 || code === 12 || code === 13 || code === 32)
+            continue;
+        const char = source[i];
+        if (char !== "=" && Make.base64Alphabet.indexOf(char) < 0)
+            throw new TypeError("Invalid Base64 input.");
+        input += char;
+    }
+
+    if (input.length % 4 !== 0)
         throw new TypeError("Invalid Base64 input.");
 
     const output = [];
     for (let i = 0; i < input.length; i += 4) {
         const a = Make.base64Alphabet.indexOf(input[i]);
         const b = Make.base64Alphabet.indexOf(input[i + 1]);
-        const c = input[i + 2] === "=" ? 0 : Make.base64Alphabet.indexOf(input[i + 2]);
-        const d = input[i + 3] === "=" ? 0 : Make.base64Alphabet.indexOf(input[i + 3]);
-        if (a < 0 || b < 0 || c < 0 || d < 0)
+        const cPadding = input[i + 2] === "=";
+        const dPadding = input[i + 3] === "=";
+        const c = cPadding ? 0 : Make.base64Alphabet.indexOf(input[i + 2]);
+        const d = dPadding ? 0 : Make.base64Alphabet.indexOf(input[i + 3]);
+
+        if (a < 0 || b < 0 || c < 0 || d < 0 ||
+            (cPadding && !dPadding) ||
+            ((cPadding || dPadding) && i + 4 !== input.length))
             throw new TypeError("Invalid Base64 input.");
+
         output.push((a << 2) | (b >> 4));
-        if (input[i + 2] !== "=") output.push(((b & 15) << 4) | (c >> 2));
-        if (input[i + 3] !== "=") output.push(((c & 3) << 6) | d);
+        if (!cPadding) output.push(((b & 15) << 4) | (c >> 2));
+        if (!dPadding) output.push(((c & 3) << 6) | d);
     }
     return new Uint8Array(output);
 };
