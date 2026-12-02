@@ -3,6 +3,7 @@ using MiMFa.Engine.AI.Studio;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Converters;
 namespace MiMFa.Engine.AI.Studio.Workflow
 {
     public enum ProductionStatus { Running, WaitingForInput, WaitingForApproval, Paused, Completed, Failed }
@@ -11,7 +12,7 @@ namespace MiMFa.Engine.AI.Studio.Workflow
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public AIStudioOptions Options { get; set; } = new AIStudioOptions();
-        public ProductionStatus Status { get; set; } = ProductionStatus.Running;
+        [JsonConverter(typeof(StringEnumConverter))]\n        public ProductionStatus Status { get; set; } = ProductionStatus.Running;
         public string CurrentStep { get; set; } = "research-topics";
         public InteractionRequest PendingInteraction { get; set; }
         public JObject Data { get; set; } = new JObject();
@@ -24,7 +25,7 @@ namespace MiMFa.Engine.AI.Studio.Workflow
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
         public string SessionId { get; set; }
-        public InteractionType Type { get; set; }
+        [JsonConverter(typeof(StringEnumConverter))]\n        public InteractionType Type { get; set; }
         public string Title { get; set; }
         public string Message { get; set; }
         public string Content { get; set; }
