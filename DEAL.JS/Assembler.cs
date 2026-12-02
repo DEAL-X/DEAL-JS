@@ -16,7 +16,6 @@ namespace MiMFa.Engine.DEAL.JS
         public int BreakSequenceSwitch { get; set; } = 0;
         public string DataArgumentName { get; set; } = "data";
         public string ReasonArgumentName { get; set; } = "reason";
-        public string ErrorArgumentName { get; set; } = "error";
         public string[] EqualSigns => new string[] { "=", "=>", "->", "be", "of", "in" };
         public string[] AssignSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in" };
         public string[] BreakSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in", "as", "is", "==", "===" };
@@ -845,10 +844,9 @@ namespace MiMFa.Engine.DEAL.JS
                     case "otherwise":
                     case "anyway":
                         var args = new List<Node>();
-                        bool isErrorHandler = node.Token.Is("otherwise");
-                        if (isErrorHandler)
+                        if (node.Token.Is("otherwise"))
                         {
-                            args.Add(Engine.CreateNode(ErrorArgumentName, NodeType.Chunk, TokenType.Keyword));
+                            args.Add(Engine.CreateNode(ReasonArgumentName, NodeType.Chunk, TokenType.Keyword));
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}catch");
                         }
                         else if (node.Token.Is("anyway"))
@@ -875,22 +873,10 @@ namespace MiMFa.Engine.DEAL.JS
                         {
                             var child = NormalCompactAssembleNode(walker);
                             if (child != null)
-                            {
-                                if (isErrorHandler)
-                                    child = Engine.CreateBlockNode(
-                                        Engine.CreateDefineIdentifierNode(
-                                            ReasonArgumentName,
-                                            Engine.CreateNode(ErrorArgumentName, TokenType.Keyword),
-                                            "const"
-                                        ),
-                                        child
-                                    );
-
                                 if (child.Is(NodeType.BlockStructure))
                                     child = Engine.CreateCallableNode(child, args.ToArray());
                                 else if (!child.Is(NodeType.CallStructure) || child.Count > 0)
                                     child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateLineNode(child)), args.ToArray());
-                            }
                             return node.Update(NodeType.CallStructure).Add(child);
                         }
 
