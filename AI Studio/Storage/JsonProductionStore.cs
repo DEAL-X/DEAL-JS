@@ -19,7 +19,7 @@ namespace MiMFa.Engine.AI.Studio.Storage
         {
             if (session == null) throw new ArgumentNullException(nameof(session));
             cancellationToken.ThrowIfCancellationRequested();
-            session.UpdatedAt = DateTime.UtcNow;
+            session.UpdatedAt = DateTime.UtcNow;\n            session.Version++;
             var path = GetPath(session.Id);
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             var json = JsonConvert.SerializeObject(session, Formatting.Indented);
