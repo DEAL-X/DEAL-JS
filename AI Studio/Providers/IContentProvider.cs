@@ -13,11 +13,7 @@ namespace MiMFa.Engine.AI.Studio.Providers
         public string Reason { get; set; }
         public string Audience { get; set; }
     }
-    public interface IContentProvider
-    {
-        Task<IList<TopicIdea>> ResearchTopicsAsync(AIStudioOptions options, CancellationToken cancellationToken = default(CancellationToken));
-        Task<string> GenerateNarrationAsync(AIStudioOptions options, string topic, CancellationToken cancellationToken = default(CancellationToken));
-    }
+    public interface IContentProvider : ITrendResearchProvider, INarrationProvider { }
     public sealed class DemoContentProvider : IContentProvider
     {
         public Task<IList<TopicIdea>> ResearchTopicsAsync(AIStudioOptions options, CancellationToken cancellationToken = default(CancellationToken))
