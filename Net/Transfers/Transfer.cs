@@ -385,6 +385,8 @@ namespace MiMFa.Net.Transfers
         /// Keeping the bridge as a string avoids ClearScript's CLR object conversion
         /// from changing the shape or encoding of large response bodies.
         /// </summary>
+        public string FetchRequestJson(string requestJson) => FetchRequestJsonAsync(requestJson).GetAwaiter().GetResult();
+
         public async Task<string> FetchRequestJsonAsync(string requestJson)
         {
             if (string.IsNullOrWhiteSpace(requestJson))
