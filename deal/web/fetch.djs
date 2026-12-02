@@ -13,7 +13,7 @@ function getTransport() {
     return transport;
 }
 
-command #Fetch:start(input, init) {
+async command #Fetch:start(input, init) {
     fetched = false;
     const source = input instanceof Request ? input : null;
     const request = new Request(input, init);
@@ -55,7 +55,7 @@ command #Fetch:start(input, init) {
             Mode: request.mode
         });
 
-        const responseJson = transport.FetchRequestJson(requestJson);
+        const responseJson = await transport.FetchRequestJsonAsync(requestJson);
 
         if (request.signal && request.signal.aborted)
             throw request.signal.reason || abortError();
