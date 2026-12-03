@@ -340,14 +340,48 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
 #### Asynchronous blocks
 * To have a multi-thread program, you can make and manage promises
     ```ts
-    Will procedure then procedure; otherwise procedure; anyway procedure;
+    Will procedure; then procedure; otherwise procedure; anyway procedure;
     ```
     It will compile to:7
     ```js
-    new Promise((resolve, reject)=>js-procedure)
-        .then((data, reason)=>js-procedure)
-        .catch((reason)=>js-procedure)
-        .finally(()=>js-procedure)
+    new Promise((resolve, reject) => resolve(js-procedure))
+        .then((data, reason) => js-procedure)
+        .catch((reason) => js-procedure)
+        .finally(() => js-procedure)
+    ```
+* You can combine multiple lines of code in there too, for example:
+    ```ts
+    Const myPromise be will begin:
+        procedures
+    end; 
+    then begin:
+        procedures
+    end;
+    otherwise begin:
+        procedures
+    end;
+    anyway begin:
+        procedures
+    end;
+
+    Const myPromiseResult be stay myPromise;
+    ```
+    It will compile to:7
+    ```js
+    const myPromise = new Promise((resolve, reject) => {
+            js-procedures
+        })
+        .then((data, reason) => {
+            js-procedures
+        })
+        .catch((reason) => {
+            js-procedures
+        })
+        .finally(() => {
+            js-procedures
+        });
+
+    const myPromiseResult = stay(myPromise);
     ```
 
 #### Collections
