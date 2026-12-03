@@ -97,8 +97,12 @@ Print(next);
 
 // Use the explicit asynchronous counterparts when composing asynchronous work.
 Will loadAsync("https://example.net/");
-then page => Print(page.Url);
-otherwise reason => Log.error(reason);
+then begin:
+    Print(data.Url);
+end;
+otherwise begin:
+    Log.error(reason);
+end;
 ```
 
 `current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe the adjacent entries known through DEAL's `load` and `go` commands. A new `load` starts a new tracked sequence; `go(url)` discards tracked forward entries; and `go(null)` moves backward while keeping the known forward entry in `next`. They do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is executing or after failure, and true after successful navigation.
@@ -177,9 +181,15 @@ Use the explicit `...Async` counterparts when Promise-based composition is requi
 
 ```deal
 Will fetchAsync("https://example.com/data");
-then response => response.jsonAsync();
-then data => Print(data);
-otherwise reason => Log.error(reason);
+then begin:
+    return data.jsonAsync();
+end;
+then begin:
+    Print(data);
+end;
+otherwise begin:
+    Log.error(reason);
+end;
 ```
 
 `WILL` creates and chains a JavaScript Promise; it does not move a synchronous call to a background thread. Use an asynchronous method such as `fetchAsync()` when the operation itself should be asynchronous.
