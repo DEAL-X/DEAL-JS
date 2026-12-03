@@ -739,7 +739,7 @@ DEAL.JS separates HTTP transport from browser-page control. The same web library
 
 #### Instance methods and callback receivers
 
-JavaScript detaches a method from its object when the method is passed as a plain function. DEAL's web compatibility objects avoid this for their instance methods: `Headers`, `Body`, `Request`, `Response`, the Blob fallback, and Abort objects bind their prototype methods to the instance when constructed. File objects returned by the `File()` helper do the same for their methods.
+JavaScript detaches a method from its object when the method is passed as a plain function. DEAL's web compatibility objects avoid this for their instance methods: `Headers`, `Body`, `Request`, `Response`, the Blob fallback, and DEAL's fallback AbortController/AbortSignal classes bind their prototype methods to the instance when constructed. File objects returned by the `File()` helper do the same for their methods.
 
 Consequently, a Fetch body method can be passed directly as a callback without losing its receiver:
 
