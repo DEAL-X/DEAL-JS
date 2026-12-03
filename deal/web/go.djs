@@ -1,6 +1,6 @@
 use ./browser;
 
-function WEB_goResult(result, address, previous, goingBack) {
+function WEB_goResult(result, previous, goingBack) {
     current = result == null ? null : String(result);
     if (current === null) {
         _WEB_navigationEntries = [];
@@ -40,7 +40,7 @@ command #go:start() {
         const result = arguments.length > 1
             ? application.Engine.Browser.Go(address, arguments[1])
             : application.Engine.Browser.Go(address);
-        return WEB_goResult(result, address, previous, goingBack);
+        return WEB_goResult(result, previous, goingBack);
     } catch (reason) {
         loaded = false;
         throw reason;
