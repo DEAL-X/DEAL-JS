@@ -242,16 +242,18 @@ namespace MiMFa.Engine.DEAL.JS
                     var name = walker.Walk();
                     MoveToStartProcedure(ref walker);
                     Engine.SetActionCommand(name);
-                    return Engine.CreateLineNode(
-                        Engine.CreateCallNode(
-                            Engine.CreatePackNode(
-                                Engine.CreateDefineIdentifierNode(name.Token.Value,
-                                    Engine.CreateCallableNode(
-                                        NormalSectionAssembleNode(walker)
-                                    ), null
+                    return Engine.CreateLineNode(Engine.CreateDefineIdentifierNode(name.Token.Value, null, "let")).Add(
+                        Engine.CreateLineNode(
+                            Engine.CreateCallNode(
+                                Engine.CreatePackNode(
+                                    Engine.CreateDefineIdentifierNode(name.Token.Value,
+                                        Engine.CreateCallableNode(
+                                            NormalSectionAssembleNode(walker)
+                                        ), null
+                                    )
                                 )
-                            )
-                         ).Update(NodeType.Region | NodeType.Line)
+                             ).Update(NodeType.Region | NodeType.Line)
+                        )
                      );
 
                 case "function":

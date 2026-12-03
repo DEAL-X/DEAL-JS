@@ -2,9 +2,7 @@
 command #Log:identifier = {};
 
 command Log.path = application.Engine.Resource.TempDirectory+"logs.log";
-command Log.separator = " ";
-
-application.Engine.Resource.Delete(Log.path);
+command Log.separator = "\t";
 
 command Log.message (title = null, message = null) {
 	let t = (new Date()).toLocaleString() + Log.separator;
@@ -19,3 +17,4 @@ command Log.success (message = null) => Log.message("Success", message);
 command Log.warn (message = null) => Log.message("Warning", message);
 command Log.warning (message = null) => Log.warn(message);
 command Log.info (message = null) => Log.message(null, message);
+command Log.reset (message = null) => application.Engine.Resource.Delete(Log.path);

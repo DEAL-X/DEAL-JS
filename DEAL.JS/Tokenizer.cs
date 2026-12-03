@@ -268,7 +268,7 @@ namespace MiMFa.Engine.DEAL.JS
                     }
 
                     var p = string.Concat(walker.PeekUntil(ch => string.IsNullOrWhiteSpace(ch) || ",;[]".Contains(ch)).ToArray());
-                    if (Regex.IsMatch(p, @"^((\w+:)|\.)[\/\\]([\/\\]([^,;\s\[\]\{\}\/\\]|(\$\{[\w\W]+\}))+)+$", RegexOptions.CultureInvariant))
+                    if (Regex.IsMatch(p, @"^((\w+:)|\.)[\/\\]([\/\\]([^,;\s\[\]\(\)\{\}\/\\]|(\$\{[\w\W]+\}))+)+$", RegexOptions.CultureInvariant))
                         return TokenizePath(walker, location);
 
                     var next = walker.Peek(1);

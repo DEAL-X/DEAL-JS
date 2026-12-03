@@ -176,12 +176,12 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (string.IsNullOrEmpty(state)) return new Node(
                 new Token(TokenType.IdentifierKeyword, name), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
-                CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+                value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
              );
             else return new Node(
                 new Token(TokenType.Statement, state), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
                 CreateNode(name, TokenType.IdentifierKeyword, NodeType.Prepend | NodeType.Chunk,
-                    CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+                    value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
                 )
             );
         }
