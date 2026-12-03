@@ -29,6 +29,10 @@
 // methods because Array.prototype takes precedence. Own properties shadow
 // inherited helpers. Object.create(null) objects do not inherit these helpers.
 //
+// Prototype helpers deliberately remain receiver-dependent: each call operates
+// on the object that invokes it. When passing one as a callback, bind its owner:
+//   callback = object.get.bind(object);
+// Do not bind these methods globally or to a shared prototype instance.
 // This is an opt-in global prototype extension. Load it only when wanted.
 
 (function () {
