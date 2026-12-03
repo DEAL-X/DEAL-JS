@@ -184,7 +184,7 @@ const readJson = response.json;
 const data = await readJson();
 ```
 
-This applies to `Headers`, `Body`, `Request`, `Response`, the Blob fallback, and Abort objects. The `File()` helper also binds the methods on each returned file object.
+This applies to `Headers`, `Body`, `Request`, `Response`, the Blob fallback, and DEAL's fallback AbortController/AbortSignal classes. The `File()` helper also binds the methods on each returned file object.
 
 This does not change ordinary JavaScript objects or shared prototype helpers. For those, preserve the receiver explicitly:
 
