@@ -59,7 +59,7 @@ class DealAbortSignal {
     }
 }
 class DealAbortController {
-    constructor() { this.signal = new DealAbortSignal(); }
+    constructor() { this.signal = new DealAbortSignal(); bindInstanceMethods(this); }
     abort(reason) { this.signal._abort(reason); }
 }
 // ------------------------------------------------------------
