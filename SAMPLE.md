@@ -76,29 +76,36 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 
 ### DEAL navigation commands and global state
 
-The DEAL `load` and `go` commands update global navigation handlers directly when their own asynchronous operations complete. They also refresh the global `tab`, `window`, and `document` references to the browser's newly current tab.
+The DEAL `load` and `go` commands are synchronous by default and update global navigation handlers before returning. Their `loadAsync` and `goAsync` counterparts return Promises and update the same handlers when navigation completes. Both forms refresh the global `tab`, `window`, and `document` references to the browser's newly current tab.
 
 ```deal
-async function main() {
-    const firstPage = await load("https://example.com/");
-    Print(current); // URL of the newly opened tab
-    Print(back);    // null: load opens a new tab
-    Print(next);    // null
-    Print(loaded);  // true after navigation completes
+// The default load/go commands are synchronous.
+const firstPage = load("https://example.com/");
+Print(current);
+Print(back);
+Print(next);
+Print(loaded);
 
-    const secondUrl = await go("https://example.org/");
-    Print(current); // second URL
-    Print(back);    // first URL
-    Print(next);    // null
+const secondUrl = go("https://example.org/");
+Print(current);
+Print(back);
+Print(next);
 
-    await go(null); // Navigate one entry backward
-    Print(current); // Previous URL
-    Print(next);    // URL that was just left
-}
-main();
+go(null); // Navigate one entry backward
+Print(current);
+Print(next);
+
+// Use the explicit asynchronous counterparts when composing asynchronous work.
+Will loadAsync("https://example.net/");
+then begin:
+    Print(data.Url);
+end;
+otherwise begin:
+    Log.error(reason);
+end;
 ```
 
-`current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe the adjacent entries known through DEAL's `load` and `go` commands. A new `load` starts a new tracked sequence; `go(url)` discards tracked forward entries; and `go(null)` moves backward while keeping the known forward entry in `next`. They do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is pending or after failure, and true after successful navigation.
+`current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe the adjacent entries known through DEAL's `load` and `go` commands. A new `load` starts a new tracked sequence; `go(url)` discards tracked forward entries; and `go(null)` moves backward while keeping the known forward entry in `next`. They do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is executing or after failure, and true after successful navigation.
 
 Select the browser from the .NET host. Chrome is the backward-compatible default; Edge shares the Chromium driver implementation, while Firefox uses WebDriver BiDi:
 
@@ -154,21 +161,38 @@ Synchronous calls that access the selected browser block the calling host thread
 
 ## 5. Fetch web resources
 
-Fetch remains asynchronous because it represents a network or file request:
+The default Fetch API and buffered response-body readers are synchronous. The request blocks until the response is received; body readers then return their values directly:
 
 ```deal
-Consider response be await fetch("https://example.com/data", {
+Consider response be fetch("https://example.com/data", {
     method: "GET",
     headers: { "Accept": "application/json" },
     timeout: 15000
 });
 
 If response.ok,
-    Consider data be await response.json();
+    Consider data be response.json();
     Print data;
 Otherwise,
     Log error "Request failed with status " + response.status;
 ```
+
+Use the explicit `...Async` counterparts when Promise-based composition is required. `fetchAsync()`, `textAsync()`, `jsonAsync()`, `blobAsync()`, `arrayBufferAsync()`, and `formDataAsync()` return Promises:
+
+```deal
+Will fetchAsync("https://example.com/data");
+then begin:
+    return data.jsonAsync();
+end;
+then begin:
+    Print(data);
+end;
+otherwise begin:
+    Log.error(reason);
+end;
+```
+
+`WILL` creates and chains a JavaScript Promise; it does not move a synchronous call to a background thread. Use an asynchronous method such as `fetchAsync()` when the operation itself should be asynchronous.
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe bodies, redirects, timeouts, cancellation, and a host cookie jar. It is not a complete browser Fetch implementation: browser CORS policy, service workers, browser cache modes, opaque `no-cors` responses, browser referrer policy, integrity checks, keepalive semantics, and streaming response bodies are not implemented.
 
@@ -185,8 +209,8 @@ Browser navigation, Fetch, the legacy `Send` helper, and module resolution share
 ```deal
 browser.tab.load("./SAMPLE.md");
 
-Consider response be await fetch("./SAMPLE.md");
-Consider html be await response.text();
+Consider response be fetch("./SAMPLE.md");
+Consider html be response.text();
 ```
 
 Configure the base directory from the .NET host when needed:

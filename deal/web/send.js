@@ -170,6 +170,13 @@ static request(method = "POST", url = null, data = null, selector = "body",
             throw new TypeError("FormData uploads require XMLHttpRequest in this runtime; the ClearScript host transport accepts byte or text bodies.");
         if (typeof fetch !== "function")
             throw new Error("Neither XMLHttpRequest nor fetch is available in this runtime.");
+        const fetchOperation = typeof fetchAsync === "function" ? fetchAsync : fetch;
+        const readArrayBuffer = response => typeof response.arrayBufferAsync === "function"
+            ? response.arrayBufferAsync()
+            : response.arrayBuffer();
+        const readText = response => typeof response.textAsync === "function"
+            ? response.textAsync()
+            : response.text();
         const headers = {};
         if (contentType) headers["Content-Type"] = contentType;
         const options = { method, headers, timeout: timeout == null ? 0 : Number(timeout) };
@@ -178,13 +185,13 @@ static request(method = "POST", url = null, data = null, selector = "body",
             const controller = new AbortController();
             options.signal = controller.signal;
             const timeoutId = setTimeout(() => controller.abort(), timeout);
-            return fetch(url, options).then(async response => {
+            return fetchOperation(url, options).then(async response => {
                 Send._RECEIVED = response;
                 let result;
                 if (requestedMethod === "FILE" || requestedMethod === "STREAM") {
-                    result = new Uint8Array(await response.arrayBuffer());
+                    result = new Uint8Array(await readArrayBuffer(response));
                 } else {
-                    const raw = await response.text();
+                    const raw = await readText(response);
                     result = raw;
                     if (raw) { try { result = JSON.parse(raw); } catch { } }
                 }
@@ -197,13 +204,13 @@ static request(method = "POST", url = null, data = null, selector = "body",
                 throw exception;
             }).finally(() => clearTimeout(timeoutId));
         }
-        return fetch(url, options).then(async response => {
+        return fetchOperation(url, options).then(async response => {
             Send._RECEIVED = response;
             let result;
             if (requestedMethod === "FILE" || requestedMethod === "STREAM") {
-                result = new Uint8Array(await response.arrayBuffer());
+                result = new Uint8Array(await readArrayBuffer(response));
             } else {
-                const raw = await response.text();
+                const raw = await readText(response);
                 result = raw;
                 if (raw) { try { result = JSON.parse(raw); } catch { } }
             }

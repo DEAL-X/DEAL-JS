@@ -338,7 +338,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
 
 #### Asynchronous blocks
-* To have a multi-thread program, you can make and manage promises
+* To compose asynchronous operations, you can make and manage Promises
     ```ts
     Will procedure; then procedure; otherwise procedure; anyway procedure;
     ```
@@ -364,7 +364,6 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
         procedures
     end;
 
-    Const myPromiseResult be stay myPromise;
     ```
     It will compile to:7
     ```js
@@ -381,7 +380,6 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
             js-procedures
         });
 
-    const myPromiseResult = stay(myPromise);
     ```
 
 #### Collections
@@ -776,18 +774,28 @@ DEAL.JS separates HTTP transport from browser-page control. The same web library
 The JavaScript `fetch` compatibility layer converts request bodies to bytes, transfers binary data through Base64, and converts the native response into a JavaScript `Response`.
 
 ```deal
-Def async FetchExample() be {
-    Consider response be await fetch("https://example.com/data", {
-        method: "GET",
-        headers: { "Accept": "application/json" },
-        timeout: 15000
-    });
-    If response.ok,
-        Print await response.json();
-    Otherwise,
-        Log.error("HTTP " + response.status);
-}
-FetchExample();
+// Synchronous by default: the call returns after the response is received.
+Consider response be fetch("https://example.com/data", {
+    method: "GET",
+    headers: { "Accept": "application/json" },
+    timeout: 15000
+});
+If response.ok,
+    Print response.json();
+Otherwise,
+    Log.error("HTTP " + response.status);
+
+// Explicit asynchronous variants return Promises and can be composed with WILL.
+Will fetchAsync("https://example.com/data", { headers: { "Accept": "application/json" } });
+then begin:
+    return data.jsonAsync();
+end;
+then begin:
+    Print(data);
+end;
+otherwise begin:
+    Log.error(reason);
+end;
 ```
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
@@ -857,11 +865,11 @@ The shared `Router` normalizes incomplete web addresses and resolves local paths
 ```javascript
 browser.tab.load("./SAMPLE.md");
 
-Consider response be await fetch("./SAMPLE.md");
-Consider html be await response.text();
+Consider response be fetch("./SAMPLE.md");
+Consider html be response.text();
 ```
 
-The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests, returns status `200`, an absolute `file://` response URL, an inferred content type, and the file bytes. Missing files reject the Fetch promise. Local file reads do not use HTTP cookies or HTTP request headers.
+The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests, returns status `200`, an absolute `file://` response URL, an inferred content type, and the file bytes. Missing files throw from synchronous `fetch()` and reject asynchronous `fetchAsync()` calls. Local file reads do not use HTTP cookies or HTTP request headers.
 
 #### USE and REUSE
 
