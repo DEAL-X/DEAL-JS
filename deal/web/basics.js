@@ -1,3 +1,22 @@
+function bindInstanceMethods(instance) {
+    for (let prototype = Object.getPrototypeOf(instance);
+        prototype && prototype !== Object.prototype;
+        prototype = Object.getPrototypeOf(prototype)) {
+        for (const key of Reflect.ownKeys(prototype)) {
+            if (key === "constructor" || Object.prototype.hasOwnProperty.call(instance, key))
+                continue;
+            const descriptor = Object.getOwnPropertyDescriptor(prototype, key);
+            if (descriptor && typeof descriptor.value === "function")
+                Object.defineProperty(instance, key, {
+                    configurable: true,
+                    writable: true,
+                    value: descriptor.value.bind(instance)
+                });
+        }
+    }
+    return instance;
+}
+
 function createError(name, message) {
     const error = new Error(message);
     error.name = name;
@@ -14,6 +33,7 @@ class DealAbortSignal {
         this.reason = undefined;
         this.onabort = null;
         this._listeners = new Set();
+        bindInstanceMethods(this);
     }
     addEventListener(type, callback) {
         if (type === "abort" && typeof callback === "function") this._listeners.add(callback);
@@ -56,6 +76,7 @@ class Headers {
         else if (init && typeof init.forEach === "function") init.forEach((v, k) => this.append(k, v));
         else if (init && typeof init === "object") Object.keys(init).forEach(k => this.append(k, init[k]));
         else if (init != null) throw new TypeError("Invalid Headers initializer.");
+        bindInstanceMethods(this);
     }
     _name(name) {
         const key = String(name);
@@ -103,6 +124,7 @@ class DealBlob {
         chunks.forEach(chunk => { this._bytes.set(chunk, offset); offset += chunk.length; });
         this.size = size;
         this.type = String(options.type || "").toLowerCase();
+        bindInstanceMethods(this);
     }
     arrayBuffer() { return Promise.resolve(this._bytes.slice().buffer); }
     text() { return Promise.resolve(Make.textFromBytes(this._bytes)); }
@@ -119,6 +141,7 @@ class Body {
         this._bytes = Make.uint8Array(bytes);
         this.bodyUsed = !!bodyUsed;
         this._hasBody = !!hasBody;
+        bindInstanceMethods(this);
     }
     _consume() {
         if (!this._hasBody) return Promise.resolve(this._bytes);
