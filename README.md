@@ -338,7 +338,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
 
 #### Asynchronous blocks
-* To have a multi-thread program, you can make and manage promises
+* To compose asynchronous operations, you can make and manage Promises
     ```ts
     Will procedure; then procedure; otherwise procedure; anyway procedure;
     ```
@@ -364,7 +364,6 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
         procedures
     end;
 
-    Const myPromiseResult be stay myPromise;
     ```
     It will compile to:7
     ```js
@@ -381,7 +380,6 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
             js-procedures
         });
 
-    const myPromiseResult = stay(myPromise);
     ```
 
 #### Collections
@@ -871,7 +869,7 @@ Consider response be fetch("./SAMPLE.md");
 Consider html be response.text();
 ```
 
-The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests, returns status `200`, an absolute `file://` response URL, an inferred content type, and the file bytes. Missing files reject the Fetch promise. Local file reads do not use HTTP cookies or HTTP request headers.
+The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests, returns status `200`, an absolute `file://` response URL, an inferred content type, and the file bytes. Missing files throw from synchronous `fetch()` and reject asynchronous `fetchAsync()` calls. Local file reads do not use HTTP cookies or HTTP request headers.
 
 #### USE and REUSE
 
