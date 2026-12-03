@@ -24,7 +24,7 @@
     <None Remove="deal\select\accept.djs" />
     <None Remove="deal\struct\.djs" />
     <None Remove="deal\struct\struct.djs" />
-    <None Remove="deal\web\.js" />
+    <None Remove="deal\web\basics.js" />
     <None Remove="deal\web\browser.djs" />
     <None Remove="deal\web\fetch.djs" />
     <None Remove="deal\web\go.djs" />
@@ -148,7 +148,7 @@
     <Content Include="deal\web\.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\web\.js">
+    <Content Include="deal\web\basics.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\web\browser.djs">

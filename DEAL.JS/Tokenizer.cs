@@ -387,7 +387,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (string.IsNullOrWhiteSpace(file) || file.Split(System.IO.Path.DirectorySeparatorChar).Last().StartsWith("~")) return 0;
             int num = 0;
             if (!Regex.IsMatch(file, @"\.(deal|djs|js)$", RegexOptions.IgnoreCase))
-                return UseFile(file + ".js", force) + UseFile(file + ".djs", force) + UseFile(file + ".deal", force);
+                return (num = UseFile(file + ".js", force)) > 0? num : (num = UseFile(file + ".djs", force)) > 0? num : UseFile(file + ".deal", force);
             file = Engine.Resource.Normalize(file);
             try
             {
