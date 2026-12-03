@@ -174,6 +174,26 @@ The host transport supports HTTP and HTTPS, common request methods, request and 
 
 The global `fetched` handler is false while a request is pending or after it rejects. It becomes true once Fetch has constructed and returned a `Response`. HTTP error statuses still count as received responses, so use `response.ok` or `response.status` to check HTTP success.
 
+### Passing instance methods as callbacks
+
+The DEAL web compatibility objects bind their instance methods when they are constructed. This keeps the owning object available when a method is stored or passed to another function:
+
+```javascript
+const response = await fetch("https://example.com/data");
+const readJson = response.json;
+const data = await readJson();
+```
+
+This applies to `Headers`, `Body`, `Request`, `Response`, the Blob fallback, and Abort objects. The `File()` helper also binds the methods on each returned file object.
+
+This does not change ordinary JavaScript objects or shared prototype helpers. For those, preserve the receiver explicitly:
+
+```javascript
+const read = object.read.bind(object);
+// Or:
+const readAgain = () => object.read();
+```
+
 At the .NET layer, the transport types live in `MiMFa.Net.Fetch` (`Transfer` and `FetchRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.
 
 The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConversion` so explicitly asynchronous .NET Task results can be awaited from JavaScript.
