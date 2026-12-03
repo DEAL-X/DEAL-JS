@@ -13,7 +13,7 @@ command File (path = null, encoding = null, sequential = true) {
 		return line;
 	}
 
-	return {
+	const file = {
 		encoding: encoding,
 		sequential: sequential,
 		get path () {
@@ -161,14 +161,25 @@ command File (path = null, encoding = null, sequential = true) {
 			if(!newName) return false;
 			return application.Engine.Resource.Rename(this.path, newName, overwrite);
 		},
-		delete: () => application.Engine.Resource.Delete(this.path),
-		entity: () => application.Engine.Resource.Entity(this.path),
-		toString: () => this.text, 
+		delete: function () { return application.Engine.Resource.Delete(this.path); },
+		entity: function () { return application.Engine.Resource.Entity(this.path); },
+		toString: function () { return this.text; }, 
 		get text () {
 			return application.Engine.Resource.GetFileText(this.path, this.encoding);
 		},
 		set text (text) {
 			return application.Engine.Resource.SetFileText(this.path, text, this.encoding);
 		},
-	};
+    };
+
+    // Keep instance methods usable when passed as standalone callbacks.
+    for (const key of Reflect.ownKeys(file)) {
+        const descriptor = Object.getOwnPropertyDescriptor(file, key);
+        if (descriptor && typeof descriptor.value === "function")
+            Object.defineProperty(file, key, {
+                ...descriptor,
+                value: descriptor.value.bind(file)
+            });
+    }
+    return file;
 }
