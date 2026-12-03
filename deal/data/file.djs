@@ -170,18 +170,18 @@ command File (path = null, encoding = null, sequential = true) {
 		set text (text) {
 			return application.Engine.Resource.SetFileText(this.path, text, this.encoding);
 		},
-    };
+	};
 
-    // Keep instance methods usable when passed as standalone callbacks.
-    for (const key of Reflect.ownKeys(file)) {
-        const descriptor = Object.getOwnPropertyDescriptor(file, key);
-        if (descriptor && typeof descriptor.value === "function")
-            Object.defineProperty(file, key, {
-                configurable: descriptor.configurable,
-                enumerable: descriptor.enumerable,
-                writable: descriptor.writable,
-                value: descriptor.value.bind(file)
-            });
-    }
-    return file;
+	// Keep instance methods usable when passed as standalone callbacks.
+	for (const key of Reflect.ownKeys(file)) {
+		const descriptor = Object.getOwnPropertyDescriptor(file, key);
+		if (descriptor && typeof descriptor.value === "function")
+			Object.defineProperty(file, key, {
+				configurable: descriptor.configurable,
+				enumerable: descriptor.enumerable,
+				writable: descriptor.writable,
+				value: descriptor.value.bind(file)
+			});
+	}
+	return file;
 }
