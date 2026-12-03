@@ -1,17 +1,31 @@
 use ./browser;
 
-async command #load:start() {
+function WEB_loadResult(page) {
+    current = page && page.Url != null ? String(page.Url) : null;
+    _WEB_navigationEntries = current === null ? [] : [current];
+    _WEB_navigationIndex = current === null ? -1 : 0;
+    back = null;
+    next = null;
+    loaded = current !== null;
+    BROWSER_initializeHandlers(true);
+    return page;
+}
+
+command #load:start() {
+    loaded = false;
+    try {
+        return WEB_loadResult(application.Engine.Browser.Load(...arguments));
+    } catch (reason) {
+        loaded = false;
+        throw reason;
+    }
+}
+
+async command #loadAsync:start() {
     loaded = false;
     try {
         const page = await application.Engine.Browser.LoadAsync(...arguments);
-        current = page && page.Url != null ? String(page.Url) : null;
-        _WEB_navigationEntries = current === null ? [] : [current];
-        _WEB_navigationIndex = current === null ? -1 : 0;
-        back = null;
-        next = null;
-        loaded = current !== null;
-        BROWSER_initializeHandlers(true);
-        return page;
+        return WEB_loadResult(page);
     } catch (reason) {
         loaded = false;
         throw reason;
