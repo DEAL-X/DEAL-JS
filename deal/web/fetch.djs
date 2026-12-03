@@ -24,11 +24,6 @@ function prepareFetch(input, init) {
 
     const transport = getTransport();
     const id = "fetch-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-    let abortListener = null;
-    if (request.signal) {
-        abortListener = () => transport.Abort(id);
-        request.signal.addEventListener("abort", abortListener, { once: true });
-    }
     const requestJson = JSON.stringify({
         Method: request.method,
         Url: request.url,
@@ -40,6 +35,11 @@ function prepareFetch(input, init) {
         Credentials: request.credentials,
         Mode: request.mode
     });
+    let abortListener = null;
+    if (request.signal) {
+        abortListener = () => transport.Abort(id);
+        request.signal.addEventListener("abort", abortListener, { once: true });
+    }
     return { request, transport, requestJson, abortListener };
 }
 
