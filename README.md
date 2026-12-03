@@ -789,9 +789,15 @@ Otherwise,
 
 // Explicit asynchronous variants return Promises and can be composed with WILL.
 Will fetchAsync("https://example.com/data", { headers: { "Accept": "application/json" } });
-then response => response.jsonAsync();
-then data => Print(data);
-otherwise reason => Log.error(reason);
+then begin:
+    return data.jsonAsync();
+end;
+then begin:
+    Print(data);
+end;
+otherwise begin:
+    Log.error(reason);
+end;
 ```
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
