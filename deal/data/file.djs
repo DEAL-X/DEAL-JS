@@ -177,7 +177,9 @@ command File (path = null, encoding = null, sequential = true) {
         const descriptor = Object.getOwnPropertyDescriptor(file, key);
         if (descriptor && typeof descriptor.value === "function")
             Object.defineProperty(file, key, {
-                ...descriptor,
+                configurable: descriptor.configurable,
+                enumerable: descriptor.enumerable,
+                writable: descriptor.writable,
                 value: descriptor.value.bind(file)
             });
     }
