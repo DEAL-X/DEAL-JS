@@ -104,8 +104,10 @@ class DealBlob {
         this.size = size;
         this.type = String(options.type || "").toLowerCase();
     }
-    arrayBuffer() { return Promise.resolve(this._bytes.slice().buffer); }
-    text() { return Promise.resolve(Make.textFromBytes(this._bytes)); }
+    arrayBuffer() { return this._bytes.slice().buffer; }
+    arrayBufferAsync() { return Promise.resolve().then(() => this.arrayBuffer()); }
+    text() { return Make.textFromBytes(this._bytes); }
+    textAsync() { return Promise.resolve().then(() => this.text()); }
     slice(index = 0, count = this.size, type = "") {
         const fromIndex = index < 0 ? Math.max(this.size + index, 0) : Math.min(index, this.size);
         const toIndex = count < 0 ? Math.max(this.size + count, 0) : Math.min(count, this.size);
@@ -121,29 +123,34 @@ class Body {
         this._hasBody = !!hasBody;
     }
     _consume() {
-        if (!this._hasBody) return Promise.resolve(this._bytes);
-        if (this.bodyUsed) return Promise.reject(new TypeError("Body has already been consumed."));
+        if (!this._hasBody) return this._bytes;
+        if (this.bodyUsed) throw new TypeError("Body has already been consumed.");
         this.bodyUsed = true;
-        return Promise.resolve(this._bytes);
+        return this._bytes;
     }
     arrayBuffer() {
-        return this._consume().then(bytes => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+        const bytes = this._consume();
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     }
-    text() { return this._consume().then(Make.textFromBytes); }
-    json() { return this.text().then(text => JSON.parse(text)); }
-    blob() { return this._consume().then(bytes => new BlobType([bytes], { type: this.headers?.get("content-type") || "" })); }
+    arrayBufferAsync() { return Promise.resolve().then(() => this.arrayBuffer()); }
+    text() { return Make.textFromBytes(this._consume()); }
+    textAsync() { return Promise.resolve().then(() => this.text()); }
+    json() { return JSON.parse(this.text()); }
+    jsonAsync() { return Promise.resolve().then(() => this.json()); }
+    blob() { return new BlobType([this._consume()], { type: this.headers?.get("content-type") || "" }); }
+    blobAsync() { return Promise.resolve().then(() => this.blob()); }
     formData() {
-        return this.text().then(text => {
-            const contentType = this.headers?.get("content-type") || "";
-            if (!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(contentType))
-                throw new TypeError("formData() currently supports application/x-www-form-urlencoded bodies only.");
-            if (typeof URLSearchParams === "undefined" || typeof FormData === "undefined")
-                throw new TypeError("URLSearchParams and FormData are not available in this runtime.");
-            const data = new FormData();
-            for (const [key, value] of new URLSearchParams(text)) data.append(key, value);
-            return data;
-        });
+        const text = this.text();
+        const contentType = this.headers?.get("content-type") || "";
+        if (!/^application\\/x-www-form-urlencoded(?:\\s*;|$)/i.test(contentType))
+            throw new TypeError("formData() currently supports application/x-www-form-urlencoded bodies only.");
+        if (typeof URLSearchParams === "undefined" || typeof FormData === "undefined")
+            throw new TypeError("URLSearchParams and FormData are not available in this runtime.");
+        const data = new FormData();
+        for (const [key, value] of new URLSearchParams(text)) data.append(key, value);
+        return data;
     }
+    formDataAsync() { return Promise.resolve().then(() => this.formData()); }
 }
 
 // ------------------------------------------------------------
