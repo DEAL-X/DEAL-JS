@@ -142,7 +142,7 @@ class Body {
     formData() {
         const text = this.text();
         const contentType = this.headers?.get("content-type") || "";
-        if (!/^application\\/x-www-form-urlencoded(?:\\s*;|$)/i.test(contentType))
+        if (!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(contentType))
             throw new TypeError("formData() currently supports application/x-www-form-urlencoded bodies only.");
         if (typeof URLSearchParams === "undefined" || typeof FormData === "undefined")
             throw new TypeError("URLSearchParams and FormData are not available in this runtime.");
