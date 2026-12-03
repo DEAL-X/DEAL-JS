@@ -178,13 +178,13 @@ static request(method = "POST", url = null, data = null, selector = "body",
             const controller = new AbortController();
             options.signal = controller.signal;
             const timeoutId = setTimeout(() => controller.abort(), timeout);
-            return fetch(url, options).then(async response => {
+            return fetchAsync(url, options).then(async response => {
                 Send._RECEIVED = response;
                 let result;
                 if (requestedMethod === "FILE" || requestedMethod === "STREAM") {
-                    result = new Uint8Array(await response.arrayBuffer());
+                    result = new Uint8Array(await response.arrayBufferAsync());
                 } else {
-                    const raw = await response.text();
+                    const raw = await response.textAsync();
                     result = raw;
                     if (raw) { try { result = JSON.parse(raw); } catch { } }
                 }
@@ -197,13 +197,13 @@ static request(method = "POST", url = null, data = null, selector = "body",
                 throw exception;
             }).finally(() => clearTimeout(timeoutId));
         }
-        return fetch(url, options).then(async response => {
+        return fetchAsync(url, options).then(async response => {
             Send._RECEIVED = response;
             let result;
             if (requestedMethod === "FILE" || requestedMethod === "STREAM") {
-                result = new Uint8Array(await response.arrayBuffer());
+                result = new Uint8Array(await response.arrayBufferAsync());
             } else {
-                const raw = await response.text();
+                const raw = await response.textAsync();
                 result = raw;
                 if (raw) { try { result = JSON.parse(raw); } catch { } }
             }
