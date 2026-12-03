@@ -737,6 +737,20 @@ The navigation values track URLs known through DEAL's `load` and `go` commands; 
 
 DEAL.JS separates HTTP transport from browser-page control. The same web library can be used by a ClearScript host without pretending that the host has a native browser DOM.
 
+#### Instance methods and callback receivers
+
+JavaScript detaches a method from its object when the method is passed as a plain function. DEAL's web compatibility objects avoid this for their instance methods: `Headers`, `Body`, `Request`, `Response`, the Blob fallback, and Abort objects bind their prototype methods to the instance when constructed. File objects returned by the `File()` helper do the same for their methods.
+
+Consequently, a Fetch body method can be passed directly as a callback without losing its receiver:
+
+```javascript
+const response = await fetch("https://example.com/data");
+const readJson = response.json;
+const data = await readJson();
+```
+
+This is an intentional behavior of these DEAL-provided objects, not a change to JavaScript's general method rules. Methods installed on shared prototypes, such as the opt-in helpers in `deal/data/object.djs`, remain receiver-dependent. For those methods and arbitrary user objects, use `object.method.bind(object)` or a closure such as `() => object.method()`.
+
 #### HTTP requests
 
 The JavaScript `fetch` compatibility layer converts request bodies to bytes, transfers binary data through Base64, and converts the native response into a JavaScript `Response`.
