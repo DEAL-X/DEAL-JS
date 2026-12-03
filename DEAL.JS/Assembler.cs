@@ -869,7 +869,7 @@ namespace MiMFa.Engine.DEAL.JS
                         }
                         if (next.Is("("))
                             return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
-                        else if (next.Is(TokenType.Keyword) && (Engine.IsSeparators(next2) || Engine.IsComplementors(next2) || Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2)))
+                        else if (next.Is(TokenType.Keyword) && (next2 == null || Engine.IsSeparators(next2) || Engine.IsComplementors(next2) || Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2)))
                             return node.Update(NodeType.CallStructure).Add(Engine.CreatePackNode(NormalCompactAssembleNode(walker)));
                         else
                         {
