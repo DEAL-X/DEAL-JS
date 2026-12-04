@@ -634,9 +634,11 @@ namespace MiMFa.Engine.DEAL.JS
 
             bool isBuiltinSelect = !isDetectable
                 && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+                && commandLength <= 0
                 && !node.Token.Value.Contains(".");
             bool isBuiltinCollect = !isDetectable
                 && originalName.Equals("collect", System.StringComparison.OrdinalIgnoreCase)
+                && commandLength <= 0
                 && !node.Token.Value.Contains(".");
             if (isBuiltinSelect)
                 node.Token.Update(TokenType.FunctionKeyword, "DEAL_select");
