@@ -243,6 +243,30 @@ The provider does not assume that the first item returned by a browser protocol 
 
 After `browser.tab.close()` closes the current tab, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-tab reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent tab. Closing the last tab creates a replacement blank tab so the browser remains available.
 
+## 9. Built-in selection and collection instructions
+
+`select` and `collect` are built-in DEAL instructions. Their runtime helpers are part of `deal/core`; you do not need `Use deal/select;` for ordinary selection or collection.
+
+```deal
+Use deal/core;
+
+Consider files be local folder path;
+Consider selected be select Path, Name from files;
+Consider names be select Name from people;
+Consider uniqueNames be names distinct;
+
+Consider combined be collect(
+    { Name: "Ada" },
+    { Language: "ALGOL" }
+);
+```
+
+The projection identifiers before `from` are compiled as property-name strings. The expression after `from` remains the source. Quoted selectors remain valid.
+
+The optional `select all`, `select any`, and `select one` extensions remain in `deal/select` and are loaded automatically when one of those forms is used. The existing `deal/select/select.djs` and `collect.djs` entry points remain compatible wrappers around the core implementations.
+
+`distinct` preserves the first occurrence of each value. It uses JavaScript `indexOf` semantics: primitive values are compared by value, and objects by reference identity.
+
 ## 10. Sample directory
 
 The samples are grouped by purpose:
