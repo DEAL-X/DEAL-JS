@@ -557,6 +557,11 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override Node AssembleSymbolNode(Node node, NodeWalker walker)
         {
+            // FROM is kept distinct until the built-in SELECT parser consumes it.
+            // Other instructions still receive the equivalent comma separator.
+            if (node.Is("from"))
+                return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
+
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
 
@@ -673,7 +678,9 @@ namespace MiMFa.Engine.DEAL.JS
                 {
                     var argumentsNode = next.Is("(")
                         ? AssembleNode(walker)
-                        : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                        : isPureFunction && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+                            ? AssembleSelectArguments(walker)
+                            : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
                     if (isPureFunction && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase))
                         argumentsNode = PrepareSelectArguments(argumentsNode);
                     return node.Update(NodeType.CallStructure).Add(argumentsNode);
@@ -719,6 +726,53 @@ namespace MiMFa.Engine.DEAL.JS
             else return node.Update(node.Token.Type | TokenType.IdentifierKeyword, NodeType.CallStructure);
             return base.AssembleKeywordNode(node, walker);
         }
+        private Node AssembleSelectArguments(NodeWalker walker)
+        {
+            var arguments = new List<Node>();
+            bool hasFrom = false;
+
+            // Parse the projection list up to the distinct FROM token, then
+            // assemble exactly one source expression. This leaves an enclosing
+            // comma (for example, the next object property or function argument)
+            // untouched.
+            while (!walker.IsEnded)
+            {
+                var next = walker.PeekProcedure();
+                if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
+                    break;
+                if (next.Is("from"))
+                {
+                    walker.WalkProcedure();
+                    hasFrom = true;
+                    break;
+                }
+
+                var projection = NormalCompactAssembleNode(walker);
+                if (projection != null && !projection.IsEmpty())
+                    arguments.Add(projection);
+
+                next = walker.PeekProcedure();
+                if (next?.Is("from") == true)
+                {
+                    walker.WalkProcedure();
+                    hasFrom = true;
+                    break;
+                }
+                if (next != null && Engine.IsDelimiters(next))
+                {
+                    walker.WalkProcedure();
+                    continue;
+                }
+                break;
+            }
+
+            var source = hasFrom ? NormalCompactAssembleNode(walker) : null;
+            if (source != null && !source.IsEmpty())
+                arguments.Add(source);
+
+            return Engine.CreatePackNode(arguments.ToArray());
+        }
+
         private Node PrepareSelectArguments(Node arguments)
         {
             if (arguments == null) return arguments;
