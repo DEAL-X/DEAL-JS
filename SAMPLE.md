@@ -255,10 +255,7 @@ Consider selected be select Path, Name from files;
 Consider names be select Name from people;
 Consider uniqueNames be names distinct;
 
-Consider combined be collect(
-    { Name: "Ada" },
-    { Language: "ALGOL" }
-);
+Consider combined be collect { Name: "Ada" }, { Language: "ALGOL" };
 ```
 
 The projection identifiers before `from` are compiled as property-name strings. The expression after `from` remains the source. Quoted selectors remain valid.
