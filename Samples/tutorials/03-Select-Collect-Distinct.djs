@@ -18,7 +18,8 @@ Print profiles;
 
 // DISTINCT removes repeated primitive values. DISTINCT BY compares one
 // or more named properties and keeps the first record for each key.
-Consider uniqueCities be people select City from people distinct;
+Consider cities be select City from people;
+Consider uniqueCities be cities distinct;
 Consider oneRecordPerName be people distinct by Name;
 Consider uniqueNameLanguagePairs be people distinct by Name, Language;
 Print uniqueCities;
