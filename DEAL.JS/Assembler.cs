@@ -559,7 +559,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             // FROM is kept distinct until the built-in SELECT parser consumes it.
             // Other instructions still receive the equivalent comma separator.
-            if (node.Is("from"))
+            if (node.Is("from") || node.Is("by"))
                 return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
 
             var before = walker.PeekProcedure(-2);
@@ -1010,11 +1010,14 @@ namespace MiMFa.Engine.DEAL.JS
                         MoveToStartProcedure(ref walker);
                         next = walker.PeekProcedure();
                         next2 = walker.PeekProcedure(1);
-                        var nkeys = TrimmedSequenceAssembleNode(walker);
+                        bool hasDistinctKeys = next?.Is("by") == true;
+                        if (hasDistinctKeys)
+                            walker.WalkProcedure();
+                        var nkeys = hasDistinctKeys ? TrimmedSequenceAssembleNode(walker) : null;
                         var distinctItems = nkeys == null || nkeys.IsEmpty()
                             ? new List<Node>()
                             : nkeys.Is(NodeType.BlockStructure) || (nkeys.Token?.IsEmpty() == true && nkeys.Count > 0)
-                                ? nkeys.Children.Where(item => item != null && !item.Is(TokenType.Symbol)).ToList()
+                                ? nkeys.Children.Where(item => item != null && !item.Is(TokenType.Symbol) && !Engine.IsSeparators(item)).ToList()
                                 : new List<Node> { nkeys };
 
                         string DistinctKeyAccess(Node key, string prefix)
