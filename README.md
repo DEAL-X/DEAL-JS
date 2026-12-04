@@ -391,6 +391,22 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```js
     js-array.filter(data=>js-condition)
     ```
+* To select object properties from a source collection. Bare identifiers before `from` are property names, not variable references:
+    ```ts
+    select Path, Name from local folder path
+    select Name, Price from products
+    ```
+    It compiles through the core `DEAL_select` implementation. Quoted field names remain supported for compatibility.
+* To collect object values:
+    ```ts
+    collect({ Name: "Ada" }, { Language: "ALGOL" })
+    ```
+    The core `DEAL_collect` implementation merges object arguments, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, and so on.
+* To remove repeated values while preserving first-occurrence order:
+    ```ts
+    names distinct
+    ```
+    It compiles to an array `filter` call using the standard callback arguments `(data, index, source)`. Primitive values use `indexOf` equality; objects are distinct by reference.
 * To sort collections
     ```ts
     array Order by key1, key2
