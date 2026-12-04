@@ -261,7 +261,7 @@ Consider names be select Name from people;
 Consider uniqueNames be people distinct by Name;
 Consider uniquePeople be people distinct by Name, Language;
 
-Consider metadata be collect({ Category: "people" }, { Count: people.length });
+Consider summary be collect({ Category: "people" }, { Count: people.length });
 ```
 
 The identifiers before `from` are compiled as property-name strings. The expression after `from` remains the source argument. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
