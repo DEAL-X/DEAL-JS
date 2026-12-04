@@ -728,10 +728,11 @@ namespace MiMFa.Engine.DEAL.JS
                 var item = arguments.Children[i];
                 if (item == null || item.Token == null || item.Count > 0) continue;
 
-                if (item.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword))
-                    item.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(item.Token.Value), NodeType.Chunk);
-                else if (item.Token.Value == "*")
+                if (item.Token.Value == "*")
                     item.Update(TokenType.StringData, "\"*\"", NodeType.Chunk);
+                else if (item.Token.Type != TokenType.StringData &&
+                    System.Text.RegularExpressions.Regex.IsMatch(item.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+                    item.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(item.Token.Value), NodeType.Chunk);
             }
 
             return arguments;
