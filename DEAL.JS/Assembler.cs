@@ -739,7 +739,9 @@ namespace MiMFa.Engine.DEAL.JS
                 var item = sequence.Children[i];
                 if (item == null || item.Token == null || item.Count > 0) continue;
 
-                if (item.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword)
+                if (item.Token.Value == "*")
+                    item.Update(TokenType.StringData, "\"*\"", NodeType.Chunk);
+                else if (item.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword)
                     && System.Text.RegularExpressions.Regex.IsMatch(item.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
                     item.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(item.Token.Value), NodeType.Chunk);
             }
