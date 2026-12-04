@@ -613,6 +613,7 @@ namespace MiMFa.Engine.DEAL.JS
             bool isDirect = node.Value.Contains(".");
 
             int commandLength = -1;
+            var originalName = node.Token.Value;
 
             var pfKeyword = isDetectable ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
             bool isPureFunction = pfKeyword != null;
@@ -666,11 +667,14 @@ namespace MiMFa.Engine.DEAL.JS
                 else if (isEnclosed)
                     return node;
                 else if (isArgumentStart)
-                    return node.Update(NodeType.CallStructure).Add(
-                        next.Is("(") ?
-                        AssembleNode(walker) :
-                        Engine.CreatePackNode(NormalSequenceAssembleNode(walker))
-                    );
+                {
+                    var argumentsNode = next.Is("(")
+                        ? AssembleNode(walker)
+                        : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                    if (isPureFunction && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase))
+                        argumentsNode = PrepareSelectArguments(argumentsNode);
+                    return node.Update(NodeType.CallStructure).Add(argumentsNode);
+                }
                 else if (!isDirect && isBounded && isFunctionCommand)
                     return node.Add(Engine.CreatePackNode());
             }
@@ -712,6 +716,34 @@ namespace MiMFa.Engine.DEAL.JS
             else return node.Update(node.Token.Type | TokenType.IdentifierKeyword, NodeType.CallStructure);
             return base.AssembleKeywordNode(node, walker);
         }
+        private Node PrepareSelectArguments(Node arguments)
+        {
+            if (arguments == null) return arguments;
+
+            var sequence = arguments;
+            if (sequence.Count == 1
+                && sequence.Children[0]?.Token?.IsEmpty() == true
+                && sequence.Children[0].Count > 0)
+                sequence = sequence.Children[0];
+
+            if (sequence.Count < 2) return arguments;
+
+            // Every argument except the final FROM source is a projection.
+            // Bare identifiers are field names; quoted and structured selectors
+            // retain the behavior provided by deal/select.
+            for (int i = 0; i < sequence.Children.Count - 1; i++)
+            {
+                var item = sequence.Children[i];
+                if (item == null || item.Token == null || item.Count > 0) continue;
+
+                if (item.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword)
+                    && System.Text.RegularExpressions.Regex.IsMatch(item.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+                    item.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(item.Token.Value), NodeType.Chunk);
+            }
+
+            return arguments;
+        }
+
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
         {
             if (keyword == null || string.IsNullOrWhiteSpace(name)) return null;
@@ -905,24 +937,53 @@ namespace MiMFa.Engine.DEAL.JS
 
                         return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(wTokenAccess(wconds, arg.Token.Value), arg));
                     // Example: [7,5,1,3,6,5,9,1] distinct
-                    // TODO: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] distinct by a, b // To distinct data based on a and b
+                    // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
                     case "distinct":
                         MoveToStartProcedure(ref walker);
                         next = walker.PeekProcedure();
                         next2 = walker.PeekProcedure(1);
+                        var nkeys = TrimmedSequenceAssembleNode(walker);
+                        var distinctItems = nkeys == null || nkeys.IsEmpty()
+                            ? new List<Node>()
+                            : nkeys.Is(NodeType.BlockStructure) || (nkeys.Token?.IsEmpty() == true && nkeys.Count > 0)
+                                ? nkeys.Children.Where(item => item != null && !item.Is(TokenType.Symbol)).ToList()
+                                : new List<Node> { nkeys };
+
+                        string DistinctKeyAccess(Node key, string prefix)
+                        {
+                            if (key == null || key.IsEmpty()) return prefix;
+                            if (key.Token != null && !string.IsNullOrEmpty(key.Token.Value) && key.Count == 0)
+                            {
+                                if (key.Is(TokenType.Data, TokenType.StringData))
+                                    return $"{prefix}[{Newtonsoft.Json.JsonConvert.ToString(key.Token.Value)}]";
+                                return $"{prefix}.{key.Token.Value}";
+                            }
+
+                            var parts = new List<string>();
+                            if (!string.IsNullOrEmpty(key.Token?.Value)) parts.Add(key.Token.Value);
+                            parts.AddRange(key.Children.Select(child => child.Token?.Value ?? child.ToString()));
+                            return parts.Count <= 0
+                                ? prefix
+                                : $"{prefix}.{string.Join("", parts.Where(part => !string.IsNullOrEmpty(part)))}";
+                        }
+
+                        var distinctCondition = distinctItems.Count <= 0
+                            ? $"self.indexOf({DataArgumentName}) === index"
+                            : $"self.findIndex(item => {string.Join(" && ", distinctItems.Select(key => $"{DistinctKeyAccess(key, "item")} === {DistinctKeyAccess(key, DataArgumentName)}"))}) === index";
+
                         node.Token.Update(TokenType.FunctionKeyword, $"{dot}filter");
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
                                 Engine.CreateCallableNode(
-                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({DataArgumentName}) === index")),
+                                    Engine.CreateProceduresNode("", Engine.CreateNode(distinctCondition)),
                                     Engine.CreateNode(DataArgumentName),
                                     Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol),
                                     Engine.CreateNode("index"),
                                     Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol),
                                     Engine.CreateNode("self")
-                                    )
                                 )
-                            );
+                            )
+                        );
 
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] limit 1,1
                     case "limit":
