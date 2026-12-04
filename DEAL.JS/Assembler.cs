@@ -620,7 +620,8 @@ namespace MiMFa.Engine.DEAL.JS
             int commandLength = -1;
             var originalName = node.Token.Value;
             bool isSelectExtension = originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
-                && next?.Token?.Value != null
+                && next?.Is(TokenType.Keyword) == true
+                && next.Token?.Value != null
                 && Engine?.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null;
 
             var pfKeyword = isDetectable || isSelectExtension ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
