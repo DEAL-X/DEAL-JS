@@ -1007,18 +1007,29 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [7,5,1,3,6,5,9,1] distinct
                     // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
                     case "distinct":
-                        MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
-                        bool hasDistinctKeys = next?.Is("by") == true;
+                        bool hasDistinctKeys = walker.PeekProcedure()?.Is("by") == true;
+                        var distinctItems = new List<Node>();
                         if (hasDistinctKeys)
-                            walker.WalkProcedure();
-                        var nkeys = hasDistinctKeys ? TrimmedSequenceAssembleNode(walker) : null;
-                        var distinctItems = nkeys == null || nkeys.IsEmpty()
-                            ? new List<Node>()
-                            : nkeys.Is(NodeType.BlockStructure) || (nkeys.Token?.IsEmpty() == true && nkeys.Count > 0)
-                                ? nkeys.Children.Where(item => item != null && !item.Is(TokenType.Symbol) && !Engine.IsSeparators(item)).ToList()
-                                : new List<Node> { nkeys };
+                        {
+                            MoveToStartProcedure(ref walker);
+                            if (walker.PeekProcedure()?.Is("by") == true)
+                                walker.WalkProcedure();
+
+                            while (!walker.IsEnded)
+                            {
+                                var key = NormalCompactAssembleNode(walker);
+                                if (key != null && !key.IsEmpty())
+                                    distinctItems.Add(key);
+
+                                var nextKey = walker.PeekProcedure();
+                                if (nextKey != null && Engine.IsDelimiters(nextKey))
+                                {
+                                    walker.WalkProcedure();
+                                    continue;
+                                }
+                                break;
+                            }
+                        }
 
                         string DistinctKeyAccess(Node key, string prefix)
                         {
