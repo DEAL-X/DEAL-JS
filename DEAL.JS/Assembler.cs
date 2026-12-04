@@ -730,6 +730,15 @@ namespace MiMFa.Engine.DEAL.JS
         {
             var arguments = new List<Node>();
             bool hasFrom = false;
+            bool hasArgument = false;
+            void AddArgument(Node argument)
+            {
+                if (argument == null || argument.IsEmpty()) return;
+                if (hasArgument)
+                    arguments.Add(Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol));
+                arguments.Add(argument);
+                hasArgument = true;
+            }
 
             // Parse the projection list up to the distinct FROM token, then
             // assemble exactly one source expression. This leaves an enclosing
@@ -748,8 +757,7 @@ namespace MiMFa.Engine.DEAL.JS
                 }
 
                 var projection = NormalCompactAssembleNode(walker);
-                if (projection != null && !projection.IsEmpty())
-                    arguments.Add(projection);
+                AddArgument(projection);
 
                 next = walker.PeekProcedure();
                 if (next?.Is("from") == true)
@@ -767,8 +775,7 @@ namespace MiMFa.Engine.DEAL.JS
             }
 
             var source = hasFrom ? NormalCompactAssembleNode(walker) : null;
-            if (source != null && !source.IsEmpty())
-                arguments.Add(source);
+            AddArgument(source);
 
             return Engine.CreatePackNode(arguments.ToArray());
         }
@@ -783,15 +790,16 @@ namespace MiMFa.Engine.DEAL.JS
                 && sequence.Children[0].Count > 0)
                 sequence = sequence.Children[0];
 
-            if (sequence.Count < 2) return arguments;
+            var items = sequence.Children.Where(item => item != null && !item.Is(TokenType.DelimiterSymbol)).ToList();
+            if (items.Count < 2) return arguments;
 
             // Every argument except the final FROM source is a projection.
             // Bare identifiers are field names; quoted and structured selectors
             // retain the behavior provided by deal/select.
-            for (int i = 0; i < sequence.Children.Count - 1; i++)
+            for (int i = 0; i < items.Count - 1; i++)
             {
-                var item = sequence.Children[i];
-                if (item == null || item.Token == null || item.Count > 0) continue;
+                var item = items[i];
+                if (item.Token == null || item.Count > 0) continue;
 
                 if (item.Token.Value == "*")
                     item.Update(TokenType.StringData, "\"*\"", NodeType.Chunk);
