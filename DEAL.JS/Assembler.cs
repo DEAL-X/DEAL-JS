@@ -604,6 +604,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (before?.Is("class", "interface", "enum", "implements", "extends", "static") == true)
                 return node;
 
+            var originalName = node.Token.Value;
             var next = walker.PeekProcedure();
             if (next?.Is(":") == true && Inwrap())
                 return node;
@@ -630,6 +631,17 @@ namespace MiMFa.Engine.DEAL.JS
             var fcKeyword = isDetectable ? null : FindHierarchicalKeyword(Engine?.FunctionCommands, node.Token.Value, true, walker, ref commandLength);
             bool isFunctionCommand = fcKeyword != null;
             if (isFunctionCommand) node.Token.Update(fcKeyword.Type, fcKeyword.Namespace(0, "."));
+
+            bool isBuiltinSelect = originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+                && !node.Token.Value.Contains(".");
+            bool isBuiltinCollect = originalName.Equals("collect", System.StringComparison.OrdinalIgnoreCase)
+                && !node.Token.Value.Contains(".");
+            if (isBuiltinSelect)
+                node.Token.Update(TokenType.FunctionKeyword, "DEAL_select");
+            else if (isBuiltinCollect)
+                node.Token.Update(TokenType.FunctionKeyword, "DEAL_collect");
+            if (isBuiltinSelect || isBuiltinCollect)
+                isFunctionCommand = true;
 
             next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
@@ -671,7 +683,7 @@ namespace MiMFa.Engine.DEAL.JS
                         return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
 
                     var argumentsNode = NormalSequenceAssembleNode(walker);
-                    if (isFunctionCommand && node.Token.Value.Equals("select", System.StringComparison.OrdinalIgnoreCase))
+                    if (isBuiltinSelect)
                         argumentsNode = PrepareSelectArguments(argumentsNode);
 
                     return node.Update(NodeType.CallStructure).Add(Engine.CreatePackNode(argumentsNode));
