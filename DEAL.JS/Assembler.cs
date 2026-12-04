@@ -615,7 +615,7 @@ namespace MiMFa.Engine.DEAL.JS
             int commandLength = -1;
             var originalName = node.Token.Value;
             bool isSelectExtension = originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
-                && next != null
+                && next?.Token?.Value != null
                 && Engine?.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null;
 
             var pfKeyword = isDetectable || isSelectExtension ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
@@ -974,9 +974,11 @@ namespace MiMFa.Engine.DEAL.JS
                                 : $"{prefix}.{string.Join("", parts.Where(part => !string.IsNullOrEmpty(part)))}";
                         }
 
+                        var distinctComparisons = distinctItems.Select(key =>
+                            DistinctKeyAccess(key, "item") + " === " + DistinctKeyAccess(key, DataArgumentName));
                         var distinctCondition = distinctItems.Count <= 0
                             ? $"self.indexOf({DataArgumentName}) === index"
-                            : $"self.findIndex(item => {string.Join(" && ", distinctItems.Select(key => $"{DistinctKeyAccess(key, "item")} === {DistinctKeyAccess(key, DataArgumentName)}"))}) === index";
+                            : $"self.findIndex(item => {string.Join(" && ", distinctComparisons)}) === index";
 
                         node.Token.Update(TokenType.FunctionKeyword, $"{dot}filter");
                         return node.Update(NodeType.CallStructure).Add(
