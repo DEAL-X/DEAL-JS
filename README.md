@@ -399,7 +399,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     It compiles through the core `DEAL_select` implementation. Quoted field names remain supported for compatibility.
 * To collect object values:
     ```ts
-    collect({ Name: "Ada" }, { Language: "ALGOL" })
+    collect { Name: "Ada" }, { Language: "ALGOL" }
     ```
     The core `DEAL_collect` implementation merges object arguments, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, and so on.
 * To remove repeated values while preserving first-occurrence order:
