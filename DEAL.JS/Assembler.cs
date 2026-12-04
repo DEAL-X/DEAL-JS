@@ -614,8 +614,11 @@ namespace MiMFa.Engine.DEAL.JS
 
             int commandLength = -1;
             var originalName = node.Token.Value;
+            bool isSelectExtension = originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+                && next != null
+                && Engine?.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null;
 
-            var pfKeyword = isDetectable ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
+            var pfKeyword = isDetectable || isSelectExtension ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
             bool isPureFunction = pfKeyword != null;
             if (isPureFunction) node.Token.Update(node.Token.Type | pfKeyword.Type, pfKeyword.Namespace(0, "."));
             var piKeyword = isPureFunction ? null : isDetectable ? null : FindHierarchicalKeyword(Engine?.Keywords, node.Token.Value, false, walker, ref commandLength);
