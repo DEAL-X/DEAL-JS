@@ -632,9 +632,11 @@ namespace MiMFa.Engine.DEAL.JS
             bool isFunctionCommand = fcKeyword != null;
             if (isFunctionCommand) node.Token.Update(fcKeyword.Type, fcKeyword.Namespace(0, "."));
 
-            bool isBuiltinSelect = originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+            bool isBuiltinSelect = !isDetectable
+                && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
                 && !node.Token.Value.Contains(".");
-            bool isBuiltinCollect = originalName.Equals("collect", System.StringComparison.OrdinalIgnoreCase)
+            bool isBuiltinCollect = !isDetectable
+                && originalName.Equals("collect", System.StringComparison.OrdinalIgnoreCase)
                 && !node.Token.Value.Contains(".");
             if (isBuiltinSelect)
                 node.Token.Update(TokenType.FunctionKeyword, "DEAL_select");
