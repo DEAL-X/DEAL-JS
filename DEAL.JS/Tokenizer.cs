@@ -214,6 +214,10 @@ namespace MiMFa.Engine.DEAL.JS
                             walker.Move(word.Length);
                             return GetAcceptedToken(TokenType.Middle, word, location);
 
+                        case "from":
+                            walker.Move(word.Length);
+                            return GetAcceptedToken(TokenType.DelimiterSymbol, word, location);
+
                         case "where":
                         case "order":
                         case "distinct":
