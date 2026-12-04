@@ -961,11 +961,11 @@ Consider records be [
 ];
 
 // Sort by a descending, then b ascending; skip one and take two.
-Consider middle be records order by a des, b asc limit 1, 2;
+Consider middle be records order by a des, b asc, limit 1, 2;
 Print middle;
 
 // Filter first, then order and take one result.
-Consider match be records where a is 1 and b > 2 order by b limit 1;
+Consider match be records where a is 1 and b > 2, order by b, limit 1;
 Print match;
 
 // Filter scalar values without a property selector.
