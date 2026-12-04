@@ -243,6 +243,31 @@ The provider does not assume that the first item returned by a browser protocol 
 
 After `browser.tab.close()` closes the current tab, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-tab reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent tab. Closing the last tab creates a replacement blank tab so the browser remains available.
 
+## 9. Built-in collection instructions
+
+`select` and `collect` are built-in DEAL instructions. Their implementations use the shared core runtime; ordinary use does not require importing the optional `deal/select` selector library.
+
+```deal
+Use deal/core;
+
+Consider people be [
+    { Name: "Ada", Language: "Analytical Engine" },
+    { Name: "Grace", Language: "COBOL" },
+    { Name: "Ada", Language: "ALGOL" }
+];
+
+Consider selected be select Name, Language from people;
+Consider names be select Name from people;
+Consider uniqueNames be people distinct by Name;
+Consider uniquePeople be people distinct by Name, Language;
+
+Consider summary be collect({ Category: "people" }, { Count: people.length });
+```
+
+The identifiers before `from` are compiled as property-name strings. The expression after `from` remains the source argument. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
+
+`distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/select`.
+
 ## 10. Sample directory
 
 The samples are grouped by purpose:

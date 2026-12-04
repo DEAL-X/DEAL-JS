@@ -557,6 +557,11 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override Node AssembleSymbolNode(Node node, NodeWalker walker)
         {
+            // FROM is kept distinct until the built-in SELECT parser consumes it.
+            // Other instructions still receive the equivalent comma separator.
+            if (node.Is("from") || node.Is("by"))
+                return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
+
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
 
@@ -613,8 +618,13 @@ namespace MiMFa.Engine.DEAL.JS
             bool isDirect = node.Value.Contains(".");
 
             int commandLength = -1;
+            var originalName = node.Token.Value;
+            bool isSelectExtension = originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+                && next?.Is(TokenType.Keyword) == true
+                && next.Token?.Value != null
+                && Engine?.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null;
 
-            var pfKeyword = isDetectable ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
+            var pfKeyword = isDetectable || isSelectExtension ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
             bool isPureFunction = pfKeyword != null;
             if (isPureFunction) node.Token.Update(node.Token.Type | pfKeyword.Type, pfKeyword.Namespace(0, "."));
             var piKeyword = isPureFunction ? null : isDetectable ? null : FindHierarchicalKeyword(Engine?.Keywords, node.Token.Value, false, walker, ref commandLength);
@@ -666,11 +676,16 @@ namespace MiMFa.Engine.DEAL.JS
                 else if (isEnclosed)
                     return node;
                 else if (isArgumentStart)
-                    return node.Update(NodeType.CallStructure).Add(
-                        next.Is("(") ?
-                        AssembleNode(walker) :
-                        Engine.CreatePackNode(NormalSequenceAssembleNode(walker))
-                    );
+                {
+                    var argumentsNode = next.Is("(")
+                        ? AssembleNode(walker)
+                        : isPureFunction && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+                            ? AssembleSelectArguments(walker)
+                            : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                    if (isPureFunction && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase))
+                        argumentsNode = PrepareSelectArguments(argumentsNode);
+                    return node.Update(NodeType.CallStructure).Add(argumentsNode);
+                }
                 else if (!isDirect && isBounded && isFunctionCommand)
                     return node.Add(Engine.CreatePackNode());
             }
@@ -712,6 +727,91 @@ namespace MiMFa.Engine.DEAL.JS
             else return node.Update(node.Token.Type | TokenType.IdentifierKeyword, NodeType.CallStructure);
             return base.AssembleKeywordNode(node, walker);
         }
+        private Node AssembleSelectArguments(NodeWalker walker)
+        {
+            var arguments = new List<Node>();
+            bool hasFrom = false;
+            bool hasArgument = false;
+            void AddArgument(Node argument)
+            {
+                if (argument == null || argument.IsEmpty()) return;
+                if (hasArgument)
+                    arguments.Add(Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol));
+                arguments.Add(argument);
+                hasArgument = true;
+            }
+
+            // Parse the projection list up to the distinct FROM token, then
+            // assemble exactly one source expression. This leaves an enclosing
+            // comma (for example, the next object property or function argument)
+            // untouched.
+            while (!walker.IsEnded)
+            {
+                var next = walker.PeekProcedure();
+                if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
+                    break;
+                if (next.Is("from"))
+                {
+                    walker.WalkProcedure();
+                    hasFrom = true;
+                    break;
+                }
+
+                var projection = NormalCompactAssembleNode(walker);
+                AddArgument(projection);
+
+                next = walker.PeekProcedure();
+                if (next?.Is("from") == true)
+                {
+                    walker.WalkProcedure();
+                    hasFrom = true;
+                    break;
+                }
+                if (next != null && Engine.IsDelimiters(next))
+                {
+                    walker.WalkProcedure();
+                    continue;
+                }
+                break;
+            }
+
+            var source = hasFrom ? NormalCompactAssembleNode(walker) : null;
+            AddArgument(source);
+
+            return Engine.CreatePackNode(arguments.ToArray());
+        }
+
+        private Node PrepareSelectArguments(Node arguments)
+        {
+            if (arguments == null) return arguments;
+
+            var sequence = arguments;
+            if (sequence.Count == 1
+                && sequence.Children[0]?.Token?.IsEmpty() == true
+                && sequence.Children[0].Count > 0)
+                sequence = sequence.Children[0];
+
+            var items = sequence.Children.Where(item => item != null && !item.Is(TokenType.DelimiterSymbol)).ToList();
+            if (items.Count < 2) return arguments;
+
+            // Every argument except the final FROM source is a projection.
+            // Bare identifiers are field names; quoted and structured selectors
+            // retain the behavior provided by deal/select.
+            for (int i = 0; i < items.Count - 1; i++)
+            {
+                var item = items[i];
+                if (item.Token == null || item.Count > 0) continue;
+
+                if (item.Token.Value == "*")
+                    item.Update(TokenType.StringData, "\"*\"", NodeType.Chunk);
+                else if (item.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword)
+                    && System.Text.RegularExpressions.Regex.IsMatch(item.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+                    item.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(item.Token.Value), NodeType.Chunk);
+            }
+
+            return arguments;
+        }
+
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
         {
             if (keyword == null || string.IsNullOrWhiteSpace(name)) return null;
@@ -905,24 +1005,71 @@ namespace MiMFa.Engine.DEAL.JS
 
                         return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(wTokenAccess(wconds, arg.Token.Value), arg));
                     // Example: [7,5,1,3,6,5,9,1] distinct
-                    // TODO: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] distinct by a, b // To distinct data based on a and b
+                    // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
                     case "distinct":
-                        MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
+                        bool hasDistinctKeys = walker.PeekProcedure()?.Is("by") == true;
+                        var distinctItems = new List<Node>();
+                        if (hasDistinctKeys)
+                        {
+                            MoveToStartProcedure(ref walker);
+                            if (walker.PeekProcedure()?.Is("by") == true)
+                                walker.WalkProcedure();
+
+                            while (!walker.IsEnded)
+                            {
+                                var key = NormalCompactAssembleNode(walker);
+                                if (key != null && !key.IsEmpty())
+                                    distinctItems.Add(key);
+
+                                var nextKey = walker.PeekProcedure();
+                                if (nextKey != null && Engine.IsDelimiters(nextKey))
+                                {
+                                    walker.WalkProcedure();
+                                    continue;
+                                }
+                                break;
+                            }
+                        }
+
+                        string DistinctKeyAccess(Node key, string prefix)
+                        {
+                            if (key == null || key.IsEmpty()) return prefix;
+                            if (key.Token != null && !string.IsNullOrEmpty(key.Token.Value) && key.Count == 0)
+                            {
+                                if (key.Is(TokenType.StringData))
+                                    return $"{prefix}[{Newtonsoft.Json.JsonConvert.ToString(key.Token.Value)}]";
+                                if (key.Is(TokenType.NumberData))
+                                    return $"{prefix}[{key.Token.Value}]";
+                                return $"{prefix}.{key.Token.Value}";
+                            }
+
+                            var parts = new List<string>();
+                            if (!string.IsNullOrEmpty(key.Token?.Value)) parts.Add(key.Token.Value);
+                            parts.AddRange(key.Children.Select(child => child.Token?.Value ?? child.ToString()));
+                            return parts.Count <= 0
+                                ? prefix
+                                : $"{prefix}.{string.Join("", parts.Where(part => !string.IsNullOrEmpty(part)))}";
+                        }
+
+                        var distinctComparisons = distinctItems.Select(key =>
+                            DistinctKeyAccess(key, "item") + " === " + DistinctKeyAccess(key, DataArgumentName));
+                        var distinctCondition = distinctItems.Count <= 0
+                            ? $"self.indexOf({DataArgumentName}) === index"
+                            : $"self.findIndex(item => {string.Join(" && ", distinctComparisons)}) === index";
+
                         node.Token.Update(TokenType.FunctionKeyword, $"{dot}filter");
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
                                 Engine.CreateCallableNode(
-                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({DataArgumentName}) === index")),
+                                    Engine.CreateProceduresNode("", Engine.CreateNode(distinctCondition)),
                                     Engine.CreateNode(DataArgumentName),
                                     Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol),
                                     Engine.CreateNode("index"),
                                     Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol),
                                     Engine.CreateNode("self")
-                                    )
                                 )
-                            );
+                            )
+                        );
 
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] limit 1,1
                     case "limit":

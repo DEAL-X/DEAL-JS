@@ -401,6 +401,17 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
         .sort((right, left)=>`${left.js-key1}`.localeCompare(`${right.js-key1}`, undefined, { numeric: true, sensitivity: 'base' }))
         .sort((left, right)=>`${left.js-key2}`.localeCompare(`${right.js-key2}`, undefined, { numeric: true, sensitivity: 'base' }))
     ```
+* To select object properties from a collection. Bare identifiers before `from` are treated as property names:
+    ```deal
+    select Path, Name from local folder path
+    select Name, Price from products
+    ```
+    It compiles to a call of the core `DEAL_Select` projection helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. Ordinary `select` does not require `Use deal/select;`.
+* To collect values into one object:
+    ```deal
+    collect({ Name: "Ada" }, { Language: "ALGOL" })
+    ```
+    It compiles to the core `DEAL_Collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. Ordinary `collect` does not require `Use deal/select;`.
 * To limit a collections
     ```ts
     array Limit number, count
@@ -409,15 +420,19 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```js
     js-array.splice(js-number, js-count)
     ```
-* To distinct a collections
+* To distinct a collection by value:
     ```ts
     array distinct
     ```
-    It will compile to:
+    It compiles to:
     ```js
     js-array.filter((data, index, self)=>self.indexOf(data) === index)
     ```
-    ...
+* To distinct object records by one or more properties:
+    ```ts
+    array distinct by key1, key2
+    ```
+    It keeps the first record for each combination of key values, using a generated `findIndex` comparison. The optional `select all`, `select any`, and `select one` extensions remain available from `deal/select`.
 
 ---
 

@@ -19,6 +19,12 @@ namespace MiMFa.Engine.DEAL.JS
 
         public override List<Node> ExtractKeywordToken(Token token, TokenWalker walker, bool strict = true)
         {
+            // SELECT and COLLECT are language instructions, not module commands.
+            // Normalize their spelling while retaining normal member access.
+            if (token.Value.Equals("select", System.StringComparison.OrdinalIgnoreCase)
+                || token.Value.Equals("collect", System.StringComparison.OrdinalIgnoreCase))
+                return ParseKeywordToken(token.Update(TokenType.Keyword, token.Value.ToLowerInvariant()), walker).ToList();
+
             // Command roots are registered separately from ordinary JavaScript
             // keywords. Recognize them even when the next word is separated by
             // whitespace (for example: "make StRing").
