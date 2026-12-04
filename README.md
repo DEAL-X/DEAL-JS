@@ -937,13 +937,50 @@ engine.AddHostObject("host", new ExtendedHostFunctions());
 ```
 
 Use `Use deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
-## DEAL.JS samples
+## DEAL.JS learning path and samples
 
-The sample collection currently contains:
+The sample collection is organized as a progressive course rather than a single browser-only example:
 
-- **[Tests](Samples/tests/)** — manual runtime smoke tests for navigation state and Fetch response state.
-- **[Tutorials](Samples/tutorials/)** — a progressive example combining browser navigation, Fetch, and the global handler identifiers.
+- **[Samples overview](Samples/README.md)** — learning path, prerequisites, and running guidance.
+- **[Tutorials](Samples/tutorials/README.md)** — lessons 00–06, from first program through asynchronous workflows.
+- **[Practicals](Samples/practicals/01-Product-Catalog.djs)** — an end-to-end product catalogue exercise.
+- **[Runtime tests](Samples/tests/README.md)** — manual smoke tests for configured hosts.
 
-Start with the [browser and Fetch tutorial](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs) and [Fetch test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs) in a configured host.
+### Collection-query syntax
 
+DEAL includes concise collection instructions for filtering, ordering, paging, projection, aggregation, and duplicate removal. These examples use records with ordinary JavaScript object properties:
 
+```deal
+Use deal/core;
+
+Consider records be [
+    { a: 2, b: 22, c: 230 },
+    { a: 1, b: 23, c: 301 },
+    { a: 1, b: 21, c: 130 },
+    { a: 4, b: 24, c: 140 }
+];
+
+// Sort by a descending, then b ascending; skip one and take two.
+Consider middle be records order by a des, b asc, limit 1, 2;
+Print middle;
+
+// Filter first, then order and take one result.
+Consider match be records where a is 1 and b > 2, order by b, limit 1;
+Print match;
+
+// Filter scalar values without a property selector.
+Consider large be [7, 5, 1, 3, 6, 5, 9, 1] where > 5;
+Print large;
+```
+
+The `limit offset, count` form is useful for paging. `order by` accepts multiple keys and direction markers (`asc` / `des`). A `where` condition can compare a scalar array item directly or refer to properties on records. See [Lesson 02](Samples/tutorials/02-Collections-Where-Order-Limit.djs) for annotated examples and [Lesson 03](Samples/tutorials/03-Select-Collect-Distinct.djs) for `select`, `collect`, and `distinct by`.
+
+### Other syntax families
+
+- **Structures:** `Consider`, `If` / `Otherwise`, `For each`, `Begin` / `End`, `Try` / `Catch` / `Finally`.
+- **Modules:** `Use` and `Reuse`.
+- **Commands:** reusable `Command` definitions.
+- **Asynchronous composition:** `Will`, `then`, `otherwise`, and explicit `...Async()` APIs.
+- **Browser and network:** `load`, `go`, browser/tab/window objects, and `fetch`.
+
+The tutorials are DEAL-first: ordinary JavaScript is retained only where it demonstrates intentional interoperability with the host runtime.

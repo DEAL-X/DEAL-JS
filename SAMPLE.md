@@ -268,14 +268,30 @@ The identifiers before `from` are compiled as property-name strings. The express
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/select`.
 
-## 10. Sample directory
+## 10. Sample directory and learning order
 
-The samples are grouped by purpose:
+The repository's [Samples overview](Samples/README.md) provides the complete learning path. Start with the short lessons in this order:
 
-- [tests/](Samples/tests/) — manual runtime smoke tests for navigation handlers and Fetch response state.
-- [tutorials/](Samples/tutorials/) — progressive DEAL.JS examples combining navigation, Fetch, and handler identifiers.
+1. [00 — Start here](Samples/tutorials/00-Start-Here.djs)
+2. [01 — Values, conditions, and loops](Samples/tutorials/01-Values-Conditions-Loops.djs)
+3. [02 — Collection queries](Samples/tutorials/02-Collections-Where-Order-Limit.djs)
+4. [03 — SELECT, COLLECT, and DISTINCT](Samples/tutorials/03-Select-Collect-Distinct.djs)
+5. [04 — Modules and commands](Samples/tutorials/04-Modules-and-Commands.djs)
+6. [05 — Browser and Fetch](Samples/tutorials/05-Browser-and-Fetch.djs)
+7. [06 — Async workflows and errors](Samples/tutorials/06-Async-and-Errors.djs)
 
-Start with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), then run the [navigation-handler smoke test](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), [browser navigation-scope smoke test](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and [Fetch smoke test](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs).
+Then complete the [product-catalog practical](Samples/practicals/01-Product-Catalog.djs). The [runtime test guide](Samples/tests/README.md) is intended for maintainers and host integrators, not as the first tutorial.
+
+Collection-query syntax includes `where` (filter), `order by` (multi-key sort), and `limit offset, count` (paging). For example:
+
+```deal
+Use deal/core;
+Consider values be [7, 5, 1, 3, 6, 5, 9, 1];
+Consider largeValues be values where > 5;
+Print largeValues; // [7, 6, 9]
+```
+
+The newer built-in data-shaping instructions are `select`, `collect`, and `distinct by`; examples and explanations are in Lesson 03. Browser tutorials require a configured supported driver; network tutorials require network access.
 
 DEAL.JS runs on ClearScript V8 with `V8ScriptEngineFlags.EnableArrayConversion` enabled. ClearScript marshals a JavaScript array as a CLR `object[]`; it does not construct a strongly typed `string[]` from a JavaScript array. Consequently, pass arrays directly only when the target API accepts the converted array type, or provide a narrow array adapter for APIs whose main implementation accepts a generic collection interface.
 
