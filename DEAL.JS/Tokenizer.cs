@@ -228,7 +228,7 @@ namespace MiMFa.Engine.DEAL.JS
                             walker.Move(word.Length);
                             walker.MoveToProcedure();
                             UsePath("deal/core");
-                            var nextCommand = string.Concat(walker.PeekUntil(ch => !Regex.IsMatch(ch.ToString(), @"[\\w$]")).ToArray()).ToLower();
+                            var nextCommand = string.Concat(walker.PeekUntil(ch => !Regex.IsMatch(ch.ToString(), @"[\w$]")).ToArray()).ToLower();
                             if (lword == "select" && (nextCommand == "all" || nextCommand == "any" || nextCommand == "one"))
                                 UsePath("deal/select");
                             return GetAcceptedToken(TokenType.FunctionKeyword, word, location);
