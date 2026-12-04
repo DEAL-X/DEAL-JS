@@ -383,31 +383,39 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
 
 #### Collections
-* To filter collections
+* To filter a collections
     ```ts
     array Where condition
     ```
     It will compile to:
     ```js
-    js-array.filter(data=>js-condition)
+    js-array.filter((data)=>js-condition)
     ```
-* To sort collections
+* To sort a collections
     ```ts
-    array Order by key1, key2
+    array Order by key1 desc, key2
     ```
     It will compile to:
     ```js
     js-array
-        .sort((a, b)=>(a,b)=>a.js-key1>b.js-key1?1:a.js-key1==b.js-key1?0:-1)
-        .sort((a, b)=>(a,b)=>a.js-key2>b.js-key2?1:a.js-key2==b.js-key2?0:-1)
+        .sort((right, left)=>`${left.js-key1}`.localeCompare(`${right.js-key1}`, undefined, { numeric: true, sensitivity: 'base' }))
+        .sort((left, right)=>`${left.js-key2}`.localeCompare(`${right.js-key2}`, undefined, { numeric: true, sensitivity: 'base' }))
     ```
-* To slice collections
+* To limit a collections
     ```ts
     array Limit number, count
     ```
     It will compile to:
     ```js
-    js-array.slice(js-number, js-count)
+    js-array.splice(js-number, js-count)
+    ```
+* To distinct a collections
+    ```ts
+    array distinct
+    ```
+    It will compile to:
+    ```js
+    js-array.filter((data, index, self)=>self.indexOf(data) === index)
     ```
     ...
 

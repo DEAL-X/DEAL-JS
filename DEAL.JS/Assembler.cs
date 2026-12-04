@@ -832,11 +832,12 @@ namespace MiMFa.Engine.DEAL.JS
                     &&
                     (
                         next == null ||
-                        !next.Is(AssignSigns) && 
-                        (
-                            !next.Is(TokenType.Symbol) ||
-                            Engine.IsDelimiters(next)
-                        )
+                        !next.Is(AssignSigns) &&
+                        !next.Is(TokenType.ConcatenatorSymbol) //&& 
+                        //(
+                        //    next.Is(TTType.Su) ||
+                        //    Engine.IsDelimiters(next)
+                        //)
                     )
                 )
             )
@@ -881,21 +882,30 @@ namespace MiMFa.Engine.DEAL.JS
                                     child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateLineNode(child)), args.ToArray());
                             return node.Update(NodeType.CallStructure).Add(child);
                         }
-
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] where a is 1
+                    // Example: [7,5,1,3,6,5,9,1] where > 5
                     case "where":
                         MoveToStartProcedure(ref walker);
                         next = walker.PeekProcedure();
                         next2 = walker.PeekProcedure(1);
-                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}filter");
-                        return node.Update(NodeType.CallStructure).Add(
-                            Engine.CreatePackNode(
-                                Engine.CreateCallableNode(
-                                    TrimmedCompactAssembleNode(walker),
-                                    Engine.CreateNode(DataArgumentName)
-                                    )
-                                )
-                            );
+                        var wconds = TrimmedSequenceAssembleNode(walker);
+                        var arg = Engine.CreateNode(DataArgumentName, TokenType.IdentifierKeyword);
+                        if (wconds.Is(NodeType.Append))
+                            return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(arg.Clone().Add(wconds), arg));
+                        Node wTokenAccess(Node key, string prefix)
+                        {
+                            if (key == null || key.IsEmpty()) return Engine.CreateNode(prefix, TokenType.IdentifierKeyword);
+                            if (key.Is(TokenType.IdentifierKeyword) && !key.Is("this", "self", "parent", prefix))
+                                key.Update($"{prefix}.{key.Value}");
+                            if (key.Count > 0)
+                                for (int i = 0; i < key.Count; i++)
+                                    key.Children[i] = wTokenAccess(key.Children[i], prefix);
+                            return key;
+                        }
 
+                        return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(wTokenAccess(wconds, arg.Token.Value), arg));
+                    // Example: [7,5,1,3,6,5,9,1] distinct
+                    // TODO: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] distinct by a, b // To distinct data based on a and b
                     case "distinct":
                         MoveToStartProcedure(ref walker);
                         next = walker.PeekProcedure();
@@ -904,56 +914,72 @@ namespace MiMFa.Engine.DEAL.JS
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
                                 Engine.CreateCallableNode(
-                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({DataArgumentName}) === index"),
-                                    Engine.CreateNode(DataArgumentName)),
-                                    Engine.CreateNode(DataArgumentName)
+                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({DataArgumentName}) === index")),
+                                    Engine.CreateNode(DataArgumentName),
+                                    Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol),
+                                    Engine.CreateNode("index"),
+                                    Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol),
+                                    Engine.CreateNode("self")
                                     )
                                 )
                             );
 
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] limit 1,1
                     case "limit":
                         MoveToStartProcedure(ref walker);
                         next = walker.PeekProcedure();
                         next2 = walker.PeekProcedure(1);
-                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}slice");
+                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}splice");
                         var nlimit = TrimmedSequenceAssembleNode(walker);
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
-                                nlimit.Count > 1 ? nlimit.Children.ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), nlimit }
+                                nlimit.Count > 1 ? nlimit.Children.ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), Engine.CreateNode(",", NodeType.Append, TokenType.DelimiterSymbol), nlimit }
                             )
-                            );
-
+                        );
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}]  order by a, b
                     case "order":
                         MoveToStartProcedure(ref walker);
                         next = walker.PeekProcedure();
                         next2 = walker.PeekProcedure(1);
                         var norders = TrimmedSequenceAssembleNode(walker);
-                        var orderItems = norders.Is(NodeType.BlockStructure) ? norders.Children : new List<Node> { norders };
+                        var orderItems = norders.Is(NodeType.BlockStructure) || (norders.Token.IsEmpty() && norders.Count > 0) ?
+                            norders.Children.Where(c => !c.Is(TokenType.Symbol)) :
+                            new List<Node> { norders };
                         var childrenOrder = new List<Node>();
 
-                        string KeyAccess(Node key, string prefix)
+                        string KeyAccess(Node key, string prefix, out bool desc)
                         {
-                            if (key == null) return prefix;
+                            desc = false;
+                            if (key == null) return $"`${{{prefix}}}`";
                             if (key.Token != null && !string.IsNullOrEmpty(key.Token.Value) && key.Count == 0)
-                                return prefix + "." + key.Token.Value;
+                            {
+                                if ((desc = key.Token.Is("des", "desc", "descending")) || key.Token.Is("asc", "ascending"))
+                                    return $"`${{{prefix}}}`";
+                                if (key.Is(TokenType.Data)) return $"`${{{prefix + "[" + key.Token.Value + "]"}}}`";
+                                else return $"`${{{prefix + "." + key.Token.Value}}}`";
+                            }
                             // fallback: join child token values by dot
                             var parts = new List<string>();
                             if (!string.IsNullOrEmpty(key.Token?.Value)) parts.Add(key.Token.Value);
                             parts.AddRange(key.Children.Select(c => c.Token?.Value ?? c.ToString()));
-                            return prefix + "." + string.Join(".", parts.Where(p => !string.IsNullOrEmpty(p)));
+                            var last = (parts.LastOrDefault()??"").ToLower();
+                            if ((desc = new string[]{ "des", "desc", "descending" }.Contains(last)) || new string[] { "asc", "ascending" }.Contains(last))
+                                parts.RemoveRange(parts.Count - 2, 2);
+                            if (parts.Count <= 0) return $"`${{{prefix}}}`";
+                            return $"`${{{($"{prefix}." + string.Join("", parts.Where(p => !string.IsNullOrEmpty(p))))}}}`";
                         }
 
+                        var otherArgs = ", undefined, { numeric: true, sensitivity: 'base' }";
                         foreach (var item in orderItems)
                         {
-                            // build comparator string: (a, b) => (a, b) => a.key > b.key ? 1 : a.key == b.key ? 0 : -1
-                            var keyExprA = KeyAccess(item, "a");
-                            var keyExprB = KeyAccess(item, "b");
-                            var comparator = $"(a,b)=>(a,b)=>{keyExprA}>{keyExprB}?1:{keyExprA}=={keyExprB}?0:-1";
+                            var keyExprA = KeyAccess(item, "left", out bool desc);
+                            var keyExprB = KeyAccess(item, "right", out desc);
+                            var comparator = $"({(desc? "right, left" : "left, right")}) => {keyExprA}.localeCompare({keyExprB}{otherArgs})";
                             var comparatorNode = Engine.CreateNode(comparator, NodeType.Chunk, TokenType.Unknown);
-                            childrenOrder.Add(Engine.CreatePackNode(Engine.CreateCallFunctionNode("sort", comparatorNode)));
+                            childrenOrder.Add(Engine.CreateCallFunctionNode($"{dot}sort", comparatorNode));
                         }
 
-                        return Engine.CreateNode(dot, NodeType.Prepend, TokenType.Unknown, childrenOrder.ToArray());
+                        return Engine.CreateNode(childrenOrder.Count>0?"":$"{dot}sort((left,right) => (left+'').localeCompare(right+''{otherArgs}))", NodeType.Region | NodeType.Line, TokenType.Unknown, childrenOrder.ToArray());
                 }
 
             return base.AssembleSuffixNode(node, walker);
@@ -961,8 +987,11 @@ namespace MiMFa.Engine.DEAL.JS
 
         private NodeWalker MoveToStartProcedure(ref NodeWalker walker)
         {
-            walker.Move(n => !n.Is(BreakSigns) && !n.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol));
-            walker.Move(-1);
+            if (!walker.IsEnded)
+            {
+                walker.Move(n => !n.Is(BreakSigns) && !n.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol));
+                walker.Move(-1);
+            }
             return walker;
         }
         public virtual NodeWalker TrimSeparators(NodeWalker walker)

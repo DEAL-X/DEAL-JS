@@ -313,10 +313,20 @@ namespace MiMFa.Engine.DEAL.JS
                 case "then":
                 case "otherwise":
                 case "anyway":
-                case "where":
                 case "distinct":
                 case "limit":
                 case "order":
+                    keywords = ExtractKeywordToken(token, walker, false);
+                    if (keywords.Count > 0)
+                    {
+                        foreach (var item in keywords)
+                            yield return item;
+                        yield break;
+                    }
+                    yield return new Node(token, NodeType.CallStructure | NodeType.Line);
+                    yield break;
+
+                case "where":
                     keywords = ExtractKeywordToken(token, walker, false);
                     if (keywords.Count > 0)
                     {
