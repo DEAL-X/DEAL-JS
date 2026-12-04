@@ -666,11 +666,16 @@ namespace MiMFa.Engine.DEAL.JS
                 else if (isEnclosed)
                     return node;
                 else if (isArgumentStart)
-                    return node.Update(NodeType.CallStructure).Add(
-                        next.Is("(") ?
-                        AssembleNode(walker) :
-                        Engine.CreatePackNode(NormalSequenceAssembleNode(walker))
-                    );
+                {
+                    if (next.Is("("))
+                        return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
+
+                    var argumentsNode = NormalSequenceAssembleNode(walker);
+                    if (isFunctionCommand && node.Token.Value.Equals("select", System.StringComparison.OrdinalIgnoreCase))
+                        argumentsNode = PrepareSelectArguments(argumentsNode);
+
+                    return node.Update(NodeType.CallStructure).Add(Engine.CreatePackNode(argumentsNode));
+                }
                 else if (!isDirect && isBounded && isFunctionCommand)
                     return node.Add(Engine.CreatePackNode());
             }
@@ -712,6 +717,26 @@ namespace MiMFa.Engine.DEAL.JS
             else return node.Update(node.Token.Type | TokenType.IdentifierKeyword, NodeType.CallStructure);
             return base.AssembleKeywordNode(node, walker);
         }
+        private Node PrepareSelectArguments(Node arguments)
+        {
+            if (arguments == null || arguments.Count < 2) return arguments;
+
+            // The final argument is the FROM source. Bare names before it are
+            // property selectors, not JavaScript variable references.
+            for (int i = 0; i < arguments.Children.Count - 1; i++)
+            {
+                var item = arguments.Children[i];
+                if (item == null || item.Token == null || item.Count > 0) continue;
+
+                if (item.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword))
+                    item.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(item.Token.Value), NodeType.Chunk);
+                else if (item.Token.Value == "*")
+                    item.Update(TokenType.StringData, "\"*\"", NodeType.Chunk);
+            }
+
+            return arguments;
+        }
+
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
         {
             if (keyword == null || string.IsNullOrWhiteSpace(name)) return null;
@@ -904,9 +929,8 @@ namespace MiMFa.Engine.DEAL.JS
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
                                 Engine.CreateCallableNode(
-                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({DataArgumentName}) === index"),
-                                    Engine.CreateNode(DataArgumentName)),
-                                    Engine.CreateNode(DataArgumentName)
+                                    Engine.CreateNode($"self.indexOf({DataArgumentName}) === index"),
+                                    Engine.CreateNode($"{DataArgumentName}, index, self")
                                     )
                                 )
                             );
