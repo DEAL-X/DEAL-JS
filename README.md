@@ -409,7 +409,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     It compiles to a call of the core `DEAL_Select` projection helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. Ordinary `select` does not require `Use deal/select;`.
 * To collect values into one object:
     ```deal
-    collect { Name: "Ada" }, { Language: "ALGOL" }
+    collect({ Name: "Ada" }, { Language: "ALGOL" })
     ```
     It compiles to the core `DEAL_Collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. Ordinary `collect` does not require `Use deal/select;`.
 * To limit a collections
