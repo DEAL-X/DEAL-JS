@@ -23,7 +23,7 @@ Print ranked;
 
 // LIMIT uses offset,count: skip the first item, then take the next two.
 // This is useful for paging a sorted result set.
-Consider middlePage be people order by Score des limit 1, 2;
+Consider middlePage be people order by Score des, limit 1, 2;
 Print middlePage;
 
 // A WHERE clause can combine conditions with AND.
