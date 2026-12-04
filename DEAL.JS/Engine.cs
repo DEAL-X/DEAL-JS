@@ -167,7 +167,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (children.Length == 0) return CreatePackNode();
             if (children.Length > 1) return CreateBlockNode(children);
             if (children[0].Is(NodeType.BlockStructure)) return children[0];
-            if (children[0].Is(NodeType.Structure) || IsGlobalNeeder(children[0])) return CreateBlockNode(children[0]);
+            if (children[0].Is(NodeType.Structure) && !children[0].Is(NodeType.CallStructure) || IsGlobalNeeder(children[0])) return CreateBlockNode(children[0]);
             return TrimSeparators(CreatePackNode(children[0]));
         }
         public virtual Node CreateCallNode(Node node, params Node[] args)
