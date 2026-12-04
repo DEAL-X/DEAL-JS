@@ -10,7 +10,7 @@ Use deal/web;
 Reuse deal/core;
 
 // A command gives a meaningful name to a repeatable operation.
-Command describeLearner(name, score) {
+Command describeLearner(name = "Learner", score = 0) {
     If score >= 90,
         Print name + " — distinction";
     Otherwise,
