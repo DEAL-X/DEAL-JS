@@ -27,6 +27,8 @@ namespace MiMFa.Engine.DEAL.JS
                     new Generator()
                 }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider() {DefaultExtension = ".djs" } )
         {
+            Keywords.Set("select", "DEAL_Select", TokenType.FunctionKeyword, -1);
+            Keywords.Set("collect", "DEAL_Collect", TokenType.FunctionKeyword, -1);
         }
 
         public override Output Compile(Input input)
