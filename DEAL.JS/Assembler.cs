@@ -957,8 +957,10 @@ namespace MiMFa.Engine.DEAL.JS
                             if (key == null || key.IsEmpty()) return prefix;
                             if (key.Token != null && !string.IsNullOrEmpty(key.Token.Value) && key.Count == 0)
                             {
-                                if (key.Is(TokenType.Data, TokenType.StringData))
+                                if (key.Is(TokenType.StringData))
                                     return $"{prefix}[{Newtonsoft.Json.JsonConvert.ToString(key.Token.Value)}]";
+                                if (key.Is(TokenType.NumberData))
+                                    return $"{prefix}[{key.Token.Value}]";
                                 return $"{prefix}.{key.Token.Value}";
                             }
 
