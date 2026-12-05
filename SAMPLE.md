@@ -245,7 +245,7 @@ After `browser.tab.close()` closes the current tab, the provider waits for the b
 
 ## 9. Built-in collection instructions
 
-`select` and `collect` are built-in DEAL instructions. Their implementations use the shared core runtime; ordinary use does not require importing the optional `deal/select` selector library.
+`select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `DEAL_Select` and `DEAL_Collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/select` selector library.
 
 ```deal
 Use deal/core;

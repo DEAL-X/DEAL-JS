@@ -618,13 +618,7 @@ namespace MiMFa.Engine.DEAL.JS
             bool isDirect = node.Value.Contains(".");
 
             int commandLength = -1;
-            var originalName = node.Token.Value;
-            bool isSelectExtension = originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
-                && next?.Is(TokenType.Keyword) == true
-                && next.Token?.Value != null
-                && Engine?.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null;
-
-            var pfKeyword = isDetectable || isSelectExtension ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
+            var pfKeyword = isDetectable ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
             bool isPureFunction = pfKeyword != null;
             if (isPureFunction) node.Token.Update(node.Token.Type | pfKeyword.Type, pfKeyword.Namespace(0, "."));
             var piKeyword = isPureFunction ? null : isDetectable ? null : FindHierarchicalKeyword(Engine?.Keywords, node.Token.Value, false, walker, ref commandLength);
@@ -679,11 +673,7 @@ namespace MiMFa.Engine.DEAL.JS
                 {
                     var argumentsNode = next.Is("(")
                         ? AssembleNode(walker)
-                        : isPureFunction && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase)
-                            ? AssembleSelectArguments(walker)
-                            : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
-                    if (isPureFunction && originalName.Equals("select", System.StringComparison.OrdinalIgnoreCase))
-                        argumentsNode = PrepareSelectArguments(argumentsNode);
+                        : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
                     return node.Update(NodeType.CallStructure).Add(argumentsNode);
                 }
                 else if (!isDirect && isBounded && isFunctionCommand)
@@ -876,6 +866,32 @@ namespace MiMFa.Engine.DEAL.JS
                 return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             switch (node.Token.Value.ToLower())
             {
+                case "select":
+                    if (next == null) return new Node();
+                    if (next.Is(TokenType.Keyword) && Engine.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null)
+                    {
+                        string extension = walker.WalkProcedure().Token.Value;
+                        node.Token.Update(TokenType.FunctionKeyword, "select." + extension);
+                        next = walker.PeekProcedure();
+                        var extensionArguments = next?.Is("(") == true
+                            ? AssembleNode(walker)
+                            : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                        return node.Update(NodeType.CallStructure).Add(extensionArguments);
+                    }
+                    node.Token.Update(TokenType.FunctionKeyword, "DEAL_Select");
+                    var selectArguments = next.Is("(")
+                        ? AssembleNode(walker)
+                        : AssembleSelectArguments(walker);
+                    return node.Update(NodeType.CallStructure).Add(PrepareSelectArguments(selectArguments));
+
+                case "collect":
+                    if (next == null) return new Node();
+                    node.Token.Update(TokenType.FunctionKeyword, "DEAL_Collect");
+                    var collectArguments = next.Is("(")
+                        ? AssembleNode(walker)
+                        : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                    return node.Update(NodeType.CallStructure).Add(collectArguments);
+
                 case "will":
                     node.Token.Update(TokenType.FunctionKeyword, "new Promise");
                     if (next == null) return new Node();

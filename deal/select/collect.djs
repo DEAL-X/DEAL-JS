@@ -1,7 +1,4 @@
 use deal/core;
 
-// Backward-compatible module entry point. The collection algorithm is shared
-// with the built-in COLLECT instruction in deal/core/global.js.
-command #Collect:start() {
-    return DEAL_Collect(...arguments);
-}
+// COLLECT is a built-in Start instruction. This module remains as a
+// compatibility import for existing projects that already use deal/select/collect.

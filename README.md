@@ -168,7 +168,8 @@ In the DEAL:
     * Case-insensitive:
         * All target programming language ordinary structures, such as IF, FUNCTION, LET, etc.
         * All DEAL or third-party structures, such as BEGIN, USE, RESERVE, etc.
-        * All DEAL or third-party commands, such as APPEND, COLLECT, POST, etc.
+        * All DEAL or third-party commands, such as APPEND, POST, etc.
+        * All DEAL or third-party start instructions, such as WILL, SELECT, COLLECT, etc.
         * All DEAL or third-party reserveds, such as FROM, AND, WITH etc.
         * All DEAL or third-party handlers, such as BROWSER, WINDOW, DOCUMENT, etc.
             * Multiple of the most important interface variables, such as DOCUMENT, CONSOLE, SCREEN, etc.
@@ -401,17 +402,17 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
         .sort((right, left)=>`${left.js-key1}`.localeCompare(`${right.js-key1}`, undefined, { numeric: true, sensitivity: 'base' }))
         .sort((left, right)=>`${left.js-key2}`.localeCompare(`${right.js-key2}`, undefined, { numeric: true, sensitivity: 'base' }))
     ```
-* To select object properties from a collection. Bare identifiers before `from` are treated as property names:
+* To select object properties from a collection. `select` is a built-in **Start instruction**; bare identifiers before `from` are treated as property names:
     ```deal
     select Path, Name from local folder path
     select Name, Price from products
     ```
-    It compiles to a call of the core `DEAL_Select` projection helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. Ordinary `select` does not require `Use deal/select;`.
-* To collect values into one object:
+    The assembler translates the instruction into a call to the core `DEAL_Select` helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. The instruction does not need to be registered as a function keyword or imported from `deal/select`.
+* To collect values into one object. `collect` is also a built-in **Start instruction**:
     ```deal
     collect({ Name: "Ada" }, { Language: "ALGOL" })
     ```
-    It compiles to the core `DEAL_Collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. Ordinary `collect` does not require `Use deal/select;`.
+    It is assembled as a call to the core `DEAL_Collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. It does not need to be registered as a function keyword or imported from `deal/select`.
 * To limit a collections
     ```ts
     array Limit number, count
