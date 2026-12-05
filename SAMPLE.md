@@ -258,13 +258,16 @@ Consider people be [
 
 Consider selected be select Name, Language from people;
 Consider names be select Name from people;
+
+// Rename projected fields with AS; aliases are output keys, not expressions.
+Consider renamed be select Name as Person, Language as Dialect from people;
 Consider uniqueNames be people distinct by Name;
 Consider uniquePeople be people distinct by Name, Language;
 
 Consider summary be collect({ Category: "people" }, { Count: people.length });
 ```
 
-The identifiers before `from` are compiled as property-name strings. The expression after `from` remains the source argument. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
+Bare identifiers before `from` are compiled as property-name strings. `AS` assigns an output key while retaining the original property as the source field (for example, `select Name as Person, Language as Dialect from people`). The expression after `from` remains the source argument. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/select`.
 
