@@ -11,6 +11,7 @@ namespace MiMFa.Engine.DEAL.JS
         public new Engine Engine { get; set; }
 
         public int LastIndex { get; set; } = -1;
+        private bool IsSelectProjection { get; set; }
 
         public int BreakSectionSwitch { get; set; } = 0;
         public int BreakSequenceSwitch { get; set; } = 0;
@@ -159,7 +160,7 @@ namespace MiMFa.Engine.DEAL.JS
                 if (LastIndex != walker.Index) yield break;
             var latest = AssembleNode(walker);
             LastIndex = walker.Index;
-            if (walker.PeekProcedure()?.Is("as") == true)
+            if (!IsSelectProjection && walker.PeekProcedure()?.Is("as") == true)
                 yield return Engine.CreatePairBlockNode(AssembleNode(walker.MoveProcedure()), latest);
             else yield return latest;
             if (BreakSequenceSwitch > 0)
@@ -717,6 +718,54 @@ namespace MiMFa.Engine.DEAL.JS
             else return node.Update(node.Token.Type | TokenType.IdentifierKeyword, NodeType.CallStructure);
             return base.AssembleKeywordNode(node, walker);
         }
+        private Node AssembleSelectProjection(NodeWalker walker)
+        {
+            Node projection;
+            bool previous = IsSelectProjection;
+            IsSelectProjection = true;
+            try
+            {
+                // Keep SELECT's AS syntax out of the general expression alias
+                // assembler. SELECT needs a field mapping, not a callable block.
+                projection = NormalCompactAssembleNode(walker);
+            }
+            finally
+            {
+                IsSelectProjection = previous;
+            }
+
+            if (walker.PeekProcedure()?.Is("as") != true)
+                return projection;
+
+            walker.WalkProcedure();
+            var alias = walker.WalkProcedure();
+            if (alias?.Token == null)
+                return projection;
+
+            var aliasNode = Engine.CreateNode(
+                Newtonsoft.Json.JsonConvert.ToString(alias.Token.Value),
+                TokenType.StringData
+            );
+
+            // A plain identifier on the right side of AS is a source property,
+            // just like a bare identifier without an alias. Preserve expressions,
+            // quoted selectors, arrays, and object mappings as assembled.
+            if (projection != null && projection.Count == 0 &&
+                projection.Token != null &&
+                projection.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword) &&
+                System.Text.RegularExpressions.Regex.IsMatch(
+                    projection.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+            {
+                projection.Update(
+                    TokenType.StringData,
+                    Newtonsoft.Json.JsonConvert.ToString(projection.Token.Value),
+                    NodeType.Chunk
+                );
+            }
+
+            return Engine.CreatePairBlockNode(aliasNode, projection);
+        }
+
         private Node AssembleSelectArguments(NodeWalker walker)
         {
             var arguments = new List<Node>();
@@ -731,10 +780,8 @@ namespace MiMFa.Engine.DEAL.JS
                 hasArgument = true;
             }
 
-            // Parse the projection list up to the distinct FROM token, then
-            // assemble exactly one source expression. This leaves an enclosing
-            // comma (for example, the next object property or function argument)
-            // untouched.
+            // Parse the projection list up to FROM, handling SELECT aliases as
+            // explicit { key, value } mappings before assembling the source.
             while (!walker.IsEnded)
             {
                 var next = walker.PeekProcedure();
@@ -747,8 +794,7 @@ namespace MiMFa.Engine.DEAL.JS
                     break;
                 }
 
-                var projection = NormalCompactAssembleNode(walker);
-                AddArgument(projection);
+                AddArgument(AssembleSelectProjection(walker));
 
                 next = walker.PeekProcedure();
                 if (next?.Is("from") == true)
@@ -765,9 +811,7 @@ namespace MiMFa.Engine.DEAL.JS
                 break;
             }
 
-            var source = hasFrom ? NormalCompactAssembleNode(walker) : null;
-            AddArgument(source);
-
+            AddArgument(hasFrom ? NormalCompactAssembleNode(walker) : null);
             return Engine.CreatePackNode(arguments.ToArray());
         }
 
