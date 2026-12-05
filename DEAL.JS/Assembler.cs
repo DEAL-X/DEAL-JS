@@ -618,7 +618,6 @@ namespace MiMFa.Engine.DEAL.JS
             bool isDirect = node.Value.Contains(".");
 
             int commandLength = -1;
-            var originalName = node.Token.Value;
             var pfKeyword = isDetectable ? null : Engine?.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword)?.FirstOrDefault().Value;
             bool isPureFunction = pfKeyword != null;
             if (isPureFunction) node.Token.Update(node.Token.Type | pfKeyword.Type, pfKeyword.Namespace(0, "."));
