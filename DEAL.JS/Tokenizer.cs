@@ -230,6 +230,12 @@ namespace MiMFa.Engine.DEAL.JS
                             walker.Move(word.Length);
                             return GetAcceptedToken(TokenType.Suffix, word, location);
 
+                        case "select":
+                        case "collect":
+                            ReservesScrubber(word);
+                            walker.Move(word.Length);
+                            return GetAcceptedToken(TokenType.Start, word, location);
+
                         case "will":
                             ReservesScrubber(word);
                             walker.Move(word.Length);
