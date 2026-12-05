@@ -3,11 +3,8 @@ use ./all;
 use ./any;
 use ./one;
 
-// Backward-compatible module entry point. The projection algorithm is shared
-// with the built-in SELECT instruction in deal/core/global.js.
-command #Select:start () {
-    return DEAL_Select(...arguments);
-};
+// SELECT is a built-in Start instruction. This module only adds optional
+// selector commands such as "select any", "select all", and "select one".
 
 command #Select.all:start|function = (all);
 command #Select.one:start|function = (one);
