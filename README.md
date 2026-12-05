@@ -168,7 +168,8 @@ In the DEAL:
     * Case-insensitive:
         * All target programming language ordinary structures, such as IF, FUNCTION, LET, etc.
         * All DEAL or third-party structures, such as BEGIN, USE, RESERVE, etc.
-        * All DEAL or third-party commands, such as APPEND, COLLECT, POST, etc.
+        * All DEAL or third-party commands, such as APPEND, POST, etc.
+        * All DEAL or third-party start instructions, such as WILL, SELECT, COLLECT, etc.
         * All DEAL or third-party reserveds, such as FROM, AND, WITH etc.
         * All DEAL or third-party handlers, such as BROWSER, WINDOW, DOCUMENT, etc.
             * Multiple of the most important interface variables, such as DOCUMENT, CONSOLE, SCREEN, etc.
