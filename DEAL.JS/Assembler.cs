@@ -163,6 +163,8 @@ namespace MiMFa.Engine.DEAL.JS
             if (!IsSelectProjection && walker.PeekProcedure()?.Is("as") == true)
                 yield return Engine.CreatePairBlockNode(AssembleNode(walker.MoveProcedure()), latest);
             else yield return latest;
+            if (IsSelectProjection && walker.PeekProcedure()?.Is("as") == true)
+                yield break;
             if (BreakSequenceSwitch > 0)
                 yield break;
             if (BreakSectionSwitch > 0)
