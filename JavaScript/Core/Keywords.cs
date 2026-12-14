@@ -59,7 +59,12 @@ namespace MiMFa.Engine.JavaScript
             if (typeHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
             var type = typeHierarchy[0];
             var f = this.FirstOrDefault((k) => (k.Value.Type & type) == type).Value?.Get(typeHierarchy.Skip(1).ToArray());  
-            if(f != null) return new Keywords(Name, Type, Locality) { MetaData = MetaData, { f.Name.ToLower(), f } };
+            if(f != null)
+            {
+                var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                result.Add(f.Name.ToLower(), f);
+                return result;
+            }
             return null;
         }
         public virtual Keywords Get(string name, TokenType type)
