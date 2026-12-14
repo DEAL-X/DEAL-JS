@@ -57,41 +57,55 @@ namespace MiMFa.Engine.JavaScript
             return true;
         }
 
+        private Keywords CopyRoot()
+        {
+            return new Keywords(Name, Type, Locality) { MetaData = MetaData };
+        }
+
         public virtual Keywords Get(params string[] keysHierarchy)
         {
-            if (keysHierarchy.Length == 0)
-                return new Keywords(Name, Type, Locality) { MetaData = MetaData };
+            if (keysHierarchy.Length == 0) return CopyRoot();
 
             if (TryGetValue(keysHierarchy[0], out var keyword))
             {
                 var nested = keyword.Get(keysHierarchy.Skip(1).ToArray());
                 if (nested != null)
-                    return new Keywords(Name, Type, Locality) { MetaData = MetaData, { keyword.Name.ToLower(), nested } };
+                {
+                    var result = CopyRoot();
+                    result.Add(keyword.Name.ToLower(), nested);
+                    return result;
+                }
             }
             return null;
         }
 
         public virtual Keywords Get(params int[] localitiesHierarchy)
         {
-            if (localitiesHierarchy.Length == 0)
-                return new Keywords(Name, Type, Locality) { MetaData = MetaData };
+            if (localitiesHierarchy.Length == 0) return CopyRoot();
 
             var locality = localitiesHierarchy[0];
             var found = this.FirstOrDefault(k => k.Value.Locality == locality).Value?.Get(localitiesHierarchy.Skip(1).ToArray());
             if (found != null)
-                return new Keywords(Name, Type, Locality) { MetaData = MetaData, { found.Name.ToLower(), found } };
+            {
+                var result = CopyRoot();
+                result.Add(found.Name.ToLower(), found);
+                return result;
+            }
             return null;
         }
 
         public virtual Keywords Get(params TokenType[] typeHierarchy)
         {
-            if (typeHierarchy.Length == 0)
-                return new Keywords(Name, Type, Locality) { MetaData = MetaData };
+            if (typeHierarchy.Length == 0) return CopyRoot();
 
             var type = typeHierarchy[0];
             var found = this.FirstOrDefault(k => (k.Value.Type & type) == type).Value?.Get(typeHierarchy.Skip(1).ToArray());
             if (found != null)
-                return new Keywords(Name, Type, Locality) { MetaData = MetaData, { found.Name.ToLower(), found } };
+            {
+                var result = CopyRoot();
+                result.Add(found.Name.ToLower(), found);
+                return result;
+            }
             return null;
         }
 
