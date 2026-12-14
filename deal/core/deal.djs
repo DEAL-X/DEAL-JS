@@ -1,0 +1,79 @@
+// Runtime support for named and mixed function arguments.
+class DEAL {
+    static _functionMetadata = new WeakMap();
+
+    static register(fn, metadata) {
+        if (typeof fn !== "function")
+            throw new TypeError("DEAL.register expects a function.");
+        if (!metadata || !Array.isArray(metadata.parameters))
+            throw new TypeError("Invalid DEAL function metadata.");
+        this._functionMetadata.set(fn, metadata);
+        return fn;
+    }
+
+    // Bind a method receiver while carrying metadata to the bound function.
+    static bind(fn, self) {
+        if (typeof fn !== "function")
+            throw new TypeError("DEAL.bind expects a function.");
+        const bound = fn.bind(self);
+        const metadata = this._functionMetadata.get(fn);
+        if (metadata) this._functionMetadata.set(bound, metadata);
+        return bound;
+    }
+
+    static invoke(fn, args = []) {
+        if (typeof fn !== "function")
+            throw new TypeError("DEAL.invoke expects a function.");
+
+        // Positional calls can use the native path without signature metadata.
+        if (Array.isArray(args))
+            return fn.apply(undefined, args);
+
+        if (args === null || typeof args !== "object")
+            throw new TypeError("DEAL.invoke arguments must be an array or an object.");
+
+        const metadata = this._functionMetadata.get(fn);
+        if (!metadata || !Array.isArray(metadata.parameters))
+            throw new TypeError("No DEAL parameter metadata is registered for this function.");
+
+        const parameters = metadata.parameters;
+        const values = new Array(parameters.length);
+        const supplied = new Array(parameters.length).fill(false);
+        const byName = new Map();
+
+        parameters.forEach((parameter, index) => {
+            if (!parameter || typeof parameter.name !== "string")
+                throw new TypeError("Invalid parameter metadata at index " + index + ".");
+            if (byName.has(parameter.name))
+                throw new TypeError("Duplicate parameter name in DEAL metadata: " + parameter.name);
+            byName.set(parameter.name, index);
+        });
+
+        for (const key of Object.keys(args)) {
+            let index;
+            if (/^(0|[1-9][0-9]*)$/.test(key)) {
+                index = Number(key);
+                if (index >= parameters.length)
+                    throw new RangeError("Positional argument index " + index + " exceeds the function signature.");
+            } else {
+                if (!byName.has(key))
+                    throw new TypeError("Unknown named argument '" + key + "' for function " + (metadata.name || fn.name || "<anonymous>") + ".");
+                index = byName.get(key);
+            }
+
+            if (supplied[index])
+                throw new TypeError("Argument '" + parameters[index].name + "' was supplied more than once.");
+            supplied[index] = true;
+            values[index] = args[key];
+        }
+
+        // Defaults are retained in metadata for reflection. Passing undefined for
+        // omitted values also lets native JavaScript default expressions execute
+        // in their original lexical environment (including per-call expressions).
+        for (let index = 0; index < parameters.length; index++) {
+            if (!supplied[index]) values[index] = undefined;
+        }
+
+        return fn.apply(undefined, values);
+    }
+}
