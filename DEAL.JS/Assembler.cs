@@ -1282,15 +1282,15 @@ namespace MiMFa.Engine.DEAL.JS
                     NodeType.Chunk
                 );
             }
-            else if (isMemberCall && receiver?.Token != null &&
-                     receiver.Token.Is(TokenType.IdentifierKeyword, TokenType.NamespaceKeyword, TokenType.Keyword))
+            else if (isMemberCall && receiver != null)
             {
-                var receiverName = receiver.Token.Value;
-                target = Engine.CreateNode(
-                    "DEAL.bindMember(" + receiverName + ", " +
-                    Newtonsoft.Json.JsonConvert.ToString(targetName) + ")",
-                    TokenType.Unknown,
-                    NodeType.Chunk
+                target = Engine.CreateCallFunctionNode(
+                    "DEAL.bindMember",
+                    receiver.Clone(),
+                    Engine.CreateNode(
+                        Newtonsoft.Json.JsonConvert.ToString(targetName),
+                        TokenType.StringData
+                    )
                 );
             }
 
