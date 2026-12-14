@@ -696,6 +696,8 @@ namespace MiMFa.Engine.DEAL.JS
                     var argumentsNode = next.Is("(")
                         ? AssembleNode(walker)
                         : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                    var namedInvocation = CreateNamedInvocation(node, argumentsNode);
+                    if (namedInvocation != null) return namedInvocation;
                     return node.Update(NodeType.CallStructure).Add(argumentsNode);
                 }
                 else if (!isDirect && isBounded && isFunctionCommand)
@@ -722,8 +724,14 @@ namespace MiMFa.Engine.DEAL.JS
                     return node.Add(Engine.CreatePackNode(TrimmedSequenceAssembleNode(walker)));
             }
             if (!node.Is("this") && isArgumentStart && !isBounded)
-                return node.Update(TokenType.FunctionKeyword, NodeType.CallStructure)
-                    .Add(next.Is("(") ? AssembleNode(walker) : Engine.CreatePackNode(NormalSequenceAssembleNode(walker)));
+            {
+                var argumentsNode = next.Is("(")
+                    ? AssembleNode(walker)
+                    : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                var namedInvocation = CreateNamedInvocation(node, argumentsNode);
+                if (namedInvocation != null) return namedInvocation;
+                return node.Update(TokenType.FunctionKeyword, NodeType.CallStructure).Add(argumentsNode);
+            }
             else if (next?.Is(TokenType.Keyword) == true)
             {
                 node.Update(TokenType.NamespaceKeyword, NodeType.CallStructure).AddRange(
@@ -1201,6 +1209,69 @@ namespace MiMFa.Engine.DEAL.JS
         }
 
 
+
+        private Node CreateNamedInvocation(Node callee, Node arguments)
+        {
+            if (callee == null || arguments == null) return null;
+
+            var argumentNodes = arguments.Children
+                .Where(argument => argument != null && !argument.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
+                .ToList();
+            var hasNamedArguments = argumentNodes.Any(argument =>
+                argument.Is(NodeType.DefineStructure) &&
+                argument.Token != null &&
+                Regex.IsMatch(argument.Token.Value ?? "", @"^[A-Za-z_$][A-Za-z0-9_$]*$"));
+            if (!hasNamedArguments) return null;
+
+            var properties = new List<KeyValuePair<Node, Node>>();
+            int positionalIndex = 0;
+            foreach (var argument in argumentNodes)
+            {
+                Node key;
+                Node value;
+                if (argument.Is(NodeType.DefineStructure) &&
+                    argument.Token != null &&
+                    Regex.IsMatch(argument.Token.Value ?? "", @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+                {
+                    key = Engine.CreateNode(
+                        Newtonsoft.Json.JsonConvert.ToString(argument.Token.Value),
+                        TokenType.StringData
+                    );
+                    value = argument.Children.LastOrDefault(child =>
+                        child != null && !child.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol));
+                    if (value == null || value.Token?.Is(":") == true)
+                        return null;
+                }
+                else
+                {
+                    key = Engine.CreateNode(positionalIndex.ToString(), TokenType.NumberData);
+                    value = argument;
+                    positionalIndex++;
+                }
+                properties.Add(new KeyValuePair<Node, Node>(key, value));
+            }
+
+            Node target = callee.Clone();
+            var targetName = callee.Token?.Value ?? "";
+            var separator = targetName.LastIndexOf('.');
+            if (separator > 0 && separator < targetName.Length - 1)
+            {
+                var receiver = targetName.Substring(0, separator);
+                var method = targetName;
+                target = Engine.CreateNode(
+                    "DEAL.bind(" + method + ", " + receiver + ")",
+                    TokenType.Unknown,
+                    NodeType.Chunk
+                );
+            }
+
+            return Engine.CreateCallFunctionNode(
+                "DEAL.invoke",
+                target,
+                Engine.CreateBlockNode(properties.ToArray())
+            );
+        }
+
         private Dictionary<string, object> CreateFunctionMetaData(string name, Node signature)
         {
             var parameters = new List<Dictionary<string, object>>();
@@ -1240,8 +1311,7 @@ namespace MiMFa.Engine.DEAL.JS
             Node FindIdentifier(Node current)
             {
                 if (current == null) return null;
-                if (current.Count == 0 &&
-                    current.Token != null &&
+                if (current.Token != null &&
                     (current.Token.Is(TokenType.IdentifierKeyword) ||
                      Regex.IsMatch(current.Token.Value ?? "", @"^[A-Za-z_$][A-Za-z0-9_$]*$")) &&
                     !current.Token.Is("undefined", "null", "true", "false"))
