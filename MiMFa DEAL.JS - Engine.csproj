@@ -30,6 +30,7 @@
     <None Remove="deal\web\load.djs" />
     <None Remove="deal\web\~request.djs" />
     <None Remove="Newtonsoft.Json.dll" />
+    <None Remove="deal\core\deal.djs" />
     <None Remove="deal\core\functions.djs" />
     <None Remove="deal\core\global.js" />
     <None Remove="deal\core\identifiers.djs" />
@@ -73,6 +74,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\select\select.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\core\deal.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\functions.djs">
@@ -194,6 +198,9 @@
   <ItemGroup>
     <Resource Include="Newtonsoft.Json.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="deal\core\deal.djs">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
     <Resource Include="deal\core\functions.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
