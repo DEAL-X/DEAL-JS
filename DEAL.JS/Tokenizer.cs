@@ -247,7 +247,6 @@ namespace MiMFa.Engine.DEAL.JS
                             walker.Move(word.Length);
                             return GetAcceptedToken(TokenType.Suffix, word, location);
 
-                        case "argument":
                         case "arguments":
                             ReservesScrubber(word);
                             walker.Move(word.Length);
@@ -282,7 +281,7 @@ namespace MiMFa.Engine.DEAL.JS
                     }
 
                     var p = string.Concat(walker.PeekUntil(ch => string.IsNullOrWhiteSpace(ch) || ",;[]".Contains(ch)).ToArray());
-                    if (Regex.IsMatch(p, @"^((\w+:)|\.)[\/\\]([\/\\]([^,;\s\[\]\(\)\{\}\/\\]|(\$\{[\w\W]+\}))+)+$", RegexOptions.CultureInvariant))
+                    if (Regex.IsMatch(p, @"^((\w+:)|\.)[\/\\]([\/\\]([^,;\s\[\]\(\)\{\}\/\\]|(\$\{[\w\W]+\}))*)+$", RegexOptions.CultureInvariant))
                         return TokenizePath(walker, location);
 
                     var next = walker.Peek(1);
@@ -554,6 +553,7 @@ namespace MiMFa.Engine.DEAL.JS
                 }
             }
             catch { }
+            if (word.Contains(".")) return ReservesApplier(walker, word.Split('.').First(), location);
             return false;
         }
         protected virtual int ReservesScrubber(string word)

@@ -25,23 +25,28 @@ namespace MiMFa.Net.Browsers.Objects
 
         internal void Initialize() => _session.Initialize();
         internal Task InitializeAsync() => _session.InitializeAsync();
-        internal object EvaluateValue(string expression) => _session.EvaluateValue(expression);
-        internal Task<object> EvaluateValueAsync(string expression) => _session.EvaluateValueAsync(expression);
-        internal JObject SendCommand(string method, JObject parameters = null)
+
+        public object Execute(string expression) => _session.Execute(expression);
+        public T Execute<T>(string expression) => _session.Execute<T>(expression);
+        public Task<object> ExecuteAsync(string expression) => _session.ExecuteAsync(expression);
+        public Task<T> ExecuteAsync<T>(string expression) => _session.ExecuteAsync<T>(expression);
+        public string Evaluate(string expression) => _session.Evaluate(expression);
+        public Task<string> EvaluateAsync(string expression) => _session.EvaluateAsync(expression);
+        public string EvaluateObject(string expression) => _session.EvaluateObject(expression);
+        public Task<string> EvaluateObjectAsync(string expression) => _session.EvaluateObjectAsync(expression);
+
+        public JObject SendCommand(string method, JObject parameters = null)
         {
             if (_session is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommand(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
-
-        internal Task<JObject> SendCommandAsync(string method, JObject parameters = null)
+        public Task<JObject> SendCommandAsync(string method, JObject parameters = null)
         {
             if (_session is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommandAsync(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
-        internal string EvaluateObject(string expression) => _session.EvaluateObject(expression);
-        internal Task<string> EvaluateObjectAsync(string expression) => _session.EvaluateObjectAsync(expression);
         internal string CallFunctionObject(string objectId, string functionDeclaration, JArray arguments = null) => _session.CallFunctionObject(objectId, functionDeclaration, arguments);
         internal Task<string> CallFunctionObjectAsync(string objectId, string functionDeclaration, JArray arguments = null) => _session.CallFunctionObjectAsync(objectId, functionDeclaration, arguments);
         internal string CallFunctionValue(string objectId, string functionDeclaration, JArray arguments = null) => _session.CallFunctionValue(objectId, functionDeclaration, arguments);
@@ -49,30 +54,29 @@ namespace MiMFa.Net.Browsers.Objects
         internal void ReleaseObject(string objectId) => _session.ReleaseObject(objectId);
         internal Task ReleaseObjectAsync(string objectId) => _session.ReleaseObjectAsync(objectId);
 
-        public string Navigate(string url, int timeoutMilliseconds = 60000) => _session.Navigate(url, timeoutMilliseconds);
-        public Task<string> NavigateAsync(string url, int timeoutMilliseconds = 60000) => _session.NavigateAsync(url, timeoutMilliseconds);
-        public string ReplaceNavigate(string url, int timeoutMilliseconds = 60000) => _session.ReplaceNavigate(url, timeoutMilliseconds);
-        public Task<string> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000) => _session.ReplaceNavigateAsync(url, timeoutMilliseconds);
-        public string Evaluate(string expression) => _session.Evaluate(expression);
-        public Task<string> EvaluateAsync(string expression) => _session.EvaluateAsync(expression);
+        public object Navigate(string url, int timeoutMilliseconds = 60000) => _session.Navigate(url, timeoutMilliseconds);
+        public Task<object> NavigateAsync(string url, int timeoutMilliseconds = 60000) => _session.NavigateAsync(url, timeoutMilliseconds);
+        public object ReplaceNavigate(string url, int timeoutMilliseconds = 60000) => _session.ReplaceNavigate(url, timeoutMilliseconds);
+        public Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000) => _session.ReplaceNavigateAsync(url, timeoutMilliseconds);
         public void Refresh() => _session.Refresh();
         public Task RefreshAsync() => _session.RefreshAsync();
-        public string GetDocumentHtml() => GetDocumentHtmlAsync().GetAwaiter().GetResult();
+        public string GetDocumentHtml() => Evaluate("document.documentElement ? document.documentElement.outerHTML : null");
         public Task<string> GetDocumentHtmlAsync() => EvaluateAsync("document.documentElement ? document.documentElement.outerHTML : null");
-        public string GetDocumentText() => GetDocumentTextAsync().GetAwaiter().GetResult();
+        public string GetDocumentText() => Evaluate("document.documentElement ? document.documentElement.innerText : null");
         public Task<string> GetDocumentTextAsync() => EvaluateAsync("document.documentElement ? document.documentElement.innerText : null");
-        public string GetUrl() => GetUrlAsync().GetAwaiter().GetResult();
+        public string GetUrl() => Evaluate("location.href");
         public Task<string> GetUrlAsync() => EvaluateAsync("location.href");
-        public string GetTitle() => GetTitleAsync().GetAwaiter().GetResult();
+        public string GetTitle() => Evaluate("document.title");
         public Task<string> GetTitleAsync() => EvaluateAsync("document.title");
-        public string GoBack() => _session.GoBack();
-        public Task<string> GoBackAsync() => _session.GoBackAsync();
-        public string GoForward() => _session.GoForward();
-        public Task<string> GoForwardAsync() => _session.GoForwardAsync();
-        public string Go(int delta) => _session.Go(delta);
-        public Task<string> GoAsync(int delta) => _session.GoAsync(delta);
-        public string Reload() => _session.Reload();
-        public Task<string> ReloadAsync() => _session.ReloadAsync();
+    
+        public object GoBack() => _session.GoBack();
+        public Task<object> GoBackAsync() => _session.GoBackAsync();
+        public object GoNext() => _session.GoNext();
+        public Task<object> GoNextAsync() => _session.GoNextAsync();
+        public object Go(int delta) => _session.Go(delta);
+        public Task<object> GoAsync(int delta) => _session.GoAsync(delta);
+        public object Reload() => _session.Reload();
+        public Task<object> ReloadAsync() => _session.ReloadAsync();
         public void Close() => _session.Close();
         public Task CloseAsync() => _session.CloseAsync();
 

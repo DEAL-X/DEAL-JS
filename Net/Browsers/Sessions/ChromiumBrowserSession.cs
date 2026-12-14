@@ -175,7 +175,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 try
                 {
                     var page = await GetPageAsync(previous).ConfigureAwait(false);
-                    var visibility = await page.EvaluateValueAsync("document.visibilityState").ConfigureAwait(false);
+                    var visibility = await page.ExecuteAsync("document.visibilityState").ConfigureAwait(false);
                     if (string.Equals(Convert.ToString(visibility), "visible", StringComparison.OrdinalIgnoreCase))
                         return previous.Id;
                 }
@@ -191,7 +191,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 try
                 {
                     var page = await GetPageAsync(tab).ConfigureAwait(false);
-                    var visibility = await page.EvaluateValueAsync("document.visibilityState").ConfigureAwait(false);
+                    var visibility = await page.ExecuteAsync("document.visibilityState").ConfigureAwait(false);
                     if (string.Equals(Convert.ToString(visibility), "visible", StringComparison.OrdinalIgnoreCase))
                         return tab.Id;
                 }
@@ -326,9 +326,9 @@ namespace MiMFa.Net.Browsers.Sessions
             return await LoadAsync(url, timeoutMilliseconds > 0 ? timeoutMilliseconds : _driver.Timeout).ConfigureAwait(false);
         }
 
-        public override string Go(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
+        public override object Go(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
 
-        public override async Task<string> GoAsync(string address, int timeoutMilliseconds = 0)
+        public override async Task<object> GoAsync(string address, int timeoutMilliseconds = 0)
         {
             if (string.IsNullOrWhiteSpace(address)) return await GoBackAsync().ConfigureAwait(false);
             string url = _browser.Resource == null ? address : _browser.Resource.Normalize(address, CurrentPage?.Url);
@@ -340,9 +340,9 @@ namespace MiMFa.Net.Browsers.Sessions
             return await CurrentPage.NavigateAsync(url, timeoutMilliseconds > 0 ? timeoutMilliseconds : _driver.Timeout).ConfigureAwait(false);
         }
 
-        public override string Reload() => ReloadAsync().GetAwaiter().GetResult();
+        public override object Reload() => ReloadAsync().GetAwaiter().GetResult();
 
-        public override async Task<string> ReloadAsync()
+        public override async Task<object> ReloadAsync()
         {
             if (CurrentPage == null) return null;
             return await CurrentPage.ReloadAsync().ConfigureAwait(false);
@@ -358,10 +358,10 @@ namespace MiMFa.Net.Browsers.Sessions
             return await CurrentPage.EvaluateAsync("history." + operation + "(null, null, " + Newtonsoft.Json.JsonConvert.ToString(url) + "); location.href").ConfigureAwait(false);
         }
 
-        public override string GoBack() => GoBackAsync().GetAwaiter().GetResult();
-        public override Task<string> GoBackAsync() => CurrentPage == null ? Task.FromResult<string>(null) : CurrentPage.GoBackAsync();
-        public override string GoForward() => GoForwardAsync().GetAwaiter().GetResult();
-        public override Task<string> GoForwardAsync() => CurrentPage == null ? Task.FromResult<string>(null) : CurrentPage.GoForwardAsync();
+        public override object GoBack() => GoBackAsync().GetAwaiter().GetResult();
+        public override Task<object> GoBackAsync() => CurrentPage == null ? Task.FromResult<object>(null) : CurrentPage.GoBackAsync();
+        public override object GoNext() => GoNextAsync().GetAwaiter().GetResult();
+        public override Task<object> GoNextAsync() => CurrentPage == null ? Task.FromResult<object>(null) : CurrentPage.GoNextAsync();
 
         public override BrowserPage Load(string url, int timeoutMilliseconds = 0) => LoadAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
 

@@ -107,14 +107,14 @@ command select_Path(path, source) {
     return current;
 }
 
-// Match a regular expression against strings, object keys, or iterable values.
+// Match a regular expression against strings, object keys, or iterable vals.
 command select_Regex(pattern, source) {
     let result = [];
-    let values = source != null && typeof source != "string"
+    let vals = source != null && typeof source != "string"
         && typeof source[Symbol.iterator] == "function" ? Array.from(source) : source;
 
-    if (Array.isArray(values)) {
-        for (let value of values) {
+    if (Array.isArray(vals)) {
+        for (let value of vals) {
             if (typeof value == "string") {
                 pattern.lastIndex = 0;
                 if (pattern.test(value)) result.push(value);
@@ -125,13 +125,13 @@ command select_Regex(pattern, source) {
                 }
             }
         }
-    } else if (typeof values == "string") {
+    } else if (typeof vals == "string") {
         pattern.lastIndex = 0;
-        if (pattern.test(values)) result.push(values);
-    } else if (values != null && typeof values == "object") {
-        for (let key of Object.keys(values)) {
+        if (pattern.test(vals)) result.push(vals);
+    } else if (vals != null && typeof vals == "object") {
+        for (let key of Object.keys(vals)) {
             pattern.lastIndex = 0;
-            if (pattern.test(key)) result.push(values[key]);
+            if (pattern.test(key)) result.push(vals[key]);
         }
     }
     return result;

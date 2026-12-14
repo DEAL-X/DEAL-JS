@@ -9,11 +9,14 @@ namespace MiMFa.Net.Browsers.Objects
     /// <summary>Remote browser objects evaluated in the selected browser page.</summary>
     public abstract class BrowserRemote
     {
-        protected readonly BrowserTab Tab;
-        protected BrowserRemote(BrowserTab tab) { Tab = tab ?? throw new ArgumentNullException(nameof(tab)); }
-        protected string Evaluate(string expression) => EvaluateAsync(expression).GetAwaiter().GetResult();
-        protected Task<string> EvaluateAsync(string expression) => Tab.Page.EvaluateAsync(expression);
-        protected object EvaluateValue(string expression) => Tab.Page.EvaluateValue(expression);
-        protected static string Json(string value) => Newtonsoft.Json.JsonConvert.SerializeObject(value);
+        public readonly BrowserTab Tab;
+        public BrowserRemote(BrowserTab tab) { Tab = tab ?? throw new ArgumentNullException(nameof(tab)); }
+        public object Execute(string expression) => Tab.Page.Execute(expression);
+        public T Execute<T>(string expression) => Tab.Page.Execute<T>(expression);
+        public Task<object> ExecuteAsync(string expression) => Tab.Page.ExecuteAsync(expression);
+        public Task<T> ExecuteAsync<T>(string expression) => Tab.Page.ExecuteAsync<T>(expression);
+        public string Evaluate(string expression) => Tab.Page.Evaluate(expression);
+        public Task<string> EvaluateAsync(string expression) => Tab.Page.EvaluateAsync(expression);
+        public static string Json(string value) => Newtonsoft.Json.JsonConvert.SerializeObject(value);
     }
 }

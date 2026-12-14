@@ -31,6 +31,10 @@ namespace MiMFa.Net.Browsers
         public int Timeout { get => Driver.Timeout; set => Driver.Timeout = value; }
         public bool IsAlive => Driver.IsAlive;
         public bool IsLoaded => Session.Tab?.IsLoaded ?? false;
+        public bool IsAvailable => Session.IsAvailable();
+        public Task<bool> IsAvailableAsync => Session.IsAvailableAsync();
+        public Task<bool> IsLoadedAsync => Session.Tab == null ? Task.FromResult(false) : Session.Tab.IsLoadedAsync;
+
         public int? WindowId => Session.WindowId;
         public BrowserPage CurrentPage => Session.CurrentPage;
         public BrowserTab Tab => Session.Tab;
@@ -56,10 +60,6 @@ namespace MiMFa.Net.Browsers
         public void Close() => CloseBrowser();
         public void Final() => Dispose();
 
-        public bool IsAvailable() => Session.IsAvailable();
-        public Task<bool> IsAvailableAsync() => Session.IsAvailableAsync();
-        public Task<bool> IsLoadedAsync() => Session.Tab == null ? Task.FromResult(false) : Session.Tab.IsLoadedAsync();
-
         public bool Activate(BrowserTab tab) => tab != null && Session.Activate(tab.Id);
         public bool Activate(string targetId) => Session.Activate(targetId);
         public Task<bool> ActivateAsync(string targetId) => Session.ActivateAsync(targetId);
@@ -80,28 +80,27 @@ namespace MiMFa.Net.Browsers
         public Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => OpenPageAsync(url, timeoutMilliseconds);
         public BrowserPage Load(string url, int timeoutMilliseconds = 0) => Session.Load(url, timeoutMilliseconds);
         public Task<BrowserPage> LoadAsync(string url, int timeoutMilliseconds = 0) => Session.LoadAsync(url, timeoutMilliseconds);
-        public string Reload() => Session.Reload();
-        public Task<string> ReloadAsync() => Session.ReloadAsync();
-        public string Navigate(string address, int timeoutMilliseconds = 0) => Go(address, timeoutMilliseconds);
-        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds);
-        public string Go(string address, int timeoutMilliseconds = 0) => Session.Go(address, timeoutMilliseconds);
-        public Task<string> GoAsync(string address, int timeoutMilliseconds = 0) => Session.GoAsync(address, timeoutMilliseconds);
-        public string Go(int delta) => Tab?.Go(delta);
-        public Task<string> GoAsync(int delta) => Tab == null ? Task.FromResult<string>(null) : Tab.GoAsync(delta);
-        public string Back() => GoBack();
-        public Task<string> BackAsync() => GoBackAsync();
-        public string GoBack() => Session.GoBack();
-        public Task<string> GoBackAsync() => Session.GoBackAsync();
-        public string Forward() => GoForward();
-        public Task<string> ForwardAsync() => GoForwardAsync();
-        public string GoForward() => Session.GoForward();
-        public Task<string> GoForwardAsync() => Session.GoForwardAsync();
-        public string SetLocation(string address, bool addHistoryEntry = false) => Session.SetLocation(address, addHistoryEntry);
-        public Task<string> SetLocationAsync(string address, bool addHistoryEntry = false) => Session.SetLocationAsync(address, addHistoryEntry);
-        public string Locate(string address) => SetLocation(address, false);
+       
+        public object Reload() => Session.Reload();
+        public Task<object> ReloadAsync() => Session.ReloadAsync();
+        public object Navigate(string address, int timeoutMilliseconds = 0) => Go(address, timeoutMilliseconds);
+        public Task<object> NavigateAsync(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds);
+        public object Go(string address, int timeoutMilliseconds = 0) => Session.Go(address, timeoutMilliseconds);
+        public Task<object> GoAsync(string address, int timeoutMilliseconds = 0) => Session.GoAsync(address, timeoutMilliseconds);
+        public object Go(int delta) => Tab?.Go(delta);
+        public Task<object> GoAsync(int delta) => Tab == null ? Task.FromResult<object>(null) : Tab.GoAsync(delta);
+        public object GoBack() => Session.GoBack();
+        public Task<object> GoBackAsync() => Session.GoBackAsync();
+        public object GoNext() => Session.GoNext();
+        public Task<object> GoNextAsync() => Session.GoNextAsync();public object Locate(string address) => SetLocation(address, false);
+       
         public Task<string> LocateAsync(string address) => SetLocationAsync(address, false);
         public string Relocate(string address) => SetLocation(address, true);
         public Task<string> RelocateAsync(string address) => SetLocationAsync(address, true);
+    
+        public string SetLocation(string address, bool addHistoryEntry = false) => Session.SetLocation(address, addHistoryEntry);
+        public Task<string> SetLocationAsync(string address, bool addHistoryEntry = false) => Session.SetLocationAsync(address, addHistoryEntry);
+
 
         internal JObject SendBrowserCommand(string method, JObject parameters = null)
         {

@@ -10,15 +10,15 @@ namespace MiMFa.Net.Browsers.Objects
     {
         private readonly BrowserTab _tab;
 
-        public object Length => _tab.Page.EvaluateValueAsync("window.frames.length").GetAwaiter().GetResult();
+        public int Length => _tab.Page.Execute<int>("window.frames.length");
         public IList<BrowserFrame> All => GetAllAsync().GetAwaiter().GetResult();
         internal BrowserWindows(BrowserTab tab) { _tab = tab; }
 
-        public string GetCount() => GetCountAsync().GetAwaiter().GetResult();
+        public string GetCount() => _tab.Page.Evaluate("window.frames.length");
         public Task<string> GetCountAsync() => _tab.Page.EvaluateAsync("window.frames.length");
-        public string GetNames() => GetNamesAsync().GetAwaiter().GetResult();
+        public string GetNames() => _tab.Page.Evaluate("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
         public Task<string> GetNamesAsync() => _tab.Page.EvaluateAsync("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
-        public string GetFrameUrl(int index) => GetFrameUrlAsync(index).GetAwaiter().GetResult();
+        public string GetFrameUrl(int index) => _tab.Page.Evaluate("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
         public Task<string> GetFrameUrlAsync(int index) => _tab.Page.EvaluateAsync("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
         public BrowserFrame Get(int index) => GetAsync(index).GetAwaiter().GetResult();
         public async Task<BrowserFrame> GetAsync(int index)

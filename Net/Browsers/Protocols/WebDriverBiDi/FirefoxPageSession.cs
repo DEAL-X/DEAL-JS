@@ -33,7 +33,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             await RefreshAsync().ConfigureAwait(false);
         }
 
-        public override async Task<string> NavigateAsync(string url, int timeoutMilliseconds = 60000)
+        public override async Task<object> NavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
             await _connection.SendAsync("browsingContext.navigate", new JObject
@@ -46,13 +46,28 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             return Url;
         }
 
-        public override async Task<string> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
+        public override async Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
             await EvaluateAsync("location.replace(" + Newtonsoft.Json.JsonConvert.ToString(url) + ")").ConfigureAwait(false);
             await Task.Delay(100).ConfigureAwait(false);
             await RefreshAsync().ConfigureAwait(false);
             return Url;
+        }
+
+        public override async Task<object> ExecuteAsync(string expression)
+        {
+            JObject response = await _connection.SendAsync("script.evaluate", new JObject
+            {
+                ["expression"] = expression ?? "undefined",
+                ["target"] = new JObject { ["context"] = TargetId },
+                ["awaitPromise"] = true,
+                ["resultOwnership"] = "none",
+                ["userActivation"] = true
+            }).ConfigureAwait(false);
+            JObject remote = GetRemoteValue(response);
+            if (remote == null) return null;
+            return BrowserPage.ToClrValue(remote["value"]);
         }
 
         public override async Task<string> EvaluateAsync(string expression)
@@ -72,22 +87,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             return value.Type == JTokenType.String ? value.Value<string>() : value.ToString(Newtonsoft.Json.Formatting.None);
         }
 
-        internal override async Task<object> EvaluateValueAsync(string expression)
-        {
-            JObject response = await _connection.SendAsync("script.evaluate", new JObject
-            {
-                ["expression"] = expression ?? "undefined",
-                ["target"] = new JObject { ["context"] = TargetId },
-                ["awaitPromise"] = true,
-                ["resultOwnership"] = "none",
-                ["userActivation"] = true
-            }).ConfigureAwait(false);
-            JObject remote = GetRemoteValue(response);
-            if (remote == null) return null;
-            return BrowserPage.ToClrValue(remote["value"]);
-        }
-
-        internal override async Task<string> EvaluateObjectAsync(string expression)
+        public override async Task<string> EvaluateObjectAsync(string expression)
         {
             JObject response = await _connection.SendAsync("script.evaluate", new JObject
             {
@@ -156,7 +156,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             Title = (string)value["title"];
         }
 
-        public override async Task<string> GoBackAsync()
+        public override async Task<object> GoBackAsync()
         {
             string before = Url;
             await EvaluateAsync("history.back()").ConfigureAwait(false);
@@ -164,7 +164,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             return Url;
         }
 
-        public override async Task<string> GoForwardAsync()
+        public override async Task<object> GoNextAsync()
         {
             string before = Url;
             await EvaluateAsync("history.forward()").ConfigureAwait(false);
@@ -172,7 +172,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             return Url;
         }
 
-        public override async Task<string> GoAsync(int delta)
+        public override async Task<object> GoAsync(int delta)
         {
             string before = Url;
             await EvaluateAsync("history.go(" + delta.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")").ConfigureAwait(false);
@@ -180,7 +180,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             return Url;
         }
 
-        public override async Task<string> ReloadAsync()
+        public override async Task<object> ReloadAsync()
         {
             await _connection.SendAsync("browsingContext.reload", new JObject
             {

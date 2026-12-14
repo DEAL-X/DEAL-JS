@@ -115,7 +115,7 @@ namespace MiMFa.Engine.JavaScript
                 else if (!string.IsNullOrEmpty(next)) return TokenizeRegExPath(walker, location);
             }
 
-            if (Regex.IsMatch(current.ToString(), @"[0-9]") || (Regex.IsMatch(current.ToString(), @"[\-\+]") && Regex.IsMatch(next.ToString(), @"[0-9\.]")))
+            if (Regex.IsMatch(current.ToString(), @"[0-9]") || ((walker.Index == 0 || Regex.IsMatch(walker.Peek(-1).ToString(), @"\s")) && Regex.IsMatch(current.ToString(), @"\-") && Regex.IsMatch(next.ToString(), @"[0-9\.]")))
                 return TokenizeNumber(walker, location);
 
             if (Regex.IsMatch(current.ToString(), @"([^\W\d\s]|[$#])", RegexOptions.CultureInvariant))
@@ -136,7 +136,7 @@ namespace MiMFa.Engine.JavaScript
             do {
                 value += string.Concat((new string[] { walker.Walk() }).Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"[\w_$\.]", RegexOptions.ExplicitCapture))));
                 walker.MoveToProcedure();
-            } while (value.EndsWith("."));
+            } while (value.EndsWith(".") && walker.IsRunning);
             return new Token(TokenType.Keyword, value, location);
         }
 
@@ -200,7 +200,18 @@ namespace MiMFa.Engine.JavaScript
                 }
                 else if (ch != null) value += ch;
             }
-            return new Token(quote == "`" && value.Contains("${") ? TokenType.TemplateStringData : TokenType.StringData, value, location);
+            if (quote == "`" && value.Contains("${"))
+            {
+                int dif = 0;
+                foreach (Match match in Regex.Matches(value, @"(?<=\$\{)((\/\/.*)|(\/\*[\w\W]*\*\/')|(""([^""]|(\\""))*"")|('([^']|(\\'))*')|(`([^`]|(\\`))*`)|(\{[^\}]*\})|([^\{\}]))+(?=\})"))
+                {
+                    var c = Engine.Compile(match.Value, null).Content;
+                    value = value.Substring(0, match.Index + dif) + c + value.Substring(match.Index + dif + match.Length);
+                    dif += c.Length - match.Value.Length;
+                }
+                return new Token(TokenType.TemplateStringData, value, location);
+            }
+            else return new Token(TokenType.StringData, value, location);
         }
 
         protected virtual Token TokenizeOperator(CodeWalker walker, Position location)

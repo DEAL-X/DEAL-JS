@@ -10,8 +10,8 @@ namespace MiMFa.Net.Browsers.Objects
     {
         private readonly string _storage;
 
-        public object Length => EvaluateValue(_storage + ".length");
-        public object Keys => EvaluateValue("Object.keys(" + _storage + ")");
+        public int Length => Execute<int>(_storage + ".length");
+        public object Keys => Execute("Object.keys(" + _storage + ")");
         internal BrowserStorageArea(BrowserTab tab, string storage) : base(tab) { _storage = storage; }
 
         public string GetLength() => GetLengthAsync().GetAwaiter().GetResult();

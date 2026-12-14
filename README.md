@@ -108,10 +108,10 @@ DEAL follows **five** main principles:
 2. **Deterministic** and **Explicit**: Every DEAL instruction has a defined compilation into its destination language.
     * So the previous instructions will compile to the pure JavaScript code below:
     ```js
-    for(const url of list) browser.open(url).then((data) => {
-        append(all("h3#title"), destination);
-    }).catch((reason) => {
-        log.error(`Could not load the ${url}!`);
+    for(const url of list) browser.open(url).then(function() {
+        return append(all("h3#title"), destination);
+    }).catch(function() {
+        return log.error(`Could not load the ${url}!`);
     });
     ```
     * There is no hidden behavior.
@@ -345,10 +345,10 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
     It will compile to:7
     ```js
-    new Promise((resolve, reject) => resolve(js-procedure))
-        .then((data, reason) => js-procedure)
-        .catch((reason) => js-procedure)
-        .finally(() => js-procedure)
+    new Promise(function() {return arguments.first(js-procedure);})
+        .then(function() {js-procedure})
+        .catch(function() {js-procedure})
+        .finally(function() {js-procedure})
     ```
 * You can combine multiple lines of code in there too, for example:
     ```ts
@@ -368,16 +368,16 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
     It will compile to:7
     ```js
-    const myPromise = new Promise((resolve, reject) => {
+    const myPromise = new Promise(function() {
             js-procedures
         })
-        .then((data, reason) => {
+        .then(function() {
             js-procedures
         })
-        .catch((reason) => {
+        .catch(function() {
             js-procedures
         })
-        .finally(() => {
+        .finally(function() {
             js-procedures
         });
 
@@ -390,7 +390,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
     It will compile to:
     ```js
-    js-array.filter((data)=>js-condition)
+    js-array.filter(function() {js-condition})
     ```
 * To sort a collections
     ```ts
@@ -399,20 +399,20 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     It will compile to:
     ```js
     js-array
-        .sort((right, left)=>`${left.js-key1}`.localeCompare(`${right.js-key1}`, undefined, { numeric: true, sensitivity: 'base' }))
-        .sort((left, right)=>`${left.js-key2}`.localeCompare(`${right.js-key2}`, undefined, { numeric: true, sensitivity: 'base' }))
+        .sort(function() {return `${arguments.first.js-key1}`.localeCompare(`${arguments.last.js-key1}`, undefined, { numeric: true, sensitivity: 'base' });})
+        .sort(function() {return `${arguments.last.js-key2}`.localeCompare(`${arguments.first.js-key2}`, undefined, { numeric: true, sensitivity: 'base' });})
     ```
 * To select object properties from a collection. `select` is a built-in **Start instruction**; bare identifiers before `from` are treated as property names:
     ```deal
     select Path, Name from local folder path
     select Name, Price from products
     ```
-    The assembler translates the instruction into a call to the core `DEAL_Select` helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. The instruction does not need to be registered as a function keyword or imported from `deal/select`.
+    The assembler translates the instruction into a call to the core `Select.select` helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. The instruction does not need to be registered as a function keyword or imported from `deal/select`.
 * To collect values into one object. `collect` is also a built-in **Start instruction**:
     ```deal
     collect({ Name: "Ada" }, { Language: "ALGOL" })
     ```
-    It is assembled as a call to the core `DEAL_Collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. It does not need to be registered as a function keyword or imported from `deal/select`.
+    It is assembled as a call to the core `Select.collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. It does not need to be registered as a function keyword or imported from `deal/select`.
 * To limit a collections
     ```ts
     array Limit number, count
@@ -759,12 +759,6 @@ There are multiple defined variables accessible globally, which users can intera
     document 		        // The current loaded document in the tab window
     ```
     ```ts
-    data				    // First inputted object in the auto generated functions
-    ```
-    ```ts
-    reason				    // Exception object in the auto generated functions
-    ```
-    ```ts
     current                 // URL of the current entry navigated through DEAL
     ```
     ```ts
@@ -778,6 +772,9 @@ There are multiple defined variables accessible globally, which users can intera
     ```
     ```ts
     fetched                 // Whether the latest fetch produced a Response successfully
+    ```
+    ```ts
+    argument				// First valid inputted arguments in the auto generated functions
     ```
     ```ts
     its				        // The current object or class will accessible through this one
@@ -841,7 +838,7 @@ The common object hierarchy is:
 Navigation methods are available at three scopes, with matching URL and timeout arguments for `Load`, `Navigate`, and `Go` (the timeout is optional and defaults to the driver's setting):
 
 - `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
-- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `Back`, `Forward`, `GoBack`, `GoForward`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that tab.
+- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that tab.
 - `browser.Tab.Window` exposes the same tab-scoped navigation methods. It is the page's JavaScript `window` proxy, not a separate browser-process window; its navigation methods operate on the tab that owns it.
 - `Go(delta)` is also available on the tab and window proxies for relative history movement. `Go(url, timeout)` navigates to an address. The overloads keep the URL and history forms distinct.
 - The non-`Async` methods are synchronous; each operation has a corresponding `...Async()` method.
@@ -867,7 +864,7 @@ browser tab window storage local setItem("key", "value");
 Consider value be browser tab window storage local getItem("key");
 
 go https://example.org/;
-browser tab back();
+browser tab GoBack();
 ```
 
 The File System Access API is accessed through the browser's native file pickers. Availability depends on the browser, its secure-context rules, permissions, and user-activation requirements. The `Open` and `Save` operations return remote handles; their explicit `...Async()` counterparts remain available.

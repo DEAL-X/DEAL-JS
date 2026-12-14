@@ -14,6 +14,7 @@ function WEB_loadResult(page) {
 command #load:start() {
     loaded = false;
     try {
+        if(arguments.length <= 0) return BROWSER_initializeHandlers(false);
         return WEB_loadResult(application.Engine.Browser.Load(...arguments));
     } catch (reason) {
         loaded = false;
@@ -24,6 +25,7 @@ command #load:start() {
 async command #loadAsync:start() {
     loaded = false;
     try {
+        if(arguments.length <= 0) return BROWSER_initializeHandlers(false);
         const page = await application.Engine.Browser.LoadAsync(...arguments);
         return WEB_loadResult(page);
     } catch (reason) {

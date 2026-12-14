@@ -24,7 +24,7 @@ namespace MiMFa.Engine.JavaScript
             Assembled = new NodeWalker();
             while (!walker.IsEnded)
             {
-                Location = 0;
+                //Location = 0;
                 Assembled.Add(SectionAssembleNode(walker));
             }
             return Assembled.Content;
@@ -32,13 +32,12 @@ namespace MiMFa.Engine.JavaScript
 
         protected virtual Node SectionAssembleNode(NodeWalker walker)
         {
-            Location++;
+            //Location++;
             var nodes = SectionAssembleNodes(walker).ToList();
-            Location--;
-            (Engine as Engine).Keywords.RemoveAll(Location + 1);
-            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location + 1, nodes.ToArray());
-            if (nodes.Count == 1) return nodes[0].Update(Location + 1);
-            return new Node(location: Location + 1);
+            //Location--;
+            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location, nodes.ToArray());
+            if (nodes.Count == 1) return nodes[0].Update(Location);
+            return new Node(location: Location);
         }
         protected virtual IEnumerable<Node> SectionAssembleNodes(NodeWalker walker)
         {
@@ -64,13 +63,12 @@ namespace MiMFa.Engine.JavaScript
 
         protected virtual Node SequenceAssembleNode(NodeWalker walker)
         {
-            Location++;
+            //Location++;
             var nodes = SequenceAssembleNodes(walker).ToList();
-            Location--;
-            (Engine as Engine).Keywords.RemoveAll(Location + 1);
-            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location + 1, nodes.ToArray());
-            if (nodes.Count == 1) return nodes[0].Update(Location + 1);
-            return new Node(location: Location + 1);
+            //Location--;
+            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location, nodes.ToArray());
+            if (nodes.Count == 1) return nodes[0].Update(Location);
+            return new Node(location: Location);
         }
         protected virtual IEnumerable<Node> SequenceAssembleNodes(NodeWalker walker)
         {
@@ -312,6 +310,7 @@ namespace MiMFa.Engine.JavaScript
                 }
                 if (node.Is("{", "[", "(")) walker.Walk();
                 else node.Add(AssembleNode(walker));
+                (Engine as Engine).Keywords.RemoveAll(Location);
                 Location--;
                 return node;
             }
@@ -355,7 +354,7 @@ namespace MiMFa.Engine.JavaScript
                     return node.Add(CompactAssembleNode(walker));
                 else return node;
             if (node.Is(TokenType.Prefix) || node.Is(NodeType.Prepend))
-                return node.Add(AssembleNode(walker));
+                return node.Add(CompactAssembleNode(walker));
             else if (node.Is(TokenType.Suffix))
                 return node;
             return node;

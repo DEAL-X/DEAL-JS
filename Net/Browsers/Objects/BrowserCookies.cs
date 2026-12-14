@@ -9,7 +9,7 @@ namespace MiMFa.Net.Browsers.Objects
     public sealed class BrowserCookies : BrowserRemote
     {
 
-        public object Document => EvaluateValue("document.cookie");
+        public object Document => Execute("document.cookie");
         public object All => BrowserPage.ToClrValue(Tab.Page.SendCommand("Network.getAllCookies")["cookies"]);
         internal BrowserCookies(BrowserTab tab) : base(tab) { }
 

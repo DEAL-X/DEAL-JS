@@ -17,11 +17,11 @@ namespace MiMFa.Net.Browsers.Objects
             _browser = browser ?? throw new ArgumentNullException(nameof(browser));
         }
 
-        public BrowserTab Get(string id) => GetAsync(id).GetAwaiter().GetResult();
+        public BrowserTab Get(string id) => _browser.GetTab(id);
         public Task<BrowserTab> GetAsync(string id) => _browser.GetTabAsync(id);
-        public bool Close(BrowserTab tab) => CloseAsync(tab).GetAwaiter().GetResult();
+        public bool Close(BrowserTab tab) => tab == null ? false : _browser.Close(tab.Id);
         public Task<bool> CloseAsync(BrowserTab tab) => tab == null ? Task.FromResult(false) : _browser.CloseAsync(tab.Id);
-        public bool Activate(BrowserTab tab) => ActivateAsync(tab).GetAwaiter().GetResult();
+        public bool Activate(BrowserTab tab) => tab == null ? false : _browser.Activate(tab.Id);
         public Task<bool> ActivateAsync(BrowserTab tab) => tab == null ? Task.FromResult(false) : _browser.ActivateAsync(tab.Id);
     }
 }

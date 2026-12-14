@@ -8,14 +8,15 @@ namespace MiMFa.Net.Browsers.Objects
 {
     public sealed class BrowserDocument : BrowserRemote
     {
-        public object Title => EvaluateValue("document.title");
-        public object Url => EvaluateValue("document.URL");
-        public object Cookie => EvaluateValue("document.cookie");
-        public object ReadyState => EvaluateValue("document.readyState");
-        public object VisibilityState => EvaluateValue("document.visibilityState");
-        public object Html => EvaluateValue("document.documentElement ? document.documentElement.outerHTML : null");
-        public object Text => EvaluateValue("document.documentElement ? document.documentElement.innerText : null");
-        public bool IsLoaded => IsLoadedAsync().GetAwaiter().GetResult();
+        public string Title => Execute<string>("document.title");
+        public string Url => Execute<string>("document.URL");
+        public object Cookie => Execute("document.cookie");
+        public string ReadyState => Execute<string>("document.readyState");
+        public string VisibilityState => Execute<string>("document.visibilityState");
+        public string Html => Execute<string>("document.documentElement ? document.documentElement.outerHTML : null");
+        public string Text => Execute<string>("document.documentElement ? document.documentElement.innerText : null");
+        public bool IsLoaded => IsLoadedAsync.GetAwaiter().GetResult();
+        public Task<bool> IsLoadedAsync => GetReadyStateAsync().ContinueWith((t)=>string.Equals(t.ConfigureAwait(false).GetAwaiter().GetResult(), "complete", StringComparison.OrdinalIgnoreCase));
 
         internal BrowserDocument(BrowserTab tab) : base(tab) { }
 
@@ -25,8 +26,6 @@ namespace MiMFa.Net.Browsers.Objects
         public Task<string> GetUrlAsync() => EvaluateAsync("document.URL");
         public string GetReadyState() => GetReadyStateAsync().GetAwaiter().GetResult();
         public Task<string> GetReadyStateAsync() => EvaluateAsync("document.readyState");
-        public async Task<bool> IsLoadedAsync() =>
-            string.Equals(await GetReadyStateAsync().ConfigureAwait(false), "complete", StringComparison.OrdinalIgnoreCase);
         public string GetHtml() => GetHtmlAsync().GetAwaiter().GetResult();
         public Task<string> GetHtmlAsync() => EvaluateAsync("document.documentElement ? document.documentElement.outerHTML : null");
         public string GetText() => GetTextAsync().GetAwaiter().GetResult();

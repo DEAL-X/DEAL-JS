@@ -15,9 +15,9 @@ command Local.content (path = null, recursive = false, encoding = null) {
 	if(!path) return null;
 	return application.Engine.Resource.GetContents(path, recursive, encoding);
 };
-command Local.create (path = null, object = "") {
+command Local.create (path = null, obj = "") {
 	if(!path) return false;
-	if(!application.Engine.Resource.Exists(path)) application.Engine.Resource.SetFileText(path, Make.string(object));
+	if(!application.Engine.Resource.Exists(path)) application.Engine.Resource.SetFileText(path, Make.string(obj));
 	return application.Engine.Resource.Exists(path);
 };
 command Local.directory (path = null) {
@@ -37,17 +37,17 @@ command Local.read (path = null, recursive = false, encoding = null) {
 	if(ent.IsFile) return application.Engine.Resource.GetFileText(path, encoding);
 	else if(ent.IsFolder) return application.Engine.Resource.GetFolderContents(path, recursive);
 };
-command Local.write (path = null, object = null) {
+command Local.write (path = null, obj = null) {
 	if(!path) return false;
-	return application.Engine.Resource.SetFileText(path, Make.string(object));
+	return application.Engine.Resource.SetFileText(path, Make.string(obj));
 };
-command Local.prepend (path = null, object = null) {
+command Local.prepend (path = null, obj = null) {
 	if(!path) return false;
-	return application.Engine.Resource.PrependFileText(path, Make.string(object));
+	return application.Engine.Resource.PrependFileText(path, Make.string(obj));
 };
-command Local.append (path = null, object = null) {
+command Local.append (path = null, obj = null) {
 	if(!path) return false;
-	return application.Engine.Resource.AppendFileText(path, Make.string(object));
+	return application.Engine.Resource.AppendFileText(path, Make.string(obj));
 };
 command Local.move (source = null, destination = null, overwrite = false) {
 	if(!source || !destination) return false;

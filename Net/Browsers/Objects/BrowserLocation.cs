@@ -8,12 +8,11 @@ namespace MiMFa.Net.Browsers.Objects
 {
     public sealed class BrowserLocation : BrowserRemote
     {
-
-        public object Href => EvaluateValue("location.href");
-        public object Origin => EvaluateValue("location.origin");
-        public object Pathname => EvaluateValue("location.pathname");
-        public object Search => EvaluateValue("location.search");
-        public object Hash => EvaluateValue("location.hash");
+        public string Href => GetHref();
+        public string Origin => GetOrigin();
+        public string Pathname => GetPathname();
+        public string Search => GetSearch();
+        public string Hash => GetHash();
         internal BrowserLocation(BrowserTab tab) : base(tab) { }
 
         public string GetHref() => GetHrefAsync().GetAwaiter().GetResult();
@@ -26,9 +25,9 @@ namespace MiMFa.Net.Browsers.Objects
         public Task<string> GetSearchAsync() => EvaluateAsync("location.search");
         public string GetHash() => GetHashAsync().GetAwaiter().GetResult();
         public Task<string> GetHashAsync() => EvaluateAsync("location.hash");
-        public string Assign(string url) => AssignAsync(url).GetAwaiter().GetResult();
-        public Task<string> AssignAsync(string url) => EvaluateAsync("(location.assign(" + Json(Tab.ResolveAddress(url)) + "), true)");
-        public string Replace(string url) => ReplaceAsync(url).GetAwaiter().GetResult();
-        public Task<string> ReplaceAsync(string url) => EvaluateAsync("(location.replace(" + Json(Tab.ResolveAddress(url)) + "), true)");
+        public object Assign(string url) => AssignAsync(url).GetAwaiter().GetResult();
+        public Task<object> AssignAsync(string url) => ExecuteAsync("(location.assign(" + Json(Tab.ResolveAddress(url)) + "), true)");
+        public object Replace(string url) => ReplaceAsync(url).GetAwaiter().GetResult();
+        public Task<object> ReplaceAsync(string url) => ExecuteAsync("(location.replace(" + Json(Tab.ResolveAddress(url)) + "), true)");
     }
 }

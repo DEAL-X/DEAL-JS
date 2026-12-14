@@ -50,9 +50,9 @@ command Accept (value, query) {
 	return value === query;
 }
 
-command Accept.isXPath (object) {
-	return typeof object === "string" && /^(?:\/|\.\/|\.\.\/|@|(?:count|boolean|contains|starts-with|string|number|not|normalize-space|name|local-name)\s*\()/i.test(object.trim());
+command Accept.isXPath (obj) {
+	return typeof obj === "string" && /^(?:\/|\.\/|\.\.\/|@|(?:count|boolean|contains|starts-with|string|number|not|normalize-space|name|local-name)\s*\()/i.test(obj.trim());
 }
-command Accept.isArray (object) {
-	return Array.isArray(object);
+command Accept.isArray (obj) {
+	return Array.isArray(obj);
 }

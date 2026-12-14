@@ -7,8 +7,8 @@ This guide introduces DEAL.JS through executable DEAL source. The browser API fo
 ```deal
 Use deal/core;
 
-Consider values be [1, 2, 3];
-For each value of values,
+Consider vals be [1, 2, 3];
+For each value of vals,
     Print value;
 ```
 
@@ -45,8 +45,8 @@ browser.go("https://example.org/results", 60000);
 Consider tab be browser.tab;
 tab.load("https://example.net", 60000);
 tab.navigate("https://example.org", 60000);
-tab.back();
-tab.forward();
+tab.goBack();
+tab.goNext();
 tab.go(-1);
 tab.reload();
 
@@ -66,7 +66,7 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 
 - `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
 - `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
-- `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `back`, `forward`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
+- `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
 - `browser.tab.window` is the page's JavaScript `window` proxy. It exposes the same tab-scoped navigation methods as `browser.tab`; it does not create or select a different browser tab.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history.
 - `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
@@ -97,12 +97,8 @@ Print(next);
 
 // Use the explicit asynchronous counterparts when composing asynchronous work.
 Will loadAsync("https://example.net/");
-then begin:
-    Print(data.Url);
-end;
-otherwise begin:
-    Log.error(reason);
-end;
+then Print its Url;
+otherwise Log error argument;
 ```
 
 `current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe the adjacent entries known through DEAL's `load` and `go` commands. A new `load` starts a new tracked sequence; `go(url)` discards tracked forward entries; and `go(null)` moves backward while keeping the known forward entry in `next`. They do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is executing or after failure, and true after successful navigation.
@@ -170,10 +166,11 @@ Consider response be fetch("https://example.com/data", {
     timeout: 15000
 });
 
-If response.ok,
+If response.ok, begin:
     Consider data be response.json();
     Print data;
-Otherwise,
+end;
+else,
     Log error "Request failed with status " + response.status;
 ```
 
@@ -181,14 +178,10 @@ Use the explicit `...Async` counterparts when Promise-based composition is requi
 
 ```deal
 Will fetchAsync("https://example.com/data");
-then begin:
-    return data.jsonAsync();
-end;
-then begin:
-    Print(data);
-end;
+then argument jsonAsync();
+then Print argument;
 otherwise begin:
-    Log.error(reason);
+    Log error argument;
 end;
 ```
 
@@ -245,7 +238,7 @@ After `browser.tab.close()` closes the current tab, the provider waits for the b
 
 ## 9. Built-in collection instructions
 
-`select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `DEAL_Select` and `DEAL_Collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/select` selector library.
+`select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/select` selector library.
 
 ```deal
 Use deal/core;
@@ -289,8 +282,8 @@ Collection-query syntax includes `where` (filter), `order by` (multi-key sort), 
 
 ```deal
 Use deal/core;
-Consider values be [7, 5, 1, 3, 6, 5, 9, 1];
-Consider largeValues be values where > 5;
+Consider vals be [7, 5, 1, 3, 6, 5, 9, 1];
+Consider largeValues be vals where > 5;
 Print largeValues; // [7, 6, 9]
 ```
 

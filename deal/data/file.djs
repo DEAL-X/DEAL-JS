@@ -74,13 +74,13 @@ command File (path = null, encoding = null, sequential = true) {
 		set contents (contents) {
 			return application.Engine.Resource.SetFileContents(this.path, contents);
 		},
-		get fields () {
+		get records () {
 			const f = this;
 			return (function * () {
 				for(const line of application.Engine.Resource.GetFileLines(f.path, f.encoding)) yield _parseLine(line);
 			})();
 		},
-		set fields (values) {
+		set records (values) {
 			return application.Engine.Resource.SetFileLines(this.path, values.map(Make.string), this.encoding);
 		},
 		get lines() {
@@ -92,36 +92,36 @@ command File (path = null, encoding = null, sequential = true) {
 		set lines (values) {
 			return application.Engine.Resource.SetFileLines(this.path, values.map(o => Make.string(o)), this.encoding);
 		},
-		line: function(index, object = null) {
-			if(object === null) return application.Engine.Resource.GetFileLine(this.path, index, this.encoding);
-			else return application.Engine.Resource.SetFileLine(this.path, index, Make.string(object), this.encoding);
+		line: function(index, obj = null) {
+			if(obj === null) return application.Engine.Resource.GetFileLine(this.path, index, this.encoding);
+			else return application.Engine.Resource.SetFileLine(this.path, index, Make.string(obj), this.encoding);
 		},
-		field: function(index, object = null) {
-			if(object === null) return _parseLine(this.line(index));
-			else return this.line(index, object);
+		record: function(index, obj = null) {
+			if(obj === null) return _parseLine(this.line(index));
+			else return this.line(index, obj);
 		},
-		create: function (object = "") {
-			if(!application.Engine.Resource.Exists(this.path)) application.Engine.Resource.SetFileText(this.path, Make.string(object));
+		create: function (obj = "") {
+			if(!application.Engine.Resource.Exists(this.path)) application.Engine.Resource.SetFileText(this.path, Make.string(obj));
 			return application.Engine.Resource.Exists(this.path);
 		},
-		clear: function (object = null) {
+		clear: function (obj = null) {
 			return application.Engine.Resource.SetFileText(this.path, "", this.encoding);
 		},
 		read: function () {
 			return application.Engine.Resource.GetFileText(this.path, this.encoding);
 		},
-		write: function (object = null) {
-			return application.Engine.Resource.SetFileText(this.path, Make.string(object), this.encoding);
+		write: function (obj = null) {
+			return application.Engine.Resource.SetFileText(this.path, Make.string(obj), this.encoding);
 		},
-		prepend: function (object = null) {
-			if(this.sequential) return application.Engine.Resource.PrependFileLine(this.path, Make.string(object), this.encoding);
-			else return application.Engine.Resource.PrependFileText(this.path, Make.string(object), this.encoding);
+		prepend: function (obj = null) {
+			if(this.sequential) return application.Engine.Resource.PrependFileLine(this.path, Make.string(obj), this.encoding);
+			else return application.Engine.Resource.PrependFileText(this.path, Make.string(obj), this.encoding);
 		},
-		append: function (object = null) {
-			if(this.sequential) return application.Engine.Resource.AppendFileLine(this.path, Make.string(object), this.encoding);
-			else return application.Engine.Resource.AppendFileText(this.path, Make.string(object), this.encoding);
+		append: function (obj = null) {
+			if(this.sequential) return application.Engine.Resource.AppendFileLine(this.path, Make.string(obj), this.encoding);
+			else return application.Engine.Resource.AppendFileText(this.path, Make.string(obj), this.encoding);
 		},
-		// String and RegExp queries search raw lines. XPath and object graphs search parsed JSON objects.
+		// String and RegExp queries search raw lines. XPath and obj graphs search parsed JSON objs.
 		find: function (query) {
 			for(const result of this.search(query)) return result;
 			return null;

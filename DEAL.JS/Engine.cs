@@ -79,6 +79,17 @@ namespace MiMFa.Engine.DEAL.JS
             return DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
 
+        public virtual bool HasCommand(params string[] namesHierarchy)
+        {
+            return GetCommand(namesHierarchy) != null;
+        }
+        public virtual Keywords GetCommand(params string[] namesHierarchy)
+        {
+            return GetActionCommand(namesHierarchy)??
+                GetFunctionCommand(namesHierarchy)??
+                GetDefinitionCommand(namesHierarchy);
+        }
+
         public virtual bool IsGlobalNeeder(Node node) => node != null && node.Has(n => n.Token.Is("return", "yield", "{", "do", "begin", "end"));
         public virtual bool IsAcceptors(Node node) => IsAcceptors(node?.Token);
         public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (Keywords.Get(token.Value, TokenType.FunctionKeyword) ?? GetFunctionCommand(token.Value) ?? null) != null);
@@ -152,8 +163,11 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual Node CreateReturnedBlockNode(Node child)
         {
-            if (child.Is(NodeType.BlockStructure) && child.Token.Is("{")) return child;
-            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), NodeType.BlockStructure | NodeType.Region | NodeType.Line, CreateNode("return", TokenType.Statement, NodeType.Prepend).Add(child));
+            if ((child.Is(NodeType.BlockStructure) && child.Token.Is("{")) || (child.Token.IsEmpty() && child.First.Is(NodeType.BlockStructure) && child.First.Is("{")))
+                return child;
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), 
+                NodeType.BlockStructure | NodeType.Region | NodeType.Line,
+                CreateNode("return", TokenType.Statement, NodeType.Prepend).Add(child));
         }
         public virtual Node CreatePackOrBlockNode(params Node[] children)
         {
@@ -198,35 +212,11 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual Node CreateCallableNode(Node body, params Node[] args)
         {
-            return CreatePackNode(CreatePackNode(args), CreateNode("=>", TokenType.Middle | TokenType.Symbol, NodeType.Prepend, CreatePackOrBlockNode(body)));
-        }
-        public virtual IEnumerable<Node> CallableNodes(string args, params Node[] body)
-        {
-            yield return CreateOpenPackNode();
-            if(!string.IsNullOrWhiteSpace(args)) yield return CreateNode(args, TokenType.Keyword, NodeType.Chunk);
-            yield return CreateClosePackNode();
-            yield return CreateNode("=>", TokenType.Symbol, NodeType.Chunk);
-            if (body.First().Is(TokenType.Start | TokenType.Scope))
-                foreach (var item in body)
-                    yield return item;
-            else
-            {
-                yield return CreateOpenBlockNode();
-                foreach (var item in body)
-                    yield return item;
-                yield return CreateCloseBlockNode();
-            }
-        }
-        public virtual IEnumerable<Node> CallableDataNodes(params Node[] body)
-        {
-            return CallableNodes("data", body);
-        }
-        public virtual IEnumerable<Node> CallableHandlerNodes(params Node[] body)
-        {
-            var data = new Node[] { CreateNode("handlers", TokenType.FunctionKeyword, NodeType.Chunk), CreateOpenPackNode(), CreateNode("data", TokenType.Keyword, NodeType.Chunk), CreateClosePackNode() };
-            if (body.First().Is(TokenType.Start | TokenType.Scope))
-                body = data.Concat((new Node[] { body.First()}).Concat(body.Skip(1))).ToArray();
-            return CallableDataNodes(body);
+            return CreatePackNode(
+                CreateNode("function", TokenType.Start | TokenType.Statement, NodeType.DefineStructure | NodeType.Prepend),
+                CreatePackNode(args),
+                CreateReturnedBlockNode(body)
+            );
         }
         public virtual Node CreateNamespaceNode(string ns, Node node)
         {

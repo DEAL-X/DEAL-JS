@@ -9,24 +9,26 @@ namespace MiMFa.Net.Browsers.Objects
     public sealed class BrowserScreen : BrowserRemote
     {
 
-        public object Width => EvaluateValue("screen.width");
-        public object Height => EvaluateValue("screen.height");
-        public object AvailWidth => EvaluateValue("screen.availWidth");
-        public object AvailHeight => EvaluateValue("screen.availHeight");
-        public object ColorDepth => EvaluateValue("screen.colorDepth");
+        public long Width => GetWidth();
+        public long Height => GetHeight();
+        public long AvailWidth => GetAvailableWidth();
+        public long AvailHeight => GetAvailableHeight();
+        public int ColorDepth => GetColorDepth();
+        public int PixelDepth => GetPixelDepth();
+
         internal BrowserScreen(BrowserTab tab) : base(tab) { }
 
-        public string GetWidth() => GetWidthAsync().GetAwaiter().GetResult();
-        public Task<string> GetWidthAsync() => EvaluateAsync("screen.width");
-        public string GetHeight() => GetHeightAsync().GetAwaiter().GetResult();
-        public Task<string> GetHeightAsync() => EvaluateAsync("screen.height");
-        public string GetAvailableWidth() => GetAvailableWidthAsync().GetAwaiter().GetResult();
-        public Task<string> GetAvailableWidthAsync() => EvaluateAsync("screen.availWidth");
-        public string GetAvailableHeight() => GetAvailableHeightAsync().GetAwaiter().GetResult();
-        public Task<string> GetAvailableHeightAsync() => EvaluateAsync("screen.availHeight");
-        public string GetColorDepth() => GetColorDepthAsync().GetAwaiter().GetResult();
-        public Task<string> GetColorDepthAsync() => EvaluateAsync("screen.colorDepth");
-        public string GetPixelDepth() => GetPixelDepthAsync().GetAwaiter().GetResult();
-        public Task<string> GetPixelDepthAsync() => EvaluateAsync("screen.pixelDepth");
+        public long GetWidth() => GetWidthAsync().GetAwaiter().GetResult();
+        public Task<long> GetWidthAsync() => ExecuteAsync<long>("screen.width");
+        public long GetHeight() => GetHeightAsync().GetAwaiter().GetResult();
+        public Task<long> GetHeightAsync() => ExecuteAsync<long>("screen.height");
+        public long GetAvailableWidth() => GetAvailableWidthAsync().GetAwaiter().GetResult();
+        public Task<long> GetAvailableWidthAsync() => ExecuteAsync<long>("screen.availWidth");
+        public long GetAvailableHeight() => GetAvailableHeightAsync().GetAwaiter().GetResult();
+        public Task<long> GetAvailableHeightAsync() => ExecuteAsync<long>("screen.availHeight");
+        public int GetColorDepth() => GetColorDepthAsync().GetAwaiter().GetResult();
+        public Task<int> GetColorDepthAsync() => ExecuteAsync<int>("screen.colorDepth");
+        public int GetPixelDepth() => GetPixelDepthAsync().GetAwaiter().GetResult();
+        public Task<int> GetPixelDepthAsync() => ExecuteAsync<int>("screen.pixelDepth");
     }
 }

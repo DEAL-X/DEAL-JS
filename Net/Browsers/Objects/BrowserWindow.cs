@@ -17,11 +17,13 @@ namespace MiMFa.Net.Browsers.Objects
         public BrowserCookies Cookies { get; }
         public BrowserStorage Storage { get; }
 
-        public object Name => EvaluateValue("window.name");
-        public object InnerWidth => EvaluateValue("window.innerWidth");
-        public object InnerHeight => EvaluateValue("window.innerHeight");
-        public bool IsActive => IsActiveAsync().GetAwaiter().GetResult();
+        public string Name => GetName();
+        public long InnerWidth => GetInnerWidth();
+        public long InnerHeight => GetInnerHeight();
+        public bool IsActive => IsActiveAsync.GetAwaiter().GetResult();
+        public Task<bool> IsActiveAsync => EvaluateAsync("document.hasFocus() && document.visibilityState === 'visible'").ContinueWith(t=> bool.TryParse(t.ConfigureAwait(false).GetAwaiter().GetResult(), out var active) && active);
         public bool IsLoaded => Document.IsLoaded;
+        public Task<bool> IsLoadedAsync => Document.IsLoadedAsync;
 
         internal BrowserWindow(BrowserTab tab) : base(tab)
         {
@@ -35,32 +37,21 @@ namespace MiMFa.Net.Browsers.Objects
             Storage = new BrowserStorage(tab);
         }
 
-        public Task<bool> IsActiveAsync() => IsActiveCoreAsync();
-        private async Task<bool> IsActiveCoreAsync()
-        {
-            string result = await EvaluateAsync("document.hasFocus() && document.visibilityState === 'visible'").ConfigureAwait(false);
-            return bool.TryParse(result, out var active) && active;
-        }
-        public Task<bool> IsLoadedAsync() => Document.IsLoadedAsync();
+        public object Load(string address, int timeoutMilliseconds = 0) => Tab.Load(address, timeoutMilliseconds);
+        public Task<object> LoadAsync(string address, int timeoutMilliseconds = 0) => Tab.LoadAsync(address, timeoutMilliseconds);
+        public object Navigate(string address, int timeoutMilliseconds = 0) => Tab.Navigate(address, timeoutMilliseconds);
+        public Task<object> NavigateAsync(string address, int timeoutMilliseconds = 0) => Tab.NavigateAsync(address, timeoutMilliseconds);
+        public object Go(string address, int timeoutMilliseconds = 0) => Tab.Go(address, timeoutMilliseconds);
+        public Task<object> GoAsync(string address, int timeoutMilliseconds = 0) => Tab.GoAsync(address, timeoutMilliseconds);
+        public object Go(int delta) => Tab.Go(delta);
+        public Task<object> GoAsync(int delta) => Tab.GoAsync(delta);
+        public object Reload() => Tab.Reload();
+        public Task<object> ReloadAsync() => Tab.ReloadAsync();
+        public object GoBack() => Tab.GoBack();
+        public Task<object> GoBackAsync() => Tab.GoBackAsync();
+        public object GoNext() => Tab.GoNext();
+        public Task<object> GoNextAsync() => Tab.GoNextAsync();
 
-        public string Load(string address, int timeoutMilliseconds = 0) => Tab.Load(address, timeoutMilliseconds);
-        public Task<string> LoadAsync(string address, int timeoutMilliseconds = 0) => Tab.LoadAsync(address, timeoutMilliseconds);
-        public string Navigate(string address, int timeoutMilliseconds = 0) => Tab.Navigate(address, timeoutMilliseconds);
-        public Task<string> NavigateAsync(string address, int timeoutMilliseconds = 0) => Tab.NavigateAsync(address, timeoutMilliseconds);
-        public string Go(string address, int timeoutMilliseconds = 0) => Tab.Go(address, timeoutMilliseconds);
-        public Task<string> GoAsync(string address, int timeoutMilliseconds = 0) => Tab.GoAsync(address, timeoutMilliseconds);
-        public string Go(int delta) => Tab.Go(delta);
-        public Task<string> GoAsync(int delta) => Tab.GoAsync(delta);
-        public string Reload() => Tab.Reload();
-        public Task<string> ReloadAsync() => Tab.ReloadAsync();
-        public string Back() => Tab.Back();
-        public Task<string> BackAsync() => Tab.BackAsync();
-        public string GoBack() => Back();
-        public Task<string> GoBackAsync() => BackAsync();
-        public string Forward() => Tab.Forward();
-        public Task<string> ForwardAsync() => Tab.ForwardAsync();
-        public string GoForward() => Forward();
-        public Task<string> GoForwardAsync() => ForwardAsync();
         public string SetLocation(string address, bool addHistoryEntry = false) => Tab.SetLocation(address, addHistoryEntry);
         public Task<string> SetLocationAsync(string address, bool addHistoryEntry = false) => Tab.SetLocationAsync(address, addHistoryEntry);
         public string Locate(string address) => Tab.Locate(address);
@@ -71,10 +62,10 @@ namespace MiMFa.Net.Browsers.Objects
         public Task<bool> CloseAsync() => Tab.CloseAsync();
         public string GetName() => GetNameAsync().GetAwaiter().GetResult();
         public Task<string> GetNameAsync() => EvaluateAsync("window.name");
-        public string GetInnerWidth() => GetInnerWidthAsync().GetAwaiter().GetResult();
-        public Task<string> GetInnerWidthAsync() => EvaluateAsync("window.innerWidth");
-        public string GetInnerHeight() => GetInnerHeightAsync().GetAwaiter().GetResult();
-        public Task<string> GetInnerHeightAsync() => EvaluateAsync("window.innerHeight");
+        public long GetInnerWidth() => GetInnerWidthAsync().GetAwaiter().GetResult();
+        public Task<long> GetInnerWidthAsync() => ExecuteAsync<long>("window.innerWidth");
+        public long GetInnerHeight() => GetInnerHeightAsync().GetAwaiter().GetResult();
+        public Task<long> GetInnerHeightAsync() => ExecuteAsync<long>("window.innerHeight");
         public string Focus() => FocusAsync().GetAwaiter().GetResult();
         public Task<string> FocusAsync() => EvaluateAsync("(window.focus(), true)");
         public string ScrollTo(double x, double y) => ScrollToAsync(x, y).GetAwaiter().GetResult();

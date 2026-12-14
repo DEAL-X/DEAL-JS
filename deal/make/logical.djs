@@ -2,9 +2,9 @@ command Make.encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : 
 command Make.decoder = typeof TextDecoder !== "undefined" ? new TextDecoder() : null;
 command Make.base64Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-command Make.binary (object = null) {
-    if (object == null) return null;
-    return Array.from(String(object), char => char.charCodeAt(0).toString(2)).join(" ");
+command Make.binary (obj = null) {
+    if (obj == null) return null;
+    return Array.from(String(obj), char => char.charCodeAt(0).toString(2)).join(" ");
 };
 
 command Make.uint8Array (value = null) {

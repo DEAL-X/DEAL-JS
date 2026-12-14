@@ -65,9 +65,9 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             await RefreshAsync().ConfigureAwait(false);
         }
 
-        public string Navigate(string url, int timeoutMilliseconds = 60000) => NavigateAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
+        public override object Navigate(string url, int timeoutMilliseconds = 60000) => NavigateAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
 
-        public override async Task<string> NavigateAsync(string url, int timeoutMilliseconds = 60000)
+        public override async Task<object> NavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url))
                 throw new ArgumentException("A navigation URL is required.", nameof(url));
@@ -95,9 +95,9 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
         }
 
         /// <summary>Replaces the current document without adding a history entry.</summary>
-        public string ReplaceNavigate(string url, int timeoutMilliseconds = 60000) => ReplaceNavigateAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
+        public override object ReplaceNavigate(string url, int timeoutMilliseconds = 60000) => ReplaceNavigateAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
 
-        public override async Task<string> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
+        public override async Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -119,8 +119,8 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             }
             finally { _connection.EventReceived -= handler; }
         }
-
-        internal override async Task<object> EvaluateValueAsync(string expression)
+      
+        public override async Task<object> ExecuteAsync(string expression)
         {
             var result = await _connection.SendAsync("Runtime.evaluate", new JObject
             {
@@ -137,21 +137,6 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                 throw new InvalidOperationException(remote["description"]?.Value<string>() ?? "JavaScript evaluation failed.");
             return BrowserPage.ToClrValue(remote["value"]);
         }
-
-        internal static object ToClrValue(JToken token)
-        {
-            if (token == null || token.Type == JTokenType.Null || token.Type == JTokenType.Undefined)
-                return null;
-            if (token is JObject obj)
-                return obj.Properties().ToDictionary(property => property.Name, property => ToClrValue(property.Value));
-            if (token is JArray array)
-                return array.Select(ToClrValue).ToArray();
-            if (token is JValue value)
-                return value.Value;
-            return token.ToString();
-        }
-
-        public string Evaluate(string expression) => EvaluateAsync(expression).GetAwaiter().GetResult();
 
         public override async Task<string> EvaluateAsync(string expression)
         {
@@ -173,13 +158,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             return value.Type == JTokenType.String ? value.Value<string>() : value.ToString();
         }
 
-        public JObject SendCommand(string method, JObject parameters = null) =>
-            SendCommandAsync(method, parameters).GetAwaiter().GetResult();
-
-        public Task<JObject> SendCommandAsync(string method, JObject parameters = null) =>
-            _connection.SendAsync(method, parameters);
-
-        internal override async Task<string> EvaluateObjectAsync(string expression)
+        public override async Task<string> EvaluateObjectAsync(string expression)
         {
             var response = await _connection.SendAsync("Runtime.evaluate", new JObject
             {
@@ -195,6 +174,11 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                 throw new InvalidOperationException(remote?["description"]?.Value<string>() ?? "The expression did not return a remote object.");
             return remote["objectId"].Value<string>();
         }
+
+        public JObject SendCommand(string method, JObject parameters = null) =>
+            SendCommandAsync(method, parameters).GetAwaiter().GetResult();
+        public Task<JObject> SendCommandAsync(string method, JObject parameters = null) =>
+            _connection.SendAsync(method, parameters);
 
         internal override async Task<string> CallFunctionObjectAsync(string objectId, string functionDeclaration, JArray arguments = null)
         {
@@ -214,7 +198,6 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                 throw new InvalidOperationException(remote?["description"]?.Value<string>() ?? "The browser operation did not return an object.");
             return remote["objectId"].Value<string>();
         }
-
         internal override async Task<string> CallFunctionValueAsync(string objectId, string functionDeclaration, JArray arguments = null)
         {
             var response = await _connection.SendAsync("Runtime.callFunctionOn", new JObject
@@ -240,7 +223,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             await _connection.SendAsync("Runtime.releaseObject", new JObject { ["objectId"] = objectId }).ConfigureAwait(false);
         }
 
-        public void Refresh() => RefreshAsync().GetAwaiter().GetResult();
+        public override void Refresh() => RefreshAsync().GetAwaiter().GetResult();
 
         public override async Task RefreshAsync()
         {
@@ -251,7 +234,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             Title = (string)value["title"];
         }
 
-        private async Task<string> RunNavigationCommandAsync(Func<Task<bool>> command, int timeoutMilliseconds = 30000)
+        private async Task<object> RunNavigationCommandAsync(Func<Task<bool>> command, int timeoutMilliseconds = 30000)
         {
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
@@ -273,8 +256,8 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             finally { _connection.EventReceived -= handler; }
         }
 
-        public string GoBack() => GoBackAsync().GetAwaiter().GetResult();
-        public override Task<string> GoBackAsync()
+        public override object GoBack() => GoBackAsync().GetAwaiter().GetResult();
+        public override Task<object> GoBackAsync()
         {
             return RunNavigationCommandAsync(async () =>
             {
@@ -288,8 +271,8 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             });
         }
 
-        public string GoForward() => GoForwardAsync().GetAwaiter().GetResult();
-        public override Task<string> GoForwardAsync()
+        public override object GoNext() => GoNextAsync().GetAwaiter().GetResult();
+        public override Task<object> GoNextAsync()
         {
             return RunNavigationCommandAsync(async () =>
             {
@@ -303,8 +286,8 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             });
         }
 
-        public string Go(int delta) => GoAsync(delta).GetAwaiter().GetResult();
-        public override Task<string> GoAsync(int delta)
+        public override object Go(int delta) => GoAsync(delta).GetAwaiter().GetResult();
+        public override Task<object> GoAsync(int delta)
         {
             return RunNavigationCommandAsync(async () =>
             {
@@ -319,8 +302,8 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             });
         }
 
-        public string Reload() => ReloadAsync().GetAwaiter().GetResult();
-        public override Task<string> ReloadAsync()
+        public override object Reload() => ReloadAsync().GetAwaiter().GetResult();
+        public override Task<object> ReloadAsync()
         {
             return RunNavigationCommandAsync(async () =>
             {
@@ -336,6 +319,18 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             Dispose();
         }
 
+        internal static object ToClrValue(JToken token)
+        {
+            if (token == null || token.Type == JTokenType.Null || token.Type == JTokenType.Undefined)
+                return null;
+            if (token is JObject obj)
+                return obj.Properties().ToDictionary(property => property.Name, property => ToClrValue(property.Value));
+            if (token is JArray array)
+                return array.Select(ToClrValue).ToArray();
+            if (token is JValue value)
+                return value.Value;
+            return token.ToString();
+        }
 
     }
 }

@@ -28,18 +28,20 @@ namespace MiMFa.Net.Browsers.Sessions
         public abstract Task<BrowserTab> OpenTabAsync(string url = null, int timeoutMilliseconds = 0);
         public abstract BrowserPage OpenPage(string url = null, int timeoutMilliseconds = 0);
         public abstract Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0);
-        public abstract string Go(string address, int timeoutMilliseconds = 0);
-        public abstract Task<string> GoAsync(string address, int timeoutMilliseconds = 0);
-        public abstract string Reload();
-        public abstract Task<string> ReloadAsync();
-        public abstract string SetLocation(string address, bool addHistoryEntry = false);
-        public abstract Task<string> SetLocationAsync(string address, bool addHistoryEntry = false);
-        public abstract string GoBack();
-        public abstract Task<string> GoBackAsync();
-        public abstract string GoForward();
-        public abstract Task<string> GoForwardAsync();
         public abstract BrowserPage Load(string url, int timeoutMilliseconds = 0);
         public abstract Task<BrowserPage> LoadAsync(string url, int timeoutMilliseconds = 0);
+        public abstract object Go(string address, int timeoutMilliseconds = 0);
+        public abstract Task<object> GoAsync(string address, int timeoutMilliseconds = 0);
+        public abstract object Reload();
+        public abstract Task<object> ReloadAsync();
+        public abstract object GoBack();
+        public abstract Task<object> GoBackAsync();
+        public abstract object GoNext();
+        public abstract Task<object> GoNextAsync();
+
+        public abstract string SetLocation(string address, bool addHistoryEntry = false);
+        public abstract Task<string> SetLocationAsync(string address, bool addHistoryEntry = false);
+
         public abstract bool Activate(string targetId);
         public abstract Task<bool> ActivateAsync(string targetId);
         public abstract bool Close(string targetId);
