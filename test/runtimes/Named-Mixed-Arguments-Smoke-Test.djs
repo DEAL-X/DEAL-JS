@@ -15,6 +15,13 @@ if (sum(a: 2, c: 4) !== 16)
 if (sum(2, c: 4) !== 16)
     throw new Error("Mixed positional/named arguments failed.");
 
+function echo(value) {
+    return value;
+}
+
+if (echo(value: undefined) !== undefined)
+    throw new Error("An explicitly supplied undefined value was not preserved.");
+
 function addToReceiver(a, b = 10, c = 20) {
     return this.value + a + b + c;
 }
