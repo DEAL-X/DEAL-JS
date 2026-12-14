@@ -1223,7 +1223,7 @@ namespace MiMFa.Engine.DEAL.JS
                 groups[groups.Count - 1].Add(current);
             };
 
-            foreach (var child in signature.Children ?? new List<Node>())
+            foreach (var child in signature.Children)
                 split(child);
 
             string ReadExpression(Node current)
@@ -1242,7 +1242,7 @@ namespace MiMFa.Engine.DEAL.JS
                 if (current == null) return null;
                 if (current.Count == 0 &&
                     current.Token != null &&
-                    (current.Token.Type == TokenType.IdentifierKeyword ||
+                    (current.Token.Is(TokenType.IdentifierKeyword) ||
                      Regex.IsMatch(current.Token.Value ?? "", @"^[A-Za-z_$][A-Za-z0-9_$]*$")) &&
                     !current.Token.Is("undefined", "null", "true", "false"))
                     return current;
@@ -1254,20 +1254,26 @@ namespace MiMFa.Engine.DEAL.JS
                 return null;
             }
 
+            Node FindAssignment(Node current)
+            {
+                if (current == null) return null;
+                if (current.Token?.Is("=") == true) return current;
+                foreach (var child in current.Children)
+                {
+                    var found = FindAssignment(child);
+                    if (found != null) return found;
+                }
+                return null;
+            }
+
             foreach (var group in groups)
             {
-                var parameterRoot = group.FirstOrDefault();
                 var identifier = group.Select(FindIdentifier).FirstOrDefault(found => found != null);
                 if (identifier == null) continue;
                 var parameter = new Dictionary<string, object> { { "name", identifier.Token.Value } };
-                var assignment = group.SelectMany(root => root.Seek(n => n.Token?.Is("=") == true) ?? Enumerable.Empty<Node>()).FirstOrDefault();
+                var assignment = group.Select(FindAssignment).FirstOrDefault(found => found != null);
                 if (assignment != null && assignment.Count > 0)
                     parameter["default"] = ReadExpression(assignment.Children.LastOrDefault());
-                else
-                {
-                    var defaultNode = group.SelectMany(root => root.Seek(n => n.Token?.Is("=") == true) ?? Enumerable.Empty<Node>()).FirstOrDefault();
-                    if (defaultNode != null) parameter["default"] = ReadExpression(defaultNode);
-                }
                 parameters.Add(parameter);
             }
 
