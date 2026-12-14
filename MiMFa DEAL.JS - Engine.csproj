@@ -386,6 +386,9 @@
     <None Update="test\runtimes\..djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="test\runtimes\Named-Mixed-Arguments-Smoke-Test.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="test\runtimes\Browser-Object-Model-Smoke-Test.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
