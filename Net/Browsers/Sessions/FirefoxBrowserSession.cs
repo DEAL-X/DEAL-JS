@@ -58,7 +58,6 @@ namespace MiMFa.Net.Browsers.Sessions
             _tabs.Clear();
             CurrentPage = null;
             _currentContextId = null;
-            _navigationEventsSubscribed = false;
         }
 
         public override void Initial()
@@ -75,6 +74,7 @@ namespace MiMFa.Net.Browsers.Sessions
         {
             Dispose();
             _driver.Close();
+            _navigationEventsSubscribed = false;
         }
 
 
