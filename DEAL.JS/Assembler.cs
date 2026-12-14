@@ -1241,13 +1241,16 @@ namespace MiMFa.Engine.DEAL.JS
                     );
                     value = argument.Children.LastOrDefault(child =>
                         child != null && !child.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol));
+                    while (value?.Token?.Is(":") == true && value.Children.Count > 0)
+                        value = value.Children.LastOrDefault();
                     if (value == null || value.Token?.Is(":") == true)
                         return null;
+                    value = value.Clone();
                 }
                 else
                 {
                     key = Engine.CreateNode(positionalIndex.ToString(), TokenType.NumberData);
-                    value = argument;
+                    value = argument.Clone();
                     positionalIndex++;
                 }
                 properties.Add(new KeyValuePair<Node, Node>(key, value));
