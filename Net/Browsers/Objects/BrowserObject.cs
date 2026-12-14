@@ -50,7 +50,7 @@ namespace MiMFa.Net.Browsers.Objects
             _objectId = null;
             try
             {
-                if (disposing) _page.ReleaseObject(objectId);
+                if (disposing) Page.ReleaseObject(objectId);
                 else Page.ReleaseObjectAsync(objectId).ContinueWith(task => { var ignored = task.Exception; },
                     TaskContinuationOptions.OnlyOnFaulted);
             }
@@ -140,7 +140,7 @@ namespace MiMFa.Net.Browsers.Objects
         public async Task<bool> SetPropertyAsync(string name, object value)
         {
             JArray args = ToArguments(new[] { (object)name, value }, Page);
-            BrowserValue result = await _page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name,value){this[name]=value;return true}", args).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
         }
