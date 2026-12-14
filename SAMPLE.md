@@ -50,12 +50,9 @@ tab.goNext();
 tab.go(-1);
 tab.reload();
 
-// Window scope: these methods act on the tab that owns this window proxy.
-tab.window.load("https://example.com", 60000);
-tab.window.go("https://example.org", 60000);
-tab.go(-1);
-tab.reload();
+// Window scope: access the page's native JavaScript window and its objects.
 tab.window.document.title;
+tab.window.location.href;
 
 // browser.tab always resolves the currently displayed tab.
 ```
