@@ -102,7 +102,7 @@ namespace MiMFa.Net.Browsers.Objects
         private object Convert(BrowserValue value)
         {
             return value.IsObject
-                ? new BrowserObject(_tab, Page, value.ObjectId, Page.ContextVersion)
+                ? new BrowserObject(_tab, Page, value.ObjectId, _contextVersion)
                 : value.ToClrValue();
         }
 
