@@ -1,5 +1,7 @@
+using MiMFa.Net.Browsers.Objects;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Sessions
@@ -7,9 +9,12 @@ namespace MiMFa.Net.Browsers.Sessions
     /// <summary>Protocol-neutral operations exposed by one browser page session.</summary>
     public abstract class BrowserPageSession : IDisposable
     {
+        private int _contextVersion;
         public abstract string TargetId { get; }
         public abstract string Url { get; protected set; }
         public abstract string Title { get; protected set; }
+        internal int ContextVersion => Volatile.Read(ref _contextVersion);
+        protected void InvalidateContext() => Interlocked.Increment(ref _contextVersion);
 
         public abstract void Dispose();
 
@@ -29,7 +34,8 @@ namespace MiMFa.Net.Browsers.Sessions
         internal abstract Task<string> CallFunctionObjectAsync(string objectId, string functionDeclaration, JArray arguments = null);
         internal virtual string CallFunctionValue(string objectId, string functionDeclaration, JArray arguments = null) => CallFunctionValueAsync(objectId, functionDeclaration, arguments).GetAwaiter().GetResult();
         internal abstract Task<string> CallFunctionValueAsync(string objectId, string functionDeclaration, JArray arguments = null);
-      
+        internal abstract Task<BrowserValue> CallFunctionAsync(string objectId, string functionDeclaration, JArray arguments = null);
+
         internal virtual void ReleaseObject(string objectId) => ReleaseObjectAsync(objectId).GetAwaiter().GetResult();
         internal abstract Task ReleaseObjectAsync(string objectId);
 
