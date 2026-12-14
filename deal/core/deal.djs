@@ -22,6 +22,13 @@ class DEAL {
         return bound;
     }
 
+    // Resolve a member and bind it with one evaluation of the receiver.
+    static bindMember(self, property) {
+        if (self == null)
+            throw new TypeError("DEAL.bindMember expects a non-null receiver.");
+        return this.bind(self[property], self);
+    }
+
     static invoke(fn, args = []) {
         if (typeof fn !== "function")
             throw new TypeError("DEAL.invoke expects a function.");
