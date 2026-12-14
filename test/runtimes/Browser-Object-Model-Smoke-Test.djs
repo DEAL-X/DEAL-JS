@@ -5,9 +5,6 @@ use deal/web;
     Load "about:blank";
 
     try {
-        const window = tab.Window;
-        const document = window.document;
-
         document.body.innerHTML = '<main><h1>DEAL.JS</h1><a href="https://example.com/">Example</a></main>';
 
         if (window.window.document.title !== document.title || window.document.defaultView.document.title !== document.title)
@@ -19,7 +16,7 @@ use deal/web;
             throw new Error("Nested property access or querySelector() invocation failed.");
 
         const link = document.links[0];
-        if (link.href !== "https://example.com/" || document.links.length !== 1)
+        if (link.href !== "https://example.com/" || document.links.length != 1)
             throw new Error("Remote object references or indexed access failed.");
 
         window.name = "DEAL.JS BrowserObject";
