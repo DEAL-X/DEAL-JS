@@ -232,6 +232,14 @@ namespace MiMFa.Net.Browsers.Objects
             return true;
         }
 
-        public override IEnumerable<string> GetDynamicMemberNames() => Enumerable.Empty<string>();
+        public override IEnumerable<string> GetDynamicMemberNames()
+        {
+            try
+            {
+                string names = Page.CallFunctionValue(GetObjectId(), "function(){return JSON.stringify(Object.keys(this))}");
+                return string.IsNullOrEmpty(names) ? Enumerable.Empty<string>() : JArray.Parse(names).Values<string>().ToArray();
+            }
+            catch { return Enumerable.Empty<string>(); }
+        }
     }
 }
