@@ -835,13 +835,11 @@ The common object hierarchy is:
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-Navigation methods are available at three scopes, with matching URL and timeout arguments for `Load`, `Navigate`, and `Go` (the timeout is optional and defaults to the driver's setting):
+Navigation methods are available at browser and tab scope. The `browser.Tab.Window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.Tab`.
 
 - `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
-- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that tab.
-- `browser.Tab.Window` is a live dynamic proxy for the page's native JavaScript `window` object. It also exposes tab-scoped navigation helpers; it does not create or select a different browser tab.
-- `Go(delta)` is also available on the tab and window proxies for relative history movement. `Go(url, timeout)` navigates to an address.
-- `browser.Tab.Close()` and `browser.Tab.Window.CloseTab()` close the owning tab; `browser.Close()` closes the browser instance. `browser.Tab.Window.Close()` is the native JavaScript `window.close()` method.
+- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
+- `browser.Tab.Window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser tab.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
 
 The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
