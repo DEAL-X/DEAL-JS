@@ -29,10 +29,10 @@ namespace MiMFa.Net.Browsers.Objects
             _contextVersion = _page.ContextVersion;
         }
 
-        internal BrowserObject(BrowserTab tab, string objectId, int contextVersion)
+        internal BrowserObject(BrowserTab tab, BrowserPage page, string objectId, int contextVersion)
         {
             _tab = tab ?? throw new ArgumentNullException(nameof(tab));
-            _page = tab.Page;
+            _page = page ?? throw new ArgumentNullException(nameof(page));
             _objectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
             _contextVersion = contextVersion;
         }
