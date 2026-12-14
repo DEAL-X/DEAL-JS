@@ -1274,8 +1274,10 @@ namespace MiMFa.Engine.DEAL.JS
             if (separator > 0 && separator < targetName.Length - 1)
             {
                 var methodReceiver = targetName.Substring(0, separator);
+                var methodName = targetName.Substring(separator + 1);
                 target = Engine.CreateNode(
-                    "DEAL.bind(" + targetName + ", " + methodReceiver + ")",
+                    "DEAL.bindMember(" + methodReceiver + ", " +
+                    Newtonsoft.Json.JsonConvert.ToString(methodName) + ")",
                     TokenType.Unknown,
                     NodeType.Chunk
                 );
@@ -1285,7 +1287,8 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 var receiverName = receiver.Token.Value;
                 target = Engine.CreateNode(
-                    "DEAL.bind(" + receiverName + "." + targetName + ", " + receiverName + ")",
+                    "DEAL.bindMember(" + receiverName + ", " +
+                    Newtonsoft.Json.JsonConvert.ToString(targetName) + ")",
                     TokenType.Unknown,
                     NodeType.Chunk
                 );
