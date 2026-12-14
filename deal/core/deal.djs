@@ -72,7 +72,22 @@ class DEAL {
         // omitted values also lets native JavaScript default expressions execute
         // in their original lexical environment (including per-call expressions).
         for (let index = 0; index < parameters.length; index++) {
-            if (!supplied[index]) values[index] = undefined;
+            if (supplied[index]) continue;
+            const parameter = parameters[index];
+            values[index] = undefined;
+            if (Object.prototype.hasOwnProperty.call(parameter, "default")) {
+                // Literal defaults can be materialized from metadata. For
+                // expression defaults, undefined intentionally delegates to
+                // the function's native default expression and lexical scope.
+                try {
+                    if (typeof parameter.default === "string")
+                        values[index] = JSON.parse(parameter.default);
+                    else
+                        values[index] = parameter.default;
+                } catch (_) {
+                    values[index] = undefined;
+                }
+            }
         }
 
         return fn.apply(undefined, values);
