@@ -19,7 +19,7 @@ The test helper compiles an input from Test/inputs/, writes the result to Test/o
 ## Runtime smoke tests
 
 - Browser-Driver-Smoke-Test.js — run separately with ChromeDriver, EdgeDriver, and FirefoxDriver. It covers tab creation, navigation, activation, closing, and current-tab resolution without relying on an external website.
-- Browser-Object-Model-Smoke-Test.js — exercises browser object proxies and Chromium-specific optional file-picker checks.
+- Browser-Object-Model-Smoke-Test.js — exercises native window/document access, nested object references, indexed access, method invocation, and dynamic property assignment through the shared proxy.
 - Native-Web-Smoke-Test.js — exercises Fetch, local-file requests, browser navigation, abort handling, and request-body lifecycle.
 - Resource-Interop-Smoke-Test.js and File-Module-Interop-Smoke-Test.djs — verify direct JavaScript array binding to the targeted resource APIs with ClearScript array conversion enabled, and verify sibling module loading from a directory import.
 
