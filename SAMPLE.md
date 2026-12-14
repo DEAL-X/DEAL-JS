@@ -67,7 +67,7 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 - `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
 - `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
 - `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
-- `browser.tab.window` is the page's JavaScript `window` proxy. It exposes the same tab-scoped navigation methods as `browser.tab`; it does not create or select a different browser tab.
+- `browser.tab.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol; tab-scoped navigation helpers remain available on the same proxy.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history.
 - `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
 - `browser.tab.close()` and `browser.tab.window.closeTab()` close the owning tab and refresh the current-tab reference; `browser.tab.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
