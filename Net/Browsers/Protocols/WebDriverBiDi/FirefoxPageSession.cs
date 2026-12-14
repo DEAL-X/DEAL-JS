@@ -3,6 +3,7 @@ using MiMFa.Net.Browsers.Protocols.WebDriverBiDi;
 using MiMFa.Net.Browsers.Sessions;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
