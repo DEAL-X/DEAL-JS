@@ -3,6 +3,7 @@ using MiMFa.Net.Browsers.Protocols.WebDriverBiDi;
 using MiMFa.Net.Browsers.Sessions;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
@@ -11,6 +12,17 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
     internal sealed class FirefoxPageSession : BrowserPageSession
     {
         private readonly BiDiConnection _connection;
+        private const string WindowProxyWrapper = "function(value){if(value==null||(typeof value!=='object'&&typeof value!=='function'))return value;try{if(value.window!==value)return value;}catch{return value;}const target=value;return new Proxy(Object.create(null),{get:(_,key)=>{const member=Reflect.get(target,key,target);return typeof member==='function'?member.bind(target):member;},set:(_,key,next)=>Reflect.set(target,key,next,target),deleteProperty:(_,key)=>Reflect.deleteProperty(target,key),has:(_,key)=>Reflect.has(target,key),ownKeys:()=>Reflect.ownKeys(target),getOwnPropertyDescriptor:(_,key)=>{const descriptor=Reflect.getOwnPropertyDescriptor(target,key);return descriptor?Object.assign({},descriptor,{configurable:true}):undefined;},defineProperty:(_,key,descriptor)=>Reflect.defineProperty(target,key,descriptor),getPrototypeOf:()=>Reflect.getPrototypeOf(target)});}";
+        private static string WrapWindowExpression(string expression)
+        {
+            return "(function(){const wrap=" + WindowProxyWrapper + ";const value=(" + (expression ?? "undefined") + ");return value&&typeof value.then==='function'?value.then(wrap):wrap(value);})()";
+        }
+
+        private static string WrapWindowFunction(string declaration)
+        {
+            return "function(...args){const wrap=" + WindowProxyWrapper + ";const value=(" + declaration + ").apply(this,args);return value&&typeof value.then==='function'?value.then(wrap):wrap(value);}";
+        }
+
         private bool _disposed;
 
         public override string TargetId { get; }
@@ -21,11 +33,21 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             TargetId = contextId ?? throw new ArgumentNullException(nameof(contextId));
             _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+            _connection.EventReceived += OnEvent;
+        }
+
+        private void OnEvent(string name, JObject data)
+        {
+            if (name == "browsingContext.navigationStarted"
+                && string.Equals((string)data?["context"], TargetId, StringComparison.Ordinal))
+                InvalidateContext();
         }
 
         public override void Dispose()
         {
             _disposed = true;
+            _connection.EventReceived -= OnEvent;
+            InvalidateContext();
         }
 
         internal override async Task InitializeAsync()
@@ -36,6 +58,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         public override async Task<object> NavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
+            InvalidateContext();
             await _connection.SendAsync("browsingContext.navigate", new JObject
             {
                 ["context"] = TargetId,
@@ -49,6 +72,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         public override async Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
+            InvalidateContext();
             await EvaluateAsync("location.replace(" + Newtonsoft.Json.JsonConvert.ToString(url) + ")").ConfigureAwait(false);
             await Task.Delay(100).ConfigureAwait(false);
             await RefreshAsync().ConfigureAwait(false);
@@ -91,7 +115,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             JObject response = await _connection.SendAsync("script.evaluate", new JObject
             {
-                ["expression"] = expression ?? "undefined",
+                ["expression"] = WrapWindowExpression(expression),
                 ["target"] = new JObject { ["context"] = TargetId },
                 ["awaitPromise"] = true,
                 ["resultOwnership"] = "root",
@@ -107,7 +131,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             JObject response = await _connection.SendAsync("script.callFunction", new JObject
             {
-                ["functionDeclaration"] = functionDeclaration,
+                ["functionDeclaration"] = WrapWindowFunction(functionDeclaration),
                 ["target"] = new JObject { ["handle"] = objectId },
                 ["arguments"] = ToBiDiArguments(arguments),
                 ["awaitPromise"] = true,
@@ -137,6 +161,23 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             return value == null ? null : value.Type == JTokenType.String ? value.Value<string>() : value.ToString(Newtonsoft.Json.Formatting.None);
         }
 
+        internal override async Task<BrowserValue> CallFunctionAsync(string objectId, string functionDeclaration, JArray arguments = null)
+        {
+            JObject response = await _connection.SendAsync("script.callFunction", new JObject
+            {
+                ["functionDeclaration"] = WrapWindowFunction(functionDeclaration),
+                ["target"] = new JObject { ["handle"] = objectId },
+                ["arguments"] = ToBiDiArguments(arguments),
+                ["awaitPromise"] = true,
+                ["resultOwnership"] = "root",
+                ["userActivation"] = true
+            }).ConfigureAwait(false);
+            JObject remote = GetRemoteValue(response);
+            if (remote == null) throw new InvalidOperationException("The browser operation returned no result.");
+            return new BrowserValue(remote["type"]?.Value<string>(), remote["subtype"]?.Value<string>(),
+                remote["handle"]?.Value<string>(), remote["value"]?.DeepClone());
+        }
+
         internal override async Task ReleaseObjectAsync(string objectId)
         {
             if (string.IsNullOrWhiteSpace(objectId) || _disposed) return;
@@ -152,7 +193,9 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             string state = await EvaluateAsync("JSON.stringify({url:location.href,title:document.title})").ConfigureAwait(false);
             if (string.IsNullOrEmpty(state)) return;
             JObject value = JObject.Parse(state);
-            Url = (string)value["url"];
+            string url = (string)value["url"];
+            if (!string.IsNullOrEmpty(Url) && !string.Equals(Url, url, StringComparison.Ordinal)) InvalidateContext();
+            Url = url;
             Title = (string)value["title"];
         }
 
@@ -182,6 +225,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
 
         public override async Task<object> ReloadAsync()
         {
+            InvalidateContext();
             await _connection.SendAsync("browsingContext.reload", new JObject
             {
                 ["context"] = TargetId,
@@ -221,6 +265,17 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             return execution["result"] as JObject;
         }
 
+        private static JObject ToBiDiValue(JToken value)
+        {
+            if (value == null || value.Type == JTokenType.Null) return new JObject { ["type"] = "null" };
+            if (value is JArray array) return new JObject { ["type"] = "array", ["value"] = new JArray(array.Select(ToBiDiValue)) };
+            if (value is JObject obj)
+                return new JObject { ["type"] = "object", ["value"] = new JArray(obj.Properties().Select(property => new JArray(property.Name, ToBiDiValue(property.Value)))) };
+            string type = value.Type == JTokenType.Integer || value.Type == JTokenType.Float ? "number"
+                : value.Type == JTokenType.Boolean ? "boolean" : "string";
+            return new JObject { ["type"] = type, ["value"] = value.DeepClone() };
+        }
+
         private static JArray ToBiDiArguments(JArray arguments)
         {
             var result = new JArray();
@@ -243,14 +298,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
                     result.Add(argument.DeepClone());
                     continue;
                 }
-                JToken value = item["value"];
-                string type = value.Type == JTokenType.Integer || value.Type == JTokenType.Float ? "number"
-                    : value.Type == JTokenType.Boolean ? "boolean"
-                    : value.Type == JTokenType.Null ? "null"
-                    : "string";
-                var remote = new JObject { ["type"] = type };
-                if (type != "null") remote["value"] = value.DeepClone();
-                result.Add(remote);
+                result.Add(ToBiDiValue(item["value"]));
             }
             return result;
         }

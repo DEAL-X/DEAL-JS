@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Sessions
@@ -20,6 +21,8 @@ namespace MiMFa.Net.Browsers.Sessions
         private readonly ConcurrentDictionary<string, BrowserPage> _pages = new ConcurrentDictionary<string, BrowserPage>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, BrowserTab> _tabs = new ConcurrentDictionary<string, BrowserTab>(StringComparer.Ordinal);
         private string _currentContextId;
+        private readonly SemaphoreSlim _navigationEventLock = new SemaphoreSlim(1, 1);
+        private bool _navigationEventsSubscribed;
 
         public override int? WindowId => null;
         public override BrowserPage CurrentPage { get; protected set; }
@@ -71,6 +74,7 @@ namespace MiMFa.Net.Browsers.Sessions
         {
             Dispose();
             _driver.Close();
+            _navigationEventsSubscribed = false;
         }
 
 
@@ -149,11 +153,28 @@ namespace MiMFa.Net.Browsers.Sessions
 
         public override BrowserPage GetPage(string targetId) => GetPageAsync(targetId).GetAwaiter().GetResult();
 
+        private async Task EnsureNavigationEventsAsync()
+        {
+            if (_navigationEventsSubscribed) return;
+            await _navigationEventLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_navigationEventsSubscribed) return;
+                await _driver.SendAsync("session.subscribe", new JObject
+                {
+                    ["events"] = new JArray("browsingContext.navigationStarted")
+                }).ConfigureAwait(false);
+                _navigationEventsSubscribed = true;
+            }
+            finally { _navigationEventLock.Release(); }
+        }
+
         public override async Task<BrowserPage> GetPageAsync(string targetId)
         {
             if (string.IsNullOrWhiteSpace(targetId))
                 throw new ArgumentException("A browsing context identifier is required.", nameof(targetId));
             await _driver.EnsureSessionAsync().ConfigureAwait(false);
+            await EnsureNavigationEventsAsync().ConfigureAwait(false);
             if (_pages.TryGetValue(targetId, out var existing)) return existing;
             var page = new BrowserPage(new FirefoxPageSession(targetId, _driver.Connection));
             await page.InitializeAsync().ConfigureAwait(false);

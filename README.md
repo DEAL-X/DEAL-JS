@@ -829,44 +829,38 @@ The common object hierarchy is:
 - `browser.Session`: the active protocol-neutral browser session.
 - `browser.Tab`: the currently displayed tab in the provider's browser session.
 - `browser.Tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.Tabs.Current` resolves the current tab.
-- `browser.Tab.Window`: the remote Window proxy.
+- `browser.Tab.Window`: the live dynamic proxy for the page's native JavaScript `window` object.
 - `browser.Tab.Windows`: the child-frame collection.
 - `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
-`WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept. `Cookies.Document` is based on the standard `document.cookie` API; `Cookies.All` uses the Chromium CDP cookie command and is not available through Firefox.
+`WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-Navigation methods are available at three scopes, with matching URL and timeout arguments for `Load`, `Navigate`, and `Go` (the timeout is optional and defaults to the driver's setting):
+Navigation methods are available at browser and tab scope. The `browser.Tab.Window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.Tab`.
 
 - `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
-- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that tab.
-- `browser.Tab.Window` exposes the same tab-scoped navigation methods. It is the page's JavaScript `window` proxy, not a separate browser-process window; its navigation methods operate on the tab that owns it.
-- `Go(delta)` is also available on the tab and window proxies for relative history movement. `Go(url, timeout)` navigates to an address. The overloads keep the URL and history forms distinct.
-- The non-`Async` methods are synchronous; each operation has a corresponding `...Async()` method.
+- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
+- `browser.Tab.Window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser tab.
+- The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
 
-Browser-level operations also include `Open`, `Activate`, and `Close`. Both `browser.Tab.Close()` and `browser.Tab.Window.Close()` close the tab in their respective scopes; `browser.Close()` closes the browser instance.
+The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
 
-The Window proxy exposes `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, `Cookies`, and `Storage`. Their public properties are PascalCase. Examples include:
-
-- `Document.Title`, `Document.Url`, `Document.Html`, `Document.Text`, `Document.ReadyState`, and `Document.VisibilityState`.
-- `Location.Href`, `Origin`, `Pathname`, `Search`, and `Hash`.
-- `History.Length` and `State`.
-- `Navigator.UserAgent`, `Language`, `Languages`, `Platform`, `Online`, and `CookieEnabled`.
-- `Screen.Width`, `Height`, `AvailWidth`, `AvailHeight`, and `ColorDepth`.
-- `Storage.Local` and `Storage.Session`; each storage area exposes `Length` and `Keys`.
-
-Browser properties return native values synchronously. The non-`Async` convenience methods are synchronous as well; explicitly named `...Async()` counterparts remain awaitable. DEAL source uses familiar lower-case browser-object spelling because ClearScript resolves the public PascalCase .NET members without regard to casing:
-
-```ts
+```deal
 Consider tab be browser open https://example.com/;
 Consider title be browser tab window document title;
+Consider address be browser tab window location href;
+Consider heading be browser tab window document querySelector("h1") innerText;
+Consider firstLink be browser tab window document links[0] href;
 
-browser tab window storage local setItem("key", "value");
-Consider value be browser tab window storage local getItem("key");
+browser tab window scrollTo(0, 500);
+browser tab window localStorage setItem("key", "value");
+Consider value be browser tab window localStorage getItem("key");
 
 go https://example.org/;
 browser tab GoBack();
 ```
 
+Synchronous property and method access waits for the remote browser operation to complete. Explicitly named `...Async()` navigation helpers remain awaitable. Chromium and Firefox drivers execute the same generic object operations using their respective protocols; neither driver contains DOM-specific object models.
+ 
 The File System Access API is accessed through the browser's native file pickers. Availability depends on the browser, its secure-context rules, permissions, and user-activation requirements. The `Open` and `Save` operations return remote handles; their explicit `...Async()` counterparts remain available.
 
 Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.

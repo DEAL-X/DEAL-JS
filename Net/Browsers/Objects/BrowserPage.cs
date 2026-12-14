@@ -15,6 +15,7 @@ namespace MiMFa.Net.Browsers.Objects
         public string TargetId => _session.TargetId;
         public string Url => _session.Url;
         public string Title => _session.Title;
+        internal int ContextVersion => _session.ContextVersion;
 
         internal BrowserPage(BrowserPageSession session)
         {
@@ -51,6 +52,8 @@ namespace MiMFa.Net.Browsers.Objects
         internal Task<string> CallFunctionObjectAsync(string objectId, string functionDeclaration, JArray arguments = null) => _session.CallFunctionObjectAsync(objectId, functionDeclaration, arguments);
         internal string CallFunctionValue(string objectId, string functionDeclaration, JArray arguments = null) => _session.CallFunctionValue(objectId, functionDeclaration, arguments);
         internal Task<string> CallFunctionValueAsync(string objectId, string functionDeclaration, JArray arguments = null) => _session.CallFunctionValueAsync(objectId, functionDeclaration, arguments);
+        internal BrowserValue CallFunction(string objectId, string functionDeclaration, JArray arguments = null) => CallFunctionAsync(objectId, functionDeclaration, arguments).GetAwaiter().GetResult();
+        internal Task<BrowserValue> CallFunctionAsync(string objectId, string functionDeclaration, JArray arguments = null) => _session.CallFunctionAsync(objectId, functionDeclaration, arguments);
         internal void ReleaseObject(string objectId) => _session.ReleaseObject(objectId);
         internal Task ReleaseObjectAsync(string objectId) => _session.ReleaseObjectAsync(objectId);
 
@@ -68,7 +71,7 @@ namespace MiMFa.Net.Browsers.Objects
         public Task<string> GetUrlAsync() => EvaluateAsync("location.href");
         public string GetTitle() => Evaluate("document.title");
         public Task<string> GetTitleAsync() => EvaluateAsync("document.title");
-    
+
         public object GoBack() => _session.GoBack();
         public Task<object> GoBackAsync() => _session.GoBackAsync();
         public object GoNext() => _session.GoNext();

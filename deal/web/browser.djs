@@ -24,6 +24,6 @@ function BROWSER_initializeHandlers (refresh = false) {
         // Force a refresh to pick it up
         if (tab === null && !refresh) return BROWSER_initializeHandlers(true);
         window = tab === null ? null : tab.Window;
-        document = window === null ? null : window.Document;
+        document = window === null ? null : window.document;
     }
 }
