@@ -47,12 +47,16 @@ namespace MiMFa.Net.Browsers.Objects
         {
             if (_disposed) return;
             _disposed = true;
-            if (!string.IsNullOrEmpty(_objectId))
+            if (string.IsNullOrEmpty(_objectId)) return;
+            string objectId = _objectId;
+            _objectId = null;
+            try
             {
-                try { _page.ReleaseObject(_objectId); }
-                catch { }
-                _objectId = null;
+                if (disposing) _page.ReleaseObject(objectId);
+                else _page.ReleaseObjectAsync(objectId).ContinueWith(task => { var ignored = task.Exception; },
+                    TaskContinuationOptions.OnlyOnFaulted);
             }
+            catch { }
         }
 
         ~BrowserObject() => Dispose(false);
