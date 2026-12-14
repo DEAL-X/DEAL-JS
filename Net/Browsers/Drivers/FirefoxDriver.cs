@@ -143,10 +143,6 @@ namespace MiMFa.Net.Browsers.Drivers
                 try
                 {
                     await connection.ConnectAsync(uri, CancellationToken.None).ConfigureAwait(false);
-                    await connection.SendAsync("session.subscribe", new JObject
-                    {
-                        ["events"] = new JArray("browsingContext.navigationStarted")
-                    }).ConfigureAwait(false);
                     _connection = connection;
                 }
                 catch
