@@ -829,7 +829,7 @@ The common object hierarchy is:
 - `browser.Session`: the active protocol-neutral browser session.
 - `browser.Tab`: the currently displayed tab in the provider's browser session.
 - `browser.Tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.Tabs.Current` resolves the current tab.
-- `browser.Tab.Window`: the remote Window proxy.
+- `browser.Tab.Window`: the live dynamic proxy for the page's native JavaScript `window` object.
 - `browser.Tab.Windows`: the child-frame collection.
 - `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
