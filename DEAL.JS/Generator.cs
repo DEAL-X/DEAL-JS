@@ -28,9 +28,9 @@ namespace MiMFa.Engine.DEAL.JS
             if (string.IsNullOrWhiteSpace(name) || !System.Text.RegularExpressions.Regex.IsMatch(name, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
                 return code;
 
-            var keyword = Engine?.Keywords?.Get(name) ??
-                          Engine?.GetFunctionCommand(name) ??
-                          Engine?.GetDefinitionCommand(name);
+            var keyword = Engine?.Keywords?.Get(name)?.FirstLeaf() ??
+                          Engine?.GetFunctionCommand(name)?.FirstLeaf() ??
+                          Engine?.GetDefinitionCommand(name)?.FirstLeaf();
             if (keyword?.MetaData == null) return code;
 
             var metadata = JsonConvert.SerializeObject(keyword.MetaData);
