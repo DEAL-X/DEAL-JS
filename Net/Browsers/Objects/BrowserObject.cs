@@ -160,7 +160,7 @@ namespace MiMFa.Net.Browsers.Objects
         {
             BrowserValue value = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(index){return this[index]}", ToArguments(new[] { index }, Page)).ConfigureAwait(false);
-            return Convert(value);
+            return Convert(value, this);
         }
 
         public bool SetIndex(object index, object value) => SetIndexAsync(index, value).GetAwaiter().GetResult();
