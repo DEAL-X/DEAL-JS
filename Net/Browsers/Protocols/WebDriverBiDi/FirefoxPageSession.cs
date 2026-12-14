@@ -165,7 +165,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             JObject response = await _connection.SendAsync("script.callFunction", new JObject
             {
-                ["functionDeclaration"] = functionDeclaration,
+                ["functionDeclaration"] = WrapWindowFunction(functionDeclaration),
                 ["target"] = new JObject { ["handle"] = objectId },
                 ["arguments"] = ToBiDiArguments(arguments),
                 ["awaitPromise"] = true,
