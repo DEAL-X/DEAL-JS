@@ -11,7 +11,7 @@ namespace MiMFa.Net.Browsers.Objects
     /// <summary>A live, protocol-independent proxy for an arbitrary JavaScript object in a browser page.</summary>
     public class BrowserObject : DynamicObject, IDisposable
     {
-        private readonly BrowserPage _page;
+        private BrowserPage _page;
         private readonly BrowserTab _tab;
         private readonly bool _isWindow;
         private string _objectId;
@@ -19,14 +19,12 @@ namespace MiMFa.Net.Browsers.Objects
         private bool _disposed;
 
         internal BrowserTab Tab => _tab;
-        internal BrowserPage Page => _page;
+        internal BrowserPage Page => _page ?? (_page = _tab.Page);
 
         internal BrowserObject(BrowserTab tab, bool isWindow = false)
         {
             _tab = tab ?? throw new ArgumentNullException(nameof(tab));
-            _page = tab.Page;
             _isWindow = isWindow;
-            _contextVersion = _page.ContextVersion;
         }
 
         internal BrowserObject(BrowserTab tab, BrowserPage page, string objectId, int contextVersion)
@@ -53,7 +51,7 @@ namespace MiMFa.Net.Browsers.Objects
             try
             {
                 if (disposing) _page.ReleaseObject(objectId);
-                else _page.ReleaseObjectAsync(objectId).ContinueWith(task => { var ignored = task.Exception; },
+                else Page.ReleaseObjectAsync(objectId).ContinueWith(task => { var ignored = task.Exception; },
                     TaskContinuationOptions.OnlyOnFaulted);
             }
             catch { }
@@ -64,15 +62,16 @@ namespace MiMFa.Net.Browsers.Objects
         private string GetObjectId()
         {
             if (_disposed) throw new ObjectDisposedException(nameof(BrowserObject));
-            int version = _page.ContextVersion;
+            BrowserPage page = Page;
+            int version = page.ContextVersion;
             if (_isWindow && (_objectId == null || _contextVersion != version))
             {
                 if (_objectId != null)
                 {
-                    try { _page.ReleaseObject(_objectId); }
+                    try { page.ReleaseObject(_objectId); }
                     catch { }
                 }
-                _objectId = _page.EvaluateObject("window");
+                _objectId = page.EvaluateObject("window");
                 _contextVersion = version;
             }
             else if (_contextVersion != version)
@@ -83,15 +82,16 @@ namespace MiMFa.Net.Browsers.Objects
         private async Task<string> GetObjectIdAsync()
         {
             if (_disposed) throw new ObjectDisposedException(nameof(BrowserObject));
-            int version = _page.ContextVersion;
+            BrowserPage page = Page;
+            int version = page.ContextVersion;
             if (_isWindow && (_objectId == null || _contextVersion != version))
             {
                 if (_objectId != null)
                 {
-                    try { await _page.ReleaseObjectAsync(_objectId).ConfigureAwait(false); }
+                    try { await page.ReleaseObjectAsync(_objectId).ConfigureAwait(false); }
                     catch { }
                 }
-                _objectId = await _page.EvaluateObjectAsync("window").ConfigureAwait(false);
+                _objectId = await page.EvaluateObjectAsync("window").ConfigureAwait(false);
                 _contextVersion = version;
             }
             else if (_contextVersion != version)
@@ -102,7 +102,7 @@ namespace MiMFa.Net.Browsers.Objects
         private object Convert(BrowserValue value)
         {
             return value.IsObject
-                ? new BrowserObject(_tab, _page, value.ObjectId, _page.ContextVersion)
+                ? new BrowserObject(_tab, Page, value.ObjectId, Page.ContextVersion)
                 : value.ToClrValue();
         }
 
@@ -131,7 +131,7 @@ namespace MiMFa.Net.Browsers.Objects
         public object GetProperty(string name) => GetPropertyAsync(name).GetAwaiter().GetResult();
         public async Task<object> GetPropertyAsync(string name)
         {
-            BrowserValue value = await _page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue value = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name){return this[name]}", new JArray { new JObject { ["value"] = name } }).ConfigureAwait(false);
             return Convert(value);
         }
@@ -139,7 +139,7 @@ namespace MiMFa.Net.Browsers.Objects
         public bool SetProperty(string name, object value) => SetPropertyAsync(name, value).GetAwaiter().GetResult();
         public async Task<bool> SetPropertyAsync(string name, object value)
         {
-            JArray args = ToArguments(new[] { (object)name, value }, _page);
+            JArray args = ToArguments(new[] { (object)name, value }, Page);
             BrowserValue result = await _page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name,value){this[name]=value;return true}", args).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
@@ -157,7 +157,7 @@ namespace MiMFa.Net.Browsers.Objects
         public async Task<object> GetIndexAsync(object index)
         {
             BrowserValue value = await _page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
-                "function(index){return this[index]}", ToArguments(new[] { index }, _page)).ConfigureAwait(false);
+                "function(index){return this[index]}", ToArguments(new[] { index }, Page)).ConfigureAwait(false);
             return Convert(value);
         }
 
@@ -165,7 +165,7 @@ namespace MiMFa.Net.Browsers.Objects
         public async Task<bool> SetIndexAsync(object index, object value)
         {
             BrowserValue result = await _page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
-                "function(index,value){this[index]=value;return true}", ToArguments(new[] { index, value }, _page)).ConfigureAwait(false);
+                "function(index,value){this[index]=value;return true}", ToArguments(new[] { index, value }, Page)).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
         }
 
@@ -177,7 +177,7 @@ namespace MiMFa.Net.Browsers.Objects
             values[0] = name;
             if (arguments != null) Array.Copy(arguments, 0, values, 1, arguments.Length);
             BrowserValue result = await _page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
-                "function(name,...args){return this[name].apply(this,args)}", ToArguments(values, _page)).ConfigureAwait(false);
+                "function(name,...args){return this[name].apply(this,args)}", ToArguments(values, Page)).ConfigureAwait(false);
             return Convert(result);
         }
 
@@ -185,7 +185,7 @@ namespace MiMFa.Net.Browsers.Objects
         public async Task<object> InvokeAsync(params object[] arguments)
         {
             BrowserValue result = await _page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
-                "function(...args){return this.apply(undefined,args)}", ToArguments(arguments, _page)).ConfigureAwait(false);
+                "function(...args){return this.apply(undefined,args)}", ToArguments(arguments, Page)).ConfigureAwait(false);
             return Convert(result);
         }
 
