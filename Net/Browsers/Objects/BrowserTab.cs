@@ -19,10 +19,10 @@ namespace MiMFa.Net.Browsers.Objects
         public string Title => Page.Evaluate("document.title");
         public string WebSocketDebuggerUrl { get; set; }
         public bool IsCurrent { get; set; }
-        public bool IsActive => Window.IsActive;
-        public bool IsLoaded => Window.IsLoaded;
-        public Task<bool> IsActiveAsync => Window.IsActiveAsync;
-        public Task<bool> IsLoadedAsync => Window.IsLoadedAsync;
+        public bool IsActive => IsActiveAsync.GetAwaiter().GetResult();
+        public bool IsLoaded => IsLoadedAsync.GetAwaiter().GetResult();
+        public Task<bool> IsActiveAsync => Page.ExecuteAsync<bool>("document.hasFocus() && document.visibilityState === 'visible'");
+        public Task<bool> IsLoadedAsync => Page.ExecuteAsync<bool>("document.readyState === 'complete'");
         public BrowserWindow Window { get; }
         public BrowserWindows Windows { get; }
 
