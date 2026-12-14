@@ -17,6 +17,7 @@ namespace MiMFa.Net.Browsers.Objects
         private string _objectId;
         private int _contextVersion;
         private bool _disposed;
+        private readonly BrowserObject _receiver;
 
         internal BrowserTab Tab => _tab;
         internal BrowserPage Page => _page ?? (_page = _tab.Page);
@@ -27,12 +28,13 @@ namespace MiMFa.Net.Browsers.Objects
             _isWindow = isWindow;
         }
 
-        internal BrowserObject(BrowserTab tab, BrowserPage page, string objectId, int contextVersion)
+        internal BrowserObject(BrowserTab tab, BrowserPage page, string objectId, int contextVersion, BrowserObject receiver = null)
         {
             _tab = tab ?? throw new ArgumentNullException(nameof(tab));
             _page = page ?? throw new ArgumentNullException(nameof(page));
             _objectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
             _contextVersion = contextVersion;
+            _receiver = receiver;
         }
 
         public void Dispose()
@@ -99,11 +101,11 @@ namespace MiMFa.Net.Browsers.Objects
             return _objectId;
         }
 
-        private object Convert(BrowserValue value)
+        private object Convert(BrowserValue value, BrowserObject receiver = null)
         {
-            return value.IsObject
-                ? new BrowserObject(_tab, Page, value.ObjectId, _contextVersion)
-                : value.ToClrValue();
+            if (!value.IsObject) return value.ToClrValue();
+            return new BrowserObject(_tab, Page, value.ObjectId, _contextVersion,
+                string.Equals(value.Type, "function", StringComparison.Ordinal) ? receiver : null);
         }
 
         private static JArray ToArguments(IEnumerable<object> values, BrowserPage page)
@@ -133,7 +135,7 @@ namespace MiMFa.Net.Browsers.Objects
         {
             BrowserValue value = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name){return this[name]}", new JArray { new JObject { ["value"] = name } }).ConfigureAwait(false);
-            return Convert(value);
+            return Convert(value, this);
         }
 
         public bool SetProperty(string name, object value) => SetPropertyAsync(name, value).GetAwaiter().GetResult();
@@ -158,7 +160,7 @@ namespace MiMFa.Net.Browsers.Objects
         {
             BrowserValue value = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(index){return this[index]}", ToArguments(new[] { index }, Page)).ConfigureAwait(false);
-            return Convert(value);
+            return Convert(value, this);
         }
 
         public bool SetIndex(object index, object value) => SetIndexAsync(index, value).GetAwaiter().GetResult();
@@ -184,8 +186,20 @@ namespace MiMFa.Net.Browsers.Objects
         public object Invoke(params object[] arguments) => InvokeAsync(arguments).GetAwaiter().GetResult();
         public async Task<object> InvokeAsync(params object[] arguments)
         {
-            BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
-                "function(...args){return this.apply(undefined,args)}", ToArguments(arguments, Page)).ConfigureAwait(false);
+            string objectId = await GetObjectIdAsync().ConfigureAwait(false);
+            JArray values;
+            string declaration;
+            if (_receiver != null)
+            {
+                values = ToArguments(new[] { (object)_receiver }.Concat(arguments ?? Array.Empty<object>()), Page);
+                declaration = "function(receiver,...args){return this.apply(receiver,args)}";
+            }
+            else
+            {
+                values = ToArguments(arguments, Page);
+                declaration = "function(...args){return this.apply(undefined,args)}";
+            }
+            BrowserValue result = await Page.CallFunctionAsync(objectId, declaration, values).ConfigureAwait(false);
             return Convert(result);
         }
 

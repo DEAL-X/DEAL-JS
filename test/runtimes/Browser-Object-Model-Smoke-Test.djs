@@ -13,7 +13,8 @@ use deal/web;
         if (window.window.document.title !== document.title || window.document.defaultView.document.title !== document.title)
             throw new Error("Nested WindowProxy access failed.");
 
-        const heading = document.querySelector("h1");
+        const querySelector = document.querySelector;
+        const heading = querySelector("h1");
         if (heading.innerText !== "DEAL.JS")
             throw new Error("Nested property access or querySelector() invocation failed.");
 
