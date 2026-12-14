@@ -712,10 +712,12 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 if (next?.Is("(") == true)
                 {
-                    node.Add(AssembleNode(walker));
+                    var argumentsNode = AssembleNode(walker);
                     if (walker.PeekProcedure()?.Is("{") == true)
-                        return node.Update(NodeType.DefineStructure).Add(AssembleNode(walker));
-                    return node;
+                        return node.Add(argumentsNode).Update(NodeType.DefineStructure).Add(AssembleNode(walker));
+                    var namedInvocation = CreateNamedInvocation(node, argumentsNode);
+                    if (namedInvocation != null) return namedInvocation;
+                    return node.Add(argumentsNode);
                 }
                 else if (before?.Is(TokenType.ConcatenatorSymbol) == true) return node;
                 else if (next?.Is(TokenType.ConcatenatorSymbol) == true)
