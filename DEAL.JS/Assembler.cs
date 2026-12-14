@@ -730,7 +730,12 @@ namespace MiMFa.Engine.DEAL.JS
                 var argumentsNode = next.Is("(")
                     ? AssembleNode(walker)
                     : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
-                var namedInvocation = CreateNamedInvocation(node, argumentsNode);
+                var namedInvocation = CreateNamedInvocation(
+                    node,
+                    argumentsNode,
+                    before,
+                    walker.PeekProcedure(-1)?.Is(TokenType.ConcatenatorSymbol) == true
+                );
                 if (namedInvocation != null) return namedInvocation;
                 return node.Update(TokenType.FunctionKeyword, NodeType.CallStructure).Add(argumentsNode);
             }
