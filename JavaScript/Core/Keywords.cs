@@ -10,6 +10,7 @@ namespace MiMFa.Engine.JavaScript
         public string Name { get; set; }
         public int Locality { get; set; }
         public TokenType Type { get; set; }
+        public object MetaData { get; set; } = null;
 
         public Keywords(string name, TokenType type, int locality)
         {
@@ -58,10 +59,10 @@ namespace MiMFa.Engine.JavaScript
             return null;
         }
 
-        public virtual bool Set(Node node) => Set(node.Token.Value, node);
-        public virtual bool Set(string key, Node node) => Set(key, node.Token.Value, node.Token.Type, node.Location);
-        public virtual bool Set(string name, TokenType type, int location) => Set(name, name, type, location);
-        public virtual bool Set(string key, string name, TokenType type, int location)
+        public virtual bool Set(Node node, object metaData = null) => Set(node.Token.Value, node, metaData);
+        public virtual bool Set(string key, Node node, object metaData = null) => Set(key, node.Token.Value, node.Token.Type, node.Location, metaData);
+        public virtual bool Set(string name, TokenType type, int location, object metaData = null) => Set(name, name, type, location, metaData);
+        public virtual bool Set(string key, string name, TokenType type, int location, object metaData = null)
         {
             if (key == null) return false;
             if (this.ContainsKey(key))
@@ -69,6 +70,7 @@ namespace MiMFa.Engine.JavaScript
                 this[key].Name = name;
                 this[key].Type = type;
                 this[key].Locality = location;
+                this[key].MetaData = metaData;
             }
             else this[key] = new Keywords(name, type, location);
             return true;
