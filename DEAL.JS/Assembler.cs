@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using MiMFa.Engine.JavaScript;
 using MiMFa.Engine.Model;
 using MiMFa.Engine.Walker;
@@ -299,11 +301,13 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     if (next?.Is("(") == true && !cname.Value.Contains("."))
                     {
-                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
-                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
-                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
+                        var signature = AssembleNode(walker);
+                        var metaData = CreateFunctionMetaData(cname.Token.Value, signature);
+                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metaData);
+                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metaData);
+                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metaData);
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
-                            cname.Add(AssembleNode(walker)),
+                            cname.Add(signature),
                             cname.Last.Count > 1 && walker.PeekProcedure()?.Is(AssignSigns) != true ? null :
                                     walker.PeekProcedure()?.Is(AssignSigns) == true ?
                                         Engine.CreateReturnedBlockNode(
@@ -1194,6 +1198,84 @@ namespace MiMFa.Engine.DEAL.JS
             }
 
             return arguments;
+        }
+
+
+        private Dictionary<string, object> CreateFunctionMetaData(string name, Node signature)
+        {
+            var parameters = new List<Dictionary<string, object>>();
+            if (signature == null) return new Dictionary<string, object>
+            {
+                { "name", name },
+                { "parameters", parameters }
+            };
+
+            var groups = new List<List<Node>> { new List<Node>() };
+            Action<Node> split = null;
+            split = current =>
+            {
+                if (current == null) return;
+                if (current.Is(TokenType.DelimiterSymbol) || current.Token?.Value == ",")
+                {
+                    if (groups[groups.Count - 1].Count > 0) groups.Add(new List<Node>());
+                    return;
+                }
+                groups[groups.Count - 1].Add(current);
+            };
+
+            foreach (var child in signature.Children ?? new List<Node>())
+                split(child);
+
+            string ReadExpression(Node current)
+            {
+                if (current == null) return "";
+                if (current.Count <= 0) return current.Token?.Value ?? "";
+                var pieces = new List<string>();
+                if (!string.IsNullOrEmpty(current.Token?.Value)) pieces.Add(current.Token.Value);
+                foreach (var child in current.Children)
+                    pieces.Add(ReadExpression(child));
+                return string.Join(" ", pieces.Where(piece => !string.IsNullOrEmpty(piece)));
+            }
+
+            Node FindIdentifier(Node current)
+            {
+                if (current == null) return null;
+                if (current.Count == 0 &&
+                    current.Token != null &&
+                    (current.Token.Type == TokenType.IdentifierKeyword ||
+                     Regex.IsMatch(current.Token.Value ?? "", @"^[A-Za-z_$][A-Za-z0-9_$]*$")) &&
+                    !current.Token.Is("undefined", "null", "true", "false"))
+                    return current;
+                foreach (var child in current.Children)
+                {
+                    var found = FindIdentifier(child);
+                    if (found != null) return found;
+                }
+                return null;
+            }
+
+            foreach (var group in groups)
+            {
+                var parameterRoot = group.FirstOrDefault();
+                var identifier = group.Select(FindIdentifier).FirstOrDefault(found => found != null);
+                if (identifier == null) continue;
+                var parameter = new Dictionary<string, object> { { "name", identifier.Token.Value } };
+                var assignment = group.SelectMany(root => root.Seek(n => n.Token?.Is("=") == true) ?? Enumerable.Empty<Node>()).FirstOrDefault();
+                if (assignment != null && assignment.Count > 0)
+                    parameter["default"] = ReadExpression(assignment.Children.LastOrDefault());
+                else
+                {
+                    var defaultNode = group.SelectMany(root => root.Seek(n => n.Token?.Is("=") == true) ?? Enumerable.Empty<Node>()).FirstOrDefault();
+                    if (defaultNode != null) parameter["default"] = ReadExpression(defaultNode);
+                }
+                parameters.Add(parameter);
+            }
+
+            return new Dictionary<string, object>
+            {
+                { "name", name },
+                { "parameters", parameters }
+            };
         }
 
         private NodeWalker MoveToStartProcedure(ref NodeWalker walker)
