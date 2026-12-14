@@ -49,7 +49,8 @@ namespace MiMFa.Engine.DEAL.JS
             return ActionCommands.Get(namesHierarchy.Select(n=>n.ToLower()).ToArray());
         }
 
-        public virtual bool SetFunctionCommand(Node node, object metaData = null)
+        public virtual bool SetFunctionCommand(Node node) => SetFunctionCommand(node, null);
+        public virtual bool SetFunctionCommand(Node node, object metaData)
         {
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
@@ -62,11 +63,14 @@ namespace MiMFa.Engine.DEAL.JS
             return FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
 
-        public virtual bool SetDefinitionCommand(Node node, object metaData = null)
+        public virtual bool SetDefinitionCommand(Node node) => SetDefinitionCommand(node, null);
+        public virtual bool SetDefinitionCommand(Node node, object metaData)
         {
             return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location, metaData);
         }
-        public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metaData = null)
+        public virtual bool SetDefinitionCommand(string name, TokenType type, int location)
+            => SetDefinitionCommand(name, type, location, null);
+        public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metaData)
         {
             string[] names = name.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
