@@ -31,7 +31,7 @@ Both statements use the shared resource and path resolution. `Use` skips a depen
 
 ## 3. Navigate at browser, tab, and window scope
 
-The same navigation operations are available on `browser`, `browser.tab`, and `browser.tab.window`. Their argument shapes are consistent: `Load(url, timeoutMilliseconds)`, `Navigate(url, timeoutMilliseconds)`, and `Go(url, timeoutMilliseconds)` accept an address and an optional timeout. `Go(delta)` is the relative-history overload on the tab and window proxies. The timeout defaults to the selected driver's setting.
+Navigation operations are available on `browser` and `browser.tab`. The `browser.tab.window` member is reserved for the page's live native JavaScript `window` object, so navigation and tab lifecycle operations stay on `browser.tab`. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use deal/core;
@@ -53,8 +53,8 @@ tab.reload();
 // Window scope: these methods act on the tab that owns this window proxy.
 tab.window.load("https://example.com", 60000);
 tab.window.go("https://example.org", 60000);
-tab.window.go(-1);
-tab.window.reload();
+tab.go(-1);
+tab.reload();
 tab.window.document.title;
 
 // browser.tab always resolves the currently displayed tab.
@@ -67,10 +67,10 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 - `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
 - `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
 - `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
-- `browser.tab.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol; tab-scoped navigation helpers remain available on the same proxy.
+- `browser.tab.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.tab` for navigation and tab lifecycle operations.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history.
 - `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
-- `browser.tab.close()` and `browser.tab.window.closeTab()` close the owning tab and refresh the current-tab reference; `browser.tab.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
+- `browser.tab.close()` closes the owning tab and refreshes the current-tab reference; `browser.tab.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
 - `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle. `browser.tabs.get(id)` retrieves a tab by ID.
 - `browser.activate(tab)` activates a tab and updates the current-tab reference.
 
