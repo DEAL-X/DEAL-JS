@@ -37,7 +37,10 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             {
                 var frame = data?["frame"] as JObject;
                 if (frame?["parentId"] == null)
+                {
+                    InvalidateContext();
                     Url = (string)frame["url"];
+                }
             }
             else if (name == "Page.loadEventFired")
             {
@@ -173,6 +176,27 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             if (remote == null || remote["objectId"] == null)
                 throw new InvalidOperationException(remote?["description"]?.Value<string>() ?? "The expression did not return a remote object.");
             return remote["objectId"].Value<string>();
+        }
+
+        internal override async Task<BrowserValue> CallFunctionAsync(string objectId, string functionDeclaration, JArray arguments = null)
+        {
+            var response = await _connection.SendAsync("Runtime.callFunctionOn", new JObject
+            {
+                ["objectId"] = objectId,
+                ["functionDeclaration"] = functionDeclaration,
+                ["arguments"] = arguments ?? new JArray(),
+                ["awaitPromise"] = true,
+                ["returnByValue"] = false,
+                ["userGesture"] = true
+            }).ConfigureAwait(false);
+            if (response["exceptionDetails"] != null)
+                throw new InvalidOperationException(response["exceptionDetails"].ToString());
+            JObject remote = response["result"] as JObject;
+            if (remote == null) throw new InvalidOperationException("The browser operation returned no result.");
+            if (remote["subtype"]?.Value<string>() == "error")
+                throw new InvalidOperationException(remote["description"]?.Value<string>() ?? "JavaScript execution failed.");
+            return new BrowserValue(remote["type"]?.Value<string>(), remote["subtype"]?.Value<string>(),
+                remote["objectId"]?.Value<string>(), remote["value"]?.DeepClone(), remote["unserializableValue"]?.Value<string>());
         }
 
         public JObject SendCommand(string method, JObject parameters = null) =>
