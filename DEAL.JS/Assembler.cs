@@ -1224,6 +1224,13 @@ namespace MiMFa.Engine.DEAL.JS
             var argumentNodes = arguments.Children
                 .Where(argument => argument != null && !argument.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
                 .ToList();
+            if (argumentNodes.Count == 1 &&
+                argumentNodes[0].Token?.IsEmpty() == true &&
+                argumentNodes[0].Count > 0)
+                argumentNodes = argumentNodes[0].Children
+                    .Where(argument => argument != null && !argument.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
+                    .ToList();
+
             var hasNamedArguments = argumentNodes.Any(argument =>
                 argument.Is(NodeType.DefineStructure) &&
                 argument.Token != null &&
@@ -1313,7 +1320,13 @@ namespace MiMFa.Engine.DEAL.JS
                 groups[groups.Count - 1].Add(current);
             };
 
-            foreach (var child in signature.Children)
+            var signatureNodes = signature.Children;
+            if (signatureNodes.Count == 1 &&
+                signatureNodes[0].Token?.IsEmpty() == true &&
+                signatureNodes[0].Count > 0)
+                signatureNodes = signatureNodes[0].Children;
+
+            foreach (var child in signatureNodes)
                 split(child);
 
             string ReadExpression(Node current)
