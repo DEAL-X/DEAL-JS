@@ -32,7 +32,12 @@ namespace MiMFa.Engine.JavaScript
             if (keysHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
             if (TryGetValue(keysHierarchy[0], out var k)) {
                 var n = k.Get(keysHierarchy.Skip(1).ToArray());
-                if (n != null) return new Keywords(Name, Type, Locality) { MetaData = MetaData, { k.Name.ToLower(), n} };
+                if (n != null)
+                {
+                    var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                    result.Add(k.Name.ToLower(), n);
+                    return result;
+                }
             }
             return null;
         }
@@ -41,7 +46,12 @@ namespace MiMFa.Engine.JavaScript
             if (localitiesHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
             var l = localitiesHierarchy[0];
             var f = this.FirstOrDefault((k) => k.Value.Locality == l).Value?.Get(localitiesHierarchy.Skip(1).ToArray());
-            if(f != null) return new Keywords(Name, Type, Locality) { MetaData = MetaData, { f.Name.ToLower(), f } };
+            if(f != null)
+            {
+                var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                result.Add(f.Name.ToLower(), f);
+                return result;
+            }
             return null;
         }
         public virtual Keywords Get(params TokenType[] typeHierarchy)
