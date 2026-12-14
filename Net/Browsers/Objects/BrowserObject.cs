@@ -98,7 +98,7 @@ namespace MiMFa.Net.Browsers.Objects
         private object Convert(BrowserValue value)
         {
             return value.IsObject
-                ? new BrowserObject(_tab, value.ObjectId, _page.ContextVersion)
+                ? new BrowserObject(_tab, _page, value.ObjectId, _page.ContextVersion)
                 : value.ToClrValue();
         }
 
@@ -219,7 +219,7 @@ namespace MiMFa.Net.Browsers.Objects
         public override bool TryDeleteIndex(DeleteIndexBinder binder, object[] indexes)
         {
             if (indexes == null || indexes.Length == 0) return false;
-            return DeleteProperty(Convert.ToString(indexes[0], CultureInfo.InvariantCulture));
+            return DeleteProperty(System.Convert.ToString(indexes[0], CultureInfo.InvariantCulture));
         }
 
         public override bool TryInvoke(InvokeBinder binder, object[] args, out object result)
