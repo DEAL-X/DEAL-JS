@@ -20,7 +20,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             var code = base.GenerateStructureCode(node, walker);
             if (node == null || !node.Is(NodeType.DefineStructure) ||
-                !node.Token?.Is("function", "async function", "function*") == true ||
+                (node.Token == null || !node.Token.Is("function", "async function", "function*")) ||
                 node.Children == null || node.Children.Count == 0)
                 return code;
 
