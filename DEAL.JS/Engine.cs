@@ -45,7 +45,11 @@ namespace MiMFa.Engine.DEAL.JS
 
         private static string[] NormalizeNameHierarchy(string[] namesHierarchy)
         {
-            return (namesHierarchy ?? new string[0]).Select(name => (name ?? string.Empty).ToLowerInvariant()).ToArray();
+            return (namesHierarchy ?? new string[0])
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .SelectMany(name => name.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
+                .Select(name => name.ToLowerInvariant())
+                .ToArray();
         }
 
         public virtual bool SetActionCommand(Node node, KeywordMetaData metaData = null)
