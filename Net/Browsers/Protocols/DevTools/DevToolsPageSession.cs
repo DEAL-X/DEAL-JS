@@ -56,6 +56,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
         {
             if (_disposed) return;
             _disposed = true;
+            InvalidateContext();
             _connection.EventReceived -= OnEvent;
             _connection.Dispose();
         }
