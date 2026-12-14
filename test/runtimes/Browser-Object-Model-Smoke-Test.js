@@ -8,6 +8,9 @@ try {
 
     document.body.innerHTML = '<main><h1>DEAL.JS</h1><a href="https://example.com/">Example</a></main>';
 
+    if (window.window.document.title !== document.title || window.document.defaultView.document.title !== document.title)
+        throw new Error("Nested WindowProxy access failed.");
+
     const heading = document.querySelector("h1");
     if (heading.innerText !== "DEAL.JS")
         throw new Error("Nested property access or querySelector() invocation failed.");
