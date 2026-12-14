@@ -141,7 +141,7 @@ namespace MiMFa.Net.Browsers.Objects
         {
             JArray args = ToArguments(new[] { (object)name, value }, Page);
             BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
-                "function(name,value){this[name]=value;return true}", args).ConfigureAwait(false);
+                "function(name,value){return Reflect.set(this,name,value,this)}", args).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
         }
 
@@ -165,7 +165,7 @@ namespace MiMFa.Net.Browsers.Objects
         public async Task<bool> SetIndexAsync(object index, object value)
         {
             BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
-                "function(index,value){this[index]=value;return true}", ToArguments(new[] { index, value }, Page)).ConfigureAwait(false);
+                "function(index,value){return Reflect.set(this,index,value,this)}", ToArguments(new[] { index, value }, Page)).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
         }
 
