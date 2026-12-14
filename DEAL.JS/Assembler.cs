@@ -696,7 +696,7 @@ namespace MiMFa.Engine.DEAL.JS
                     var argumentsNode = next.Is("(")
                         ? AssembleNode(walker)
                         : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
-                    var namedInvocation = CreateNamedInvocation(node, argumentsNode);
+                    var namedInvocation = CreateNamedInvocation(node, argumentsNode, before, walker.PeekProcedure(-1)?.Is(TokenType.ConcatenatorSymbol) == true);
                     if (namedInvocation != null) return namedInvocation;
                     return node.Update(NodeType.CallStructure).Add(argumentsNode);
                 }
@@ -1212,7 +1212,7 @@ namespace MiMFa.Engine.DEAL.JS
 
 
 
-        private Node CreateNamedInvocation(Node callee, Node arguments)
+        private Node CreateNamedInvocation(Node callee, Node arguments, Node receiver = null, bool isMemberCall = false)
         {
             if (callee == null || arguments == null) return null;
 
@@ -1258,10 +1258,19 @@ namespace MiMFa.Engine.DEAL.JS
             var separator = targetName.LastIndexOf('.');
             if (separator > 0 && separator < targetName.Length - 1)
             {
-                var receiver = targetName.Substring(0, separator);
-                var method = targetName;
+                var methodReceiver = targetName.Substring(0, separator);
                 target = Engine.CreateNode(
-                    "DEAL.bind(" + method + ", " + receiver + ")",
+                    "DEAL.bind(" + targetName + ", " + methodReceiver + ")",
+                    TokenType.Unknown,
+                    NodeType.Chunk
+                );
+            }
+            else if (isMemberCall && receiver?.Token != null &&
+                     receiver.Token.Is(TokenType.IdentifierKeyword, TokenType.NamespaceKeyword, TokenType.Keyword))
+            {
+                var receiverName = receiver.Token.Value;
+                target = Engine.CreateNode(
+                    "DEAL.bind(" + receiverName + "." + targetName + ", " + receiverName + ")",
                     TokenType.Unknown,
                     NodeType.Chunk
                 );
