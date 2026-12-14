@@ -22,11 +22,20 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             TargetId = contextId ?? throw new ArgumentNullException(nameof(contextId));
             _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+            _connection.EventReceived += OnEvent;
+        }
+
+        private void OnEvent(string name, JObject data)
+        {
+            if (name == "browsingContext.navigationStarted"
+                && string.Equals((string)data?["context"], TargetId, StringComparison.Ordinal))
+                InvalidateContext();
         }
 
         public override void Dispose()
         {
             _disposed = true;
+            _connection.EventReceived -= OnEvent;
             InvalidateContext();
         }
 
