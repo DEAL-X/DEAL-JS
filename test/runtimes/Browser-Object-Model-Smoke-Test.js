@@ -1,0 +1,35 @@
+// Run in a ClearScript host with a configured browser provider.
+const tab = browser.Tab;
+tab.Navigate("about:blank");
+
+try {
+    const window = tab.Window;
+    const document = window.document;
+
+    document.body.innerHTML = '<main><h1>DEAL.JS</h1><a href="https://example.com/">Example</a></main>';
+
+    const heading = document.querySelector("h1");
+    if (heading.innerText !== "DEAL.JS")
+        throw new Error("Nested property access or querySelector() invocation failed.");
+
+    const link = document.links[0];
+    if (link.href !== "https://example.com/" || document.links.length !== 1)
+        throw new Error("Remote object references or indexed access failed.");
+
+    window.name = "DEAL.JS BrowserObject";
+    if (window.name !== "DEAL.JS BrowserObject")
+        throw new Error("Dynamic property assignment failed.");
+
+    window.scrollTo(0, 100);
+    document.title = "BrowserObject smoke test";
+    if (window.document.title !== "BrowserObject smoke test")
+        throw new Error("Nested property assignment failed.");
+
+    window.__dealObjectProxySmokeTest = true;
+    if (window.__dealObjectProxySmokeTest !== true)
+        throw new Error("Dynamic window property access failed.");
+    delete window.__dealObjectProxySmokeTest;
+}
+finally {
+    tab.Close();
+}
