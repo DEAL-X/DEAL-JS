@@ -1,13 +1,14 @@
 // Runtime support for named and mixed function arguments.
+var __dealFunctionMetadata = new WeakMap();
+
 class DEAL {
-    static _functionMetadata = new WeakMap();
 
     static register(fn, metadata) {
         if (typeof fn !== "function")
             throw new TypeError("DEAL.register expects a function.");
         if (!metadata || !Array.isArray(metadata.parameters))
             throw new TypeError("Invalid DEAL function metadata.");
-        this._functionMetadata.set(fn, metadata);
+        __dealFunctionMetadata.set(fn, metadata);
         return fn;
     }
 
@@ -16,8 +17,8 @@ class DEAL {
         if (typeof fn !== "function")
             throw new TypeError("DEAL.bind expects a function.");
         const bound = fn.bind(self);
-        const metadata = this._functionMetadata.get(fn);
-        if (metadata) this._functionMetadata.set(bound, metadata);
+        const metadata = __dealFunctionMetadata.get(fn);
+        if (metadata) __dealFunctionMetadata.set(bound, metadata);
         return bound;
     }
 
@@ -32,7 +33,7 @@ class DEAL {
         if (args === null || typeof args !== "object")
             throw new TypeError("DEAL.invoke arguments must be an array or an object.");
 
-        const metadata = this._functionMetadata.get(fn);
+        const metadata = __dealFunctionMetadata.get(fn);
         if (!metadata || !Array.isArray(metadata.parameters))
             throw new TypeError("No DEAL parameter metadata is registered for this function.");
 
