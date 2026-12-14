@@ -12,6 +12,17 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
     internal sealed class FirefoxPageSession : BrowserPageSession
     {
         private readonly BiDiConnection _connection;
+        private const string WindowProxyWrapper = "function(value){if(value==null||(typeof value!=='object'&&typeof value!=='function'))return value;try{if(value.window!==value)return value;}catch{return value;}const target=value;return new Proxy(Object.create(null),{get:(_,key)=>{const member=Reflect.get(target,key,target);return typeof member==='function'?member.bind(target):member;},set:(_,key,next)=>Reflect.set(target,key,next,target),deleteProperty:(_,key)=>Reflect.deleteProperty(target,key),has:(_,key)=>Reflect.has(target,key),ownKeys:()=>Reflect.ownKeys(target),getOwnPropertyDescriptor:(_,key)=>{const descriptor=Reflect.getOwnPropertyDescriptor(target,key);return descriptor?Object.assign({},descriptor,{configurable:true}):undefined;},defineProperty:(_,key,descriptor)=>Reflect.defineProperty(target,key,descriptor),getPrototypeOf:()=>Reflect.getPrototypeOf(target)});}";
+        private static string WrapWindowExpression(string expression)
+        {
+            return "(function(){const wrap=" + WindowProxyWrapper + ";const value=(" + (expression ?? "undefined") + ");return value&&typeof value.then==='function'?value.then(wrap):wrap(value);})()";
+        }
+
+        private static string WrapWindowFunction(string declaration)
+        {
+            return "function(...args){const wrap=" + WindowProxyWrapper + ";const value=(" + declaration + ").apply(this,args);return value&&typeof value.then==='function'?value.then(wrap):wrap(value);}";
+        }
+
         private bool _disposed;
 
         public override string TargetId { get; }
@@ -104,7 +115,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             JObject response = await _connection.SendAsync("script.evaluate", new JObject
             {
-                ["expression"] = expression ?? "undefined",
+                ["expression"] = WrapWindowExpression(expression),
                 ["target"] = new JObject { ["context"] = TargetId },
                 ["awaitPromise"] = true,
                 ["resultOwnership"] = "root",
@@ -120,7 +131,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             JObject response = await _connection.SendAsync("script.callFunction", new JObject
             {
-                ["functionDeclaration"] = functionDeclaration,
+                ["functionDeclaration"] = WrapWindowFunction(functionDeclaration),
                 ["target"] = new JObject { ["handle"] = objectId },
                 ["arguments"] = ToBiDiArguments(arguments),
                 ["awaitPromise"] = true,
