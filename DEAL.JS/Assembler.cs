@@ -738,7 +738,7 @@ namespace MiMFa.Engine.DEAL.JS
                     var argumentsNode = next.Is("(")
                         ? AssembleNode(walker)
                         : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
-                    return AssembleFunctionInvocation(node, argumentsNode, walker);
+                    return AssembleFunctionInvocation(node.Update(NodeType.CallStructure), argumentsNode, walker);
                 }
                 else if (!isDirect && isBounded && isFunctionCommand)
                     return node.Add(Engine.CreatePackNode());
@@ -845,7 +845,8 @@ namespace MiMFa.Engine.DEAL.JS
             Node receiver = null;
             if (!string.IsNullOrEmpty(receiverName))
             {
-                callable = Engine.CreateCallFunctionNode(callee.Token.Value + ".bind", Engine.CreateNode(receiverName, TokenType.IdentifierKeyword));
+                var memberName = callee.Token.Value.Contains(".") ? callee.Token.Value : receiverName + "." + callee.Token.Value;
+                callable = Engine.CreateCallFunctionNode(memberName + ".bind", Engine.CreateNode(receiverName, TokenType.IdentifierKeyword));
             }
             else
             {
