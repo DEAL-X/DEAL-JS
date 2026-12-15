@@ -6,6 +6,12 @@ function sum(a, b = 10, c = 20) {
     return a + b + c;
 }
 
+const sumEntry = application.Engine.GetKeywordOrCommand("sum");
+const sumMetadata = sumEntry ? sumEntry.MetaData : null;
+const sumParameters = sumMetadata ? (sumMetadata["parameters"] || sumMetadata.parameters) : null;
+if (!sumParameters || sumParameters.length !== 3 || sumParameters[1]["name"] !== "b" || sumParameters[1]["default"] !== 10)
+    throw new Error("Assembler did not register the function parameter metadata.");
+
 if (sum(2, 1, 4) !== 7)
     throw new Error("Positional calls must remain unchanged.");
 
@@ -33,3 +39,10 @@ const subject = {
 
 if (subject.add(2, c: 4) !== 26)
     throw new Error("Object method receiver was not preserved.");
+
+command sumCommand(a, b = 5) {
+    return a + b;
+}
+
+if (sumCommand(a: 2) !== 7)
+    throw new Error("Function-command metadata lookup failed.");
