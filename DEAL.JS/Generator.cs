@@ -27,7 +27,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (string.IsNullOrEmpty(source)) return source;
             var openings = Regex.Matches(source,
-                @"(?<callee>[A-Za-z_$][\\w$]*(?:\\s*\\.\\s*[A-Za-z_$][\\w$]*)*)\\s*\\(")
+                @"(?<callee>[A-Za-z_$][\w$]*(?:\s*\\.\s*[A-Za-z_$][\w$]*)*)\s*\\(")
                 .Cast<Match>()
                 .Select(m => m.Index + m.Length - 1)
                 .OrderByDescending(i => i)
@@ -38,11 +38,11 @@ namespace MiMFa.Engine.DEAL.JS
                 if (opening >= source.Length || source[opening] != '(' || !IsCodePosition(source, opening)) continue;
                 var prefix = source.Substring(0, opening);
                 var calleeMatch = Regex.Match(prefix,
-                    @"(?<callee>[A-Za-z_$][\\w$]*(?:\\s*\\.\\s*[A-Za-z_$][\\w$]*)*)\\s*$");
+                    @"(?<callee>[A-Za-z_$][\w$]*(?:\s*\\.\s*[A-Za-z_$][\w$]*)*)\s*$");
                 if (!calleeMatch.Success) continue;
                 var callee = calleeMatch.Groups["callee"].Value.Trim();
                 var before = prefix.Substring(0, calleeMatch.Index).TrimEnd();
-                var previousWord = Regex.Match(before, @"([A-Za-z_$][\\w$]*)\\s*$");
+                var previousWord = Regex.Match(before, @"([A-Za-z_$][\w$]*)\s*$");
                 if (previousWord.Success && new[] { "function", "if", "for", "while", "switch", "catch", "with", "new", "typeof", "void", "delete" }
                     .Contains(previousWord.Groups[1].Value)) continue;
 
@@ -56,7 +56,7 @@ namespace MiMFa.Engine.DEAL.JS
                 for (int i = 0; i < arguments.Count; i++)
                 {
                     var argument = arguments[i].Trim();
-                    var named = Regex.Match(argument, @"^(?<name>[A-Za-z_$][\\w$]*)\\s*:\\s*(?<value>[\\s\\S]+)$");
+                    var named = Regex.Match(argument, @"^(?<name>[A-Za-z_$][\w$]*)\s*:\s*(?<value>[\s\S]+)$");
                     if (named.Success)
                     {
                         hasNamed = true;
@@ -67,7 +67,7 @@ namespace MiMFa.Engine.DEAL.JS
                 }
                 if (!hasNamed) continue;
 
-                var member = Regex.Match(callee, @"^(?<receiver>[\\s\\S]+)\\.\\s*(?<member>[A-Za-z_$][\\w$]*)$");
+                var member = Regex.Match(callee, @"^(?<receiver>[\s\S]+)\\.\s*(?<member>[A-Za-z_$][\w$]*)$");
                 var callable = member.Success
                     ? callee + ".bind(" + member.Groups["receiver"].Value.Trim() + ")"
                     : callee;
