@@ -222,6 +222,48 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
+        private object CreateFunctionMetadata(string name, Node parameterList)
+        {
+            var parameters = new List<Dictionary<string, object>>();
+            if (parameterList != null)
+            {
+                var items = parameterList.Is(NodeType.BlockStructure) && parameterList.Token.Is("(")
+                    ? parameterList.Children
+                    : new[] { parameterList };
+                foreach (var item in items)
+                {
+                    if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
+                    var nameNode = item.Count == 0 && item.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword)
+                        ? item
+                        : item.Seek(n => n.Count == 0 && n.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword));
+                    if (nameNode == null) nameNode = item.Seek(n => n.Count == 0);
+                    if (nameNode == null || string.IsNullOrWhiteSpace(nameNode.Token.Value)) continue;
+                    var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
+                    var assignment = item.Seek(n => n.Token.Is("="));
+                    if (assignment != null && assignment.LastLeaf != null)
+                    {
+                        var value = assignment.LastLeaf.Token.Value;
+                        if (assignment.LastLeaf.Is(TokenType.StringData))
+                            parameter["default"] = value.Trim('"', '\'');
+                        else if (bool.TryParse(value, out var booleanValue))
+                            parameter["default"] = booleanValue;
+                        else if (value == "null")
+                            parameter["default"] = null;
+                        else if (double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numberValue))
+                            parameter["default"] = numberValue;
+                        else
+                            parameter["default"] = value;
+                    }
+                    parameters.Add(parameter);
+                }
+            }
+            return new Dictionary<string, object>
+            {
+                ["name"] = name,
+                ["parameters"] = parameters
+            };
+        }
+
         protected override Node AssembleNode(NodeWalker walker)
         {
             return base.AssembleNode(walker);
@@ -299,11 +341,15 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     if (next?.Is("(") == true && !cname.Value.Contains("."))
                     {
-                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
-                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
-                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
+                        // Assemble the parameter list before registering the callable so
+                        // its signature is stored with the existing Engine keyword entry.
+                        var parameterList = AssembleNode(walker);
+                        var metadata = CreateFunctionMetadata(cname.Token.Value, parameterList);
+                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
+                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
-                            cname.Add(AssembleNode(walker)),
+                            cname.Add(parameterList),
                             cname.Last.Count > 1 && walker.PeekProcedure()?.Is(AssignSigns) != true ? null :
                                     walker.PeekProcedure()?.Is(AssignSigns) == true ?
                                         Engine.CreateReturnedBlockNode(
@@ -689,10 +735,11 @@ namespace MiMFa.Engine.DEAL.JS
                     return node;
                 else if (isArgumentStart && isFunctionCommand)
                 {
+                    var receiverName = GetMemberReceiverName(node, walker);
                     var argumentsNode = next.Is("(")
                         ? AssembleNode(walker)
                         : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
-                    return node.Update(NodeType.CallStructure).Add(argumentsNode);
+                    return AssembleFunctionInvocation(node.Update(NodeType.CallStructure), argumentsNode, receiverName);
                 }
                 else if (!isDirect && isBounded && isFunctionCommand)
                     return node.Add(Engine.CreatePackNode());
@@ -706,20 +753,26 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 if (next?.Is("(") == true)
                 {
-                    node.Add(AssembleNode(walker));
+                    var receiverName = GetMemberReceiverName(node, walker);
+                    var argumentsNode = AssembleNode(walker);
                     if (walker.PeekProcedure()?.Is("{") == true)
-                        return node.Update(NodeType.DefineStructure).Add(AssembleNode(walker));
-                    return node;
+                        return node.Add(argumentsNode).Update(NodeType.DefineStructure).Add(AssembleNode(walker));
+                    return AssembleFunctionInvocation(node, argumentsNode, receiverName);
                 }
                 else if (before?.Is(TokenType.ConcatenatorSymbol) == true) return node;
                 else if (next?.Is(TokenType.ConcatenatorSymbol) == true)
                     return node.Update(TokenType.NamespaceKeyword);
-                else if (isBounded && next?.Is(TokenType.Symbol) != true && !isDirect)
+                else if (isBounded && next?.Is(TokenType.Symbol) != true && !isDirect && before?.Is(":") != true)
                     return node.Add(Engine.CreatePackNode(TrimmedSequenceAssembleNode(walker)));
             }
             if (!node.Is("this") && isArgumentStart && !isBounded)
-                return node.Update(TokenType.FunctionKeyword, NodeType.CallStructure)
-                    .Add(next.Is("(") ? AssembleNode(walker) : Engine.CreatePackNode(NormalSequenceAssembleNode(walker)));
+            {
+                var receiverName = GetMemberReceiverName(node, walker);
+                var argumentsNode = next.Is("(")
+                    ? AssembleNode(walker)
+                    : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                return AssembleFunctionInvocation(node.Update(TokenType.FunctionKeyword, NodeType.CallStructure), argumentsNode, receiverName);
+            }
             else if (next?.Is(TokenType.Keyword) == true)
             {
                 node.Update(TokenType.NamespaceKeyword, NodeType.CallStructure).AddRange(
@@ -739,6 +792,164 @@ namespace MiMFa.Engine.DEAL.JS
             else return node.Update(node.Token.Type | TokenType.IdentifierKeyword, NodeType.CallStructure);
             //return base.AssembleKeywordNode(node, walker);
         }
+        /// <summary>
+        /// Converts a call's argument AST to DEAL.invoke only when the argument
+        /// list contains a top-level named argument. Positional calls retain
+        /// their original AST and generated JavaScript.
+        /// </summary>
+        private Node AssembleFunctionInvocation(Node callee, Node argumentList, string receiverName)
+        {
+            if (callee == null || argumentList == null || !argumentList.Is(NodeType.BlockStructure) || !argumentList.Token.Is("("))
+                return callee?.Add(argumentList);
+
+            var items = argumentList.Children.ToList();
+            var properties = new List<KeyValuePair<Node, Node>>();
+            var positionalIndex = 0;
+            var hasNamed = false;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment))
+                    continue;
+
+                // The JavaScript scope assembler groups each comma-separated
+                // argument into a Chunk. A named argument therefore appears
+                // as [name, dependent(: value), ...] inside that Chunk.
+                if (TryGetCompleteNamedArgument(item, out var completeKey, out var completeValue))
+                {
+                    properties.Add(new KeyValuePair<Node, Node>(completeKey.Clone(), completeValue.Clone()));
+                    hasNamed = true;
+                    continue;
+                }
+
+                // Retain compatibility with ASTs that expose the key and
+                // dependent ':' node as adjacent argument-list children.
+                if (i + 1 < items.Count && TryGetNamedArgumentValue(items[i + 1], out var namedValue))
+                {
+                    properties.Add(new KeyValuePair<Node, Node>(item.Clone(), namedValue.Clone()));
+                    hasNamed = true;
+                    i++;
+                    continue;
+                }
+
+                properties.Add(new KeyValuePair<Node, Node>(
+                    Engine.CreateNode(positionalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture), TokenType.StringData),
+                    item.Clone()));
+                positionalIndex++;
+            }
+
+            if (!hasNamed)
+                return callee.Add(argumentList);
+
+            Node callable;
+            Node receiver = null;
+            if (!string.IsNullOrEmpty(receiverName))
+            {
+                var memberName = callee.Token.Value.Contains(".") ? callee.Token.Value : receiverName + "." + callee.Token.Value;
+                callable = Engine.CreateCallFunctionNode(memberName + ".bind", Engine.CreateNode(receiverName, TokenType.IdentifierKeyword));
+            }
+            else
+            {
+                callable = callee.Clone();
+                receiver = Engine.CreateNode("this", TokenType.Keyword);
+            }
+
+            var argumentObject = Engine.CreateBlockNode(properties.ToArray());
+            return receiver == null
+                ? Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject)
+                : Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver);
+        }
+
+        private bool TryGetNamedArgumentValue(Node node, out Node value)
+        {
+            value = null;
+            if (node == null) return false;
+
+            if (node.Is(":") && node.Count > 0)
+            {
+                value = node.Last;
+                return true;
+            }
+
+            if (node.Is(NodeType.Depend) && node.Count > 1 && node.First.Is(":"))
+            {
+                value = node.Last;
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool TryGetCompleteNamedArgument(Node node, out Node key, out Node value)
+        {
+            key = null;
+            value = null;
+            if (node == null) return false;
+
+            if (!node.Is(NodeType.Chunk) || node.Count < 2)
+                return false;
+
+            for (int i = 1; i < node.Count; i++)
+            {
+                // A top-level '?' before this ':' identifies a ternary
+                // expression, not a named argument. A ternary nested inside
+                // the named value remains below the ':' node and is allowed.
+                bool isTernaryColon = false;
+                for (int j = 0; j < i; j++)
+                    if (node.Child(j).Is("?"))
+                    {
+                        isTernaryColon = true;
+                        break;
+                    }
+                if (!isTernaryColon && TryGetNamedArgumentValue(node.Child(i), out value))
+                {
+                    key = node.Child(i - 1);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private string GetMemberReceiverName(Node callee, NodeWalker walker)
+        {
+            if (callee == null) return null;
+            var name = callee.Token.Value ?? "";
+            int dot = name.LastIndexOf('.');
+            if (dot > 0 && dot < name.Length - 1)
+                return name.Substring(0, dot);
+
+            // For a tokenized member expression, the receiver is immediately
+            // before the member separator. Walk backwards over dotted names
+            // without consuming the input walker.
+            var separator = walker?.PeekProcedure(-2);
+            if (separator?.Is(TokenType.ConcatenatorSymbol) != true && separator?.Is(".") != true)
+                return null;
+
+            var parts = new List<string>();
+            var offset = 3;
+            var previous = walker.PeekProcedure(-offset);
+            if (previous == null || !previous.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                return null;
+            parts.Insert(0, previous.Token.Value);
+            offset++;
+
+            while (true)
+            {
+                var dotNode = walker.PeekProcedure(-offset);
+                var nameNode = walker.PeekProcedure(-(offset + 1));
+                if (dotNode?.Is(TokenType.ConcatenatorSymbol) != true && dotNode?.Is(".") != true)
+                    break;
+                if (nameNode == null || !nameNode.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                    break;
+                parts.Insert(0, nameNode.Token.Value);
+                offset += 2;
+            }
+
+            return string.Join(".", parts);
+        }
+
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
         {
             if (keyword == null || string.IsNullOrWhiteSpace(name)) return null;
