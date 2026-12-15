@@ -44,6 +44,10 @@ if (subject.add !== addToReceiver)
 if (subject.add(2, c: 4) !== 26)
     throw new Error("Object method receiver was not preserved.");
 
+const outer = { inner: subject };
+if (outer.inner.add(2, c: 4) !== 26)
+    throw new Error("A nested object method receiver was not preserved.");
+
 command sumCommand(a, b = 5) {
     return a + b;
 }
