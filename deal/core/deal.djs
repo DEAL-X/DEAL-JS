@@ -4,15 +4,11 @@ class DEAL {
     // Resolve metadata from the DEAL Engine's existing Keywords collection.
     // The Assembler stores parameter metadata on the function/identifier keyword.
     static getFunctionMetaData(fn) {
-        const engine = typeof application !== "undefined" ? application.Engine : null;
-        if (!engine)
-            throw new Error("The DEAL Engine is not available for function metadata lookup.");
-
         const name = fn && fn.name;
         if (!name)
             throw new TypeError("A named DEAL function is required for named arguments.");
 
-        const keyword = engine.GetFunction(name) || engine.GetIdentifier(name);
+        const keyword = application.Engine.GetKeywordOrCommand(name);
         const leaf = keyword && keyword.FirstLeaf();
         const metadata = leaf && leaf.MetaData;
 

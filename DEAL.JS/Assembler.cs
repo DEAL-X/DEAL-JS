@@ -1215,8 +1215,6 @@ namespace MiMFa.Engine.DEAL.JS
             return arguments;
         }
 
-
-
         private Node CreateNamedInvocation(Node callee, Node arguments, Node receiver = null, bool isMemberCall = false)
         {
             if (callee == null || arguments == null) return null;
@@ -1300,7 +1298,6 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.CreateBlockNode(properties.ToArray())
             );
         }
-
         private Dictionary<string, object> CreateFunctionMetaData(string name, Node signature)
         {
             var parameters = new List<Dictionary<string, object>>();
