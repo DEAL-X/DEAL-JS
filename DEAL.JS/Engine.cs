@@ -36,43 +36,43 @@ namespace MiMFa.Engine.DEAL.JS
             return base.Compile(input);
         }
 
-        public virtual bool SetActionCommand(Node node)
+        public virtual bool SetActionCommand(Node node, object metadata = null)
         {
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
                 list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
-            return ActionCommands.Set(node.Token.Type, node.Location, list.ToArray());
+            return ActionCommands.Set(node.Token.Type, node.Location, metadata, list.ToArray());
         }
         public virtual Keywords GetActionCommand(params string[] namesHierarchy)
         {
             return ActionCommands.Get(namesHierarchy.Select(n=>n.ToLower()).ToArray());
         }
 
-        public virtual bool SetFunctionCommand(Node node)
+        public virtual bool SetFunctionCommand(Node node, object metadata = null)
         {
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
                 list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
-            return FunctionCommands.Set(node.Token.Type, node.Location, list.ToArray());
+            return FunctionCommands.Set(node.Token.Type, node.Location, metadata, list.ToArray());
         }
         public virtual Keywords GetFunctionCommand(params string[] namesHierarchy)
         {
             return FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
 
-        public virtual bool SetDefinitionCommand(Node node)
+        public virtual bool SetDefinitionCommand(Node node, object metadata = null)
         {
-            return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location);
+            return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location, metadata);
         }
-        public virtual bool SetDefinitionCommand(string name, TokenType type, int location)
+        public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metadata = null)
         {
             string[] names = name.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
                 list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
-            return DefinitionCommands.Set(type, location, list.ToArray());
+            return DefinitionCommands.Set(type, location, metadata, list.ToArray());
         }
         public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy)
         {
