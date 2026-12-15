@@ -99,6 +99,18 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (Keywords.Get(token.Value, TokenType.FunctionKeyword) ?? GetFunctionCommand(token.Value) ?? null) != null);
 
 
+        public virtual Keywords GetFunction(params string[] namesHierarchy)
+        {
+            return Keywords.Get(TokenType.FunctionKeyword, namesHierarchy) ??
+                ActionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
+                FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
+        public virtual Keywords GetIdentifier(params string[] namesHierarchy)
+        {
+            return Keywords.Get(TokenType.IdentifierKeyword | TokenType.NamespaceKeyword, namesHierarchy) ??
+                DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
+
         public virtual Node TrimSeparators(Node node)
         {
             if (node.Is(NodeType.BlockStructure) && node.Token.Is("{")) return node;

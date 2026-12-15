@@ -26,7 +26,24 @@ namespace MiMFa.Engine.JavaScript
 
         public virtual bool Has(params string[] keysHierarchy) => Get(keysHierarchy) != null;
         public virtual bool Has(string name, TokenType type) => Get(name, type) != null;
-     
+
+        public virtual Keywords Get(TokenType type, params string[] keysHierarchy)
+        {
+            if (keysHierarchy.Length == 0)
+                if (type != (Type & type)) return null;
+                else return new Keywords(Name, Type, Locality) { MetaData = MetaData };
+            if (TryGetValue(keysHierarchy[0], out var k))
+            {
+                var n = k.Get(keysHierarchy.Skip(1).ToArray());
+                if (n != null)
+                {
+                    var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                    result.Add(k.Name.ToLower(), n);
+                    return result;
+                }
+            }
+            return null;
+        }
         public virtual Keywords Get(params string[] keysHierarchy)
         {
             if (keysHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
