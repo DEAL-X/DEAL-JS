@@ -40,6 +40,11 @@ namespace MiMFa.Net.Browsers
         public BrowserTab Tab => Session.Tab;
         public BrowserTabs Tabs => GetTabs();
 
+        public BrowserTab tab => Tab;
+        public BrowserPage page => Tab?.Page;
+        public BrowserWindow window => Tab?.Window;
+
+
         public Browser(string host = null, int? port = null, string driverPath = null, int? windowId = null, BrowserDriver driver = null)
         {
             Driver = driver ?? new ChromeDriver(host, port, driverPath);
