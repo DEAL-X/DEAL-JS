@@ -735,10 +735,11 @@ namespace MiMFa.Engine.DEAL.JS
                     return node;
                 else if (isArgumentStart && isFunctionCommand)
                 {
+                    var receiverName = GetMemberReceiverName(node, walker);
                     var argumentsNode = next.Is("(")
                         ? AssembleNode(walker)
                         : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
-                    return AssembleFunctionInvocation(node.Update(NodeType.CallStructure), argumentsNode, walker);
+                    return AssembleFunctionInvocation(node.Update(NodeType.CallStructure), argumentsNode, receiverName);
                 }
                 else if (!isDirect && isBounded && isFunctionCommand)
                     return node.Add(Engine.CreatePackNode());
@@ -752,10 +753,11 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 if (next?.Is("(") == true)
                 {
+                    var receiverName = GetMemberReceiverName(node, walker);
                     var argumentsNode = AssembleNode(walker);
                     if (walker.PeekProcedure()?.Is("{") == true)
                         return node.Add(argumentsNode).Update(NodeType.DefineStructure).Add(AssembleNode(walker));
-                    return AssembleFunctionInvocation(node, argumentsNode, walker);
+                    return AssembleFunctionInvocation(node, argumentsNode, receiverName);
                 }
                 else if (before?.Is(TokenType.ConcatenatorSymbol) == true) return node;
                 else if (next?.Is(TokenType.ConcatenatorSymbol) == true)
@@ -765,10 +767,11 @@ namespace MiMFa.Engine.DEAL.JS
             }
             if (!node.Is("this") && isArgumentStart && !isBounded)
             {
+                var receiverName = GetMemberReceiverName(node, walker);
                 var argumentsNode = next.Is("(")
                     ? AssembleNode(walker)
                     : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
-                return AssembleFunctionInvocation(node.Update(TokenType.FunctionKeyword, NodeType.CallStructure), argumentsNode, walker);
+                return AssembleFunctionInvocation(node.Update(TokenType.FunctionKeyword, NodeType.CallStructure), argumentsNode, receiverName);
             }
             else if (next?.Is(TokenType.Keyword) == true)
             {
@@ -794,7 +797,7 @@ namespace MiMFa.Engine.DEAL.JS
         /// list contains a top-level named argument. Positional calls retain
         /// their original AST and generated JavaScript.
         /// </summary>
-        private Node AssembleFunctionInvocation(Node callee, Node argumentList, NodeWalker walker)
+        private Node AssembleFunctionInvocation(Node callee, Node argumentList, string receiverName)
         {
             if (callee == null || argumentList == null || !argumentList.Is(NodeType.BlockStructure) || !argumentList.Token.Is("("))
                 return callee?.Add(argumentList);
@@ -840,7 +843,6 @@ namespace MiMFa.Engine.DEAL.JS
             if (!hasNamed)
                 return callee.Add(argumentList);
 
-            var receiverName = GetMemberReceiverName(callee, walker);
             Node callable;
             Node receiver = null;
             if (!string.IsNullOrEmpty(receiverName))
