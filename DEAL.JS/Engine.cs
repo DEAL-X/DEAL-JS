@@ -36,8 +36,18 @@ namespace MiMFa.Engine.DEAL.JS
             return base.Compile(input);
         }
 
+        private static object CreateEmptyCallableMetadata(string name)
+        {
+            return new Dictionary<string, object>
+            {
+                ["name"] = name,
+                ["parameters"] = new List<Dictionary<string, object>>()
+            };
+        }
+
         public virtual bool SetActionCommand(Node node, object metadata = null)
         {
+            if (metadata == null) metadata = CreateEmptyCallableMetadata(node.Token.Value);
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
@@ -51,6 +61,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         public virtual bool SetFunctionCommand(Node node, object metadata = null)
         {
+            if (metadata == null) metadata = CreateEmptyCallableMetadata(node.Token.Value);
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
