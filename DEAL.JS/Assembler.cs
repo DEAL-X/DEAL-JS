@@ -222,6 +222,46 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
+        private object CreateFunctionMetadata(string name, Node parameterList)
+        {
+            var parameters = new List<Dictionary<string, object>>();
+            if (parameterList != null)
+            {
+                var items = parameterList.Is(NodeType.BlockStructure) && parameterList.Token.Is("(")
+                    ? parameterList.Children
+                    : new[] { parameterList };
+                foreach (var item in items)
+                {
+                    if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
+                    var nameNode = item.Seek(n => n.Count == 0 && n.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword));
+                    if (nameNode == null) nameNode = item.FirstLeaf;
+                    if (nameNode == null || string.IsNullOrWhiteSpace(nameNode.Token.Value)) continue;
+                    var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
+                    var assignment = item.Seek(n => n.Token.Is("="));
+                    if (assignment != null && assignment.LastLeaf != null)
+                    {
+                        var value = assignment.LastLeaf.Token.Value;
+                        if (assignment.LastLeaf.Is(TokenType.StringData))
+                            parameter["default"] = value.Trim('"', '\'');
+                        else if (bool.TryParse(value, out var booleanValue))
+                            parameter["default"] = booleanValue;
+                        else if (value == "null")
+                            parameter["default"] = null;
+                        else if (double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numberValue))
+                            parameter["default"] = numberValue;
+                        else
+                            parameter["default"] = value;
+                    }
+                    parameters.Add(parameter);
+                }
+            }
+            return new Dictionary<string, object>
+            {
+                ["name"] = name,
+                ["parameters"] = parameters
+            };
+        }
+
         protected override Node AssembleNode(NodeWalker walker)
         {
             return base.AssembleNode(walker);
@@ -299,11 +339,15 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     if (next?.Is("(") == true && !cname.Value.Contains("."))
                     {
-                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
-                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
-                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
+                        // Assemble the parameter list before registering the callable so
+                        // its signature is stored with the existing Engine keyword entry.
+                        var parameterList = AssembleNode(walker);
+                        var metadata = CreateFunctionMetadata(cname.Token.Value, parameterList);
+                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
+                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
-                            cname.Add(AssembleNode(walker)),
+                            cname.Add(parameterList),
                             cname.Last.Count > 1 && walker.PeekProcedure()?.Is(AssignSigns) != true ? null :
                                     walker.PeekProcedure()?.Is(AssignSigns) == true ?
                                         Engine.CreateReturnedBlockNode(
