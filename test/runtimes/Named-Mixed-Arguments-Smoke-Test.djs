@@ -38,6 +38,9 @@ const subject = {
     add: addToReceiver
 };
 
+if (subject.add !== addToReceiver)
+    throw new Error("A function-valued object property was invoked instead of preserving its reference.");
+
 if (subject.add(2, c: 4) !== 26)
     throw new Error("Object method receiver was not preserved.");
 
