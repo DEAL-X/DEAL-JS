@@ -23,7 +23,12 @@ class DEAL {
                 : undefined;
         };
         const storedParameters = readMetadata(metadata, "parameters");
-        const parameters = storedParameters ? Array.from(storedParameters) : [];
+        const parameterCount = storedParameters
+            ? (storedParameters.length !== undefined ? storedParameters.length : storedParameters.Count)
+            : 0;
+        const parameters = [];
+        for (let i = 0; i < parameterCount; i++)
+            parameters.push(storedParameters[i]);
 
         const values = [];
         const assigned = new Set();
