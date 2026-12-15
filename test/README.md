@@ -22,6 +22,7 @@ The test helper compiles an input from Test/inputs/, writes the result to Test/o
 - Browser-Object-Model-Smoke-Test.js — exercises native window/document access, nested object references, indexed access, method invocation, and dynamic property assignment through the shared proxy.
 - Native-Web-Smoke-Test.js — exercises Fetch, local-file requests, browser navigation, abort handling, and request-body lifecycle.
 - Resource-Interop-Smoke-Test.js and File-Module-Interop-Smoke-Test.djs — verify direct JavaScript array binding to the targeted resource APIs with ClearScript array conversion enabled, and verify sibling module loading from a directory import.
+- Named-Mixed-Arguments-Smoke-Test.djs — verifies positional, named, mixed, and object-method calls, including default parameters and receiver preservation.
 
 The Console sample compatibility test also executes `Sample/tutorials/16-Synchronous-Response-Body.djs` to verify synchronous `Response.json()`/`text()`, the Promise-returning `textAsync()` counterpart, and consumed-body errors.
 

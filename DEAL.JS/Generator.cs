@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using System.Linq;
+using MiMFa.Engine.Model;
 
 namespace MiMFa.Engine.DEAL.JS
 {

@@ -49,30 +49,34 @@ namespace MiMFa.Engine.DEAL.JS
             return ActionCommands.Get(namesHierarchy.Select(n=>n.ToLower()).ToArray());
         }
 
-        public virtual bool SetFunctionCommand(Node node)
+        public virtual bool SetFunctionCommand(Node node) => SetFunctionCommand(node, null);
+        public virtual bool SetFunctionCommand(Node node, object metaData)
         {
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
                 list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
-            return FunctionCommands.Set(node.Token.Type, node.Location, list.ToArray());
+            return FunctionCommands.Set(node.Token.Type, node.Location, metaData, list.ToArray());
         }
         public virtual Keywords GetFunctionCommand(params string[] namesHierarchy)
         {
             return FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
 
-        public virtual bool SetDefinitionCommand(Node node)
+        public virtual bool SetDefinitionCommand(Node node) => SetDefinitionCommand(node, null);
+        public virtual bool SetDefinitionCommand(Node node, object metaData)
         {
-            return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location);
+            return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location, metaData);
         }
         public virtual bool SetDefinitionCommand(string name, TokenType type, int location)
+            => SetDefinitionCommand(name, type, location, null);
+        public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metaData)
         {
             string[] names = name.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
                 list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
-            return DefinitionCommands.Set(type, location, list.ToArray());
+            return DefinitionCommands.Set(type, location, metaData, list.ToArray());
         }
         public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy)
         {
@@ -113,6 +117,24 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual bool IsAcceptors(Node node) => IsAcceptors(node?.Token);
         public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (Keywords.Get(token.Value, TokenType.FunctionKeyword) ?? GetFunctionCommand(token.Value) ?? null) != null);
 
+        public virtual Keywords GetKeywordOrCommand(params string[] namesHierarchy)
+        {
+            return Keywords.Get(namesHierarchy) ??
+                ActionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
+                FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
+                DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
+        public virtual Keywords GetFunctionKeywordOrCommand(params string[] namesHierarchy)
+        {
+            return Keywords.Get(TokenType.FunctionKeyword, namesHierarchy) ??
+                ActionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
+                FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
+        public virtual Keywords GetIdentifierKeywordOrCommand(params string[] namesHierarchy)
+        {
+            return Keywords.Get(TokenType.IdentifierKeyword | TokenType.NamespaceKeyword, namesHierarchy) ??
+                DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
 
         public virtual Node TrimSeparators(Node node)
         {
