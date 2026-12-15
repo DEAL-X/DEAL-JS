@@ -15,9 +15,15 @@ class DEAL {
             ? engine.GetKeywordOrCommand(functionName)
             : null;
         const metadata = entry ? entry.MetaData : null;
-        const parameters = metadata && metadata.parameters
-            ? Array.from(metadata.parameters)
-            : [];
+        const readMetadata = (value, key) => {
+            if (value == null) return undefined;
+            const upperKey = key.charAt(0).toUpperCase() + key.slice(1);
+            return value[key] !== undefined ? value[key]
+                : value[upperKey] !== undefined ? value[upperKey]
+                : undefined;
+        };
+        const storedParameters = readMetadata(metadata, "parameters");
+        const parameters = storedParameters ? Array.from(storedParameters) : [];
 
         const values = [];
         const assigned = new Set();
@@ -26,7 +32,7 @@ class DEAL {
             if (/^(0|[1-9]\\d*)$/.test(key)) {
                 index = Number(key);
             } else {
-                index = parameters.findIndex(parameter => parameter.name === key);
+                index = parameters.findIndex(parameter => readMetadata(parameter, "name") === key);
                 if (index < 0)
                     throw new Error("Unknown named argument '" + key + "' for function '" + functionName + "'.");
             }
