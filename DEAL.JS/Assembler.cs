@@ -234,7 +234,7 @@ namespace MiMFa.Engine.DEAL.JS
                 {
                     if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
                     var nameNode = item.Seek(n => n.Count == 0 && n.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword));
-                    if (nameNode == null) nameNode = item.FirstLeaf;
+                    if (nameNode == null) nameNode = item.Seek(n => n.Count == 0);
                     if (nameNode == null || string.IsNullOrWhiteSpace(nameNode.Token.Value)) continue;
                     var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
                     var assignment = item.Seek(n => n.Token.Is("="));
