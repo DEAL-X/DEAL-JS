@@ -80,47 +80,47 @@ namespace MiMFa.Engine.DEAL.JS
 
         private static bool IsCodePosition(string source, int target)
         {
-            char quote = '\\0';
+            char quote = '\0';
             bool escaped = false, lineComment = false, blockComment = false;
             for (int i = 0; i < target; i++)
             {
-                char c = source[i], next = i + 1 < target ? source[i + 1] : '\\0';
-                if (lineComment) { if (c == '\\n') lineComment = false; continue; }
+                char c = source[i], next = i + 1 < target ? source[i + 1] : '\0';
+                if (lineComment) { if (c == '\n') lineComment = false; continue; }
                 if (blockComment) { if (c == '*' && next == '/') { blockComment = false; i++; } continue; }
-                if (quote != '\\0')
+                if (quote != '\0')
                 {
                     if (escaped) escaped = false;
-                    else if (c == '\\\\') escaped = true;
-                    else if (c == quote) quote = '\\0';
+                    else if (c == '\\') escaped = true;
+                    else if (c == quote) quote = '\0';
                     continue;
                 }
                 if (c == '/' && next == '/') { lineComment = true; i++; continue; }
                 if (c == '/' && next == '*') { blockComment = true; i++; continue; }
-                if (c == '"' || c == '\\'' || c == '`') quote = c;
+                if (c == '"' || c == '\'' || c == '`') quote = c;
             }
-            return quote == '\\0' && !lineComment && !blockComment;
+            return quote == '\0' && !lineComment && !blockComment;
         }
 
         private static int FindCallClose(string source, int opening)
         {
             int depth = 0;
-            char quote = '\\0';
+            char quote = '\0';
             bool escaped = false, lineComment = false, blockComment = false;
             for (int i = opening; i < source.Length; i++)
             {
-                char c = source[i], next = i + 1 < source.Length ? source[i + 1] : '\\0';
-                if (lineComment) { if (c == '\\n') lineComment = false; continue; }
+                char c = source[i], next = i + 1 < source.Length ? source[i + 1] : '\0';
+                if (lineComment) { if (c == '\n') lineComment = false; continue; }
                 if (blockComment) { if (c == '*' && next == '/') { blockComment = false; i++; } continue; }
-                if (quote != '\\0')
+                if (quote != '\0')
                 {
                     if (escaped) escaped = false;
-                    else if (c == '\\\\') escaped = true;
-                    else if (c == quote) quote = '\\0';
+                    else if (c == '\\') escaped = true;
+                    else if (c == quote) quote = '\0';
                     continue;
                 }
                 if (c == '/' && next == '/') { lineComment = true; i++; continue; }
                 if (c == '/' && next == '*') { blockComment = true; i++; continue; }
-                if (c == '"' || c == '\\'' || c == '`') { quote = c; continue; }
+                if (c == '"' || c == '\'' || c == '`') { quote = c; continue; }
                 if (c == '(') depth++;
                 else if (c == ')' && --depth == 0) return i;
             }
@@ -131,23 +131,23 @@ namespace MiMFa.Engine.DEAL.JS
         {
             var result = new List<string>();
             int start = 0, round = 0, square = 0, curly = 0;
-            char quote = '\\0';
+            char quote = '\0';
             bool escaped = false, lineComment = false, blockComment = false;
             for (int i = 0; i < source.Length; i++)
             {
-                char c = source[i], next = i + 1 < source.Length ? source[i + 1] : '\\0';
-                if (lineComment) { if (c == '\\n') lineComment = false; continue; }
+                char c = source[i], next = i + 1 < source.Length ? source[i + 1] : '\0';
+                if (lineComment) { if (c == '\n') lineComment = false; continue; }
                 if (blockComment) { if (c == '*' && next == '/') { blockComment = false; i++; } continue; }
-                if (quote != '\\0')
+                if (quote != '\0')
                 {
                     if (escaped) escaped = false;
-                    else if (c == '\\\\') escaped = true;
-                    else if (c == quote) quote = '\\0';
+                    else if (c == '\\') escaped = true;
+                    else if (c == quote) quote = '\0';
                     continue;
                 }
                 if (c == '/' && next == '/') { lineComment = true; i++; continue; }
                 if (c == '/' && next == '*') { blockComment = true; i++; continue; }
-                if (c == '"' || c == '\\'' || c == '`') { quote = c; continue; }
+                if (c == '"' || c == '\'' || c == '`') { quote = c; continue; }
                 if (c == '(') round++;
                 else if (c == ')') round--;
                 else if (c == '[') square++;
