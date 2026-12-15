@@ -886,16 +886,13 @@ namespace MiMFa.Engine.DEAL.JS
             value = null;
             if (node == null) return false;
 
-            if (node.Count > 1 && node.Is(NodeType.Depend) && node.Child(0).Is(":"))
+            if (node.Count > 2 && node.Is(NodeType.Depend) && node.Child(1).Is(":"))
             {
-                // A grouped ':' expression is only a named argument when
-                // its key was retained as the first child.
-                if (node.Count > 2)
-                {
-                    key = node.Child(0);
-                    value = node.Last;
-                    return true;
-                }
+                // Some assemblers retain the complete key : value triple
+                // inside one dependent expression node.
+                key = node.Child(0);
+                value = node.Last;
+                return true;
             }
 
             return false;
