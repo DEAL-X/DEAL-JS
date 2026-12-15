@@ -1,49 +1,57 @@
 // Runtime support for named and mixed function arguments.
-var __dealFunctionMetadata = new WeakMap();
-
 class DEAL {
 
-    static register(fn, metadata) {
-        if (typeof fn !== "function")
-            throw new TypeError("DEAL.register expects a function.");
-        if (!metadata || !Array.isArray(metadata.parameters))
-            throw new TypeError("Invalid DEAL function metadata.");
-        __dealFunctionMetadata.set(fn, metadata);
-        return fn;
-    }
+    // Resolve metadata from the DEAL Engine's existing Keywords collection.
+    // The Assembler stores parameter metadata on the function/identifier keyword.
+    static getFunctionMetaData(fn) {
+        const engine = typeof application !== "undefined" ? application.Engine : null;
+        if (!engine)
+            throw new Error("The DEAL Engine is not available for function metadata lookup.");
 
-    // Bind a method receiver while carrying metadata to the bound function.
-    static bind(fn, self) {
-        if (typeof fn !== "function")
-            throw new TypeError("DEAL.bind expects a function.");
-        const bound = fn.bind(self);
-        const metadata = __dealFunctionMetadata.get(fn);
-        if (metadata) __dealFunctionMetadata.set(bound, metadata);
-        return bound;
+        const name = fn && fn.name;
+        if (!name)
+            throw new TypeError("A named DEAL function is required for named arguments.");
+
+        const keyword = engine.GetFunction(name) || engine.GetIdentifier(name);
+        const leaf = keyword && keyword.FirstLeaf();
+        const metadata = leaf && leaf.MetaData;
+
+        if (!metadata || !Array.isArray(metadata.parameters))
+            throw new TypeError("No DEAL parameter metadata was found for function '" + name + "'.");
+
+        return metadata;
     }
 
     // Resolve a member and bind it with one evaluation of the receiver.
+    // Preserve the member name so GetFunction can locate its Keywords entry.
     static bindMember(self, property) {
         if (self == null)
             throw new TypeError("DEAL.bindMember expects a non-null receiver.");
-        return this.bind(self[property], self);
+
+        const fn = self[property];
+        if (typeof fn !== "function")
+            throw new TypeError("DEAL.bindMember expects a function member.");
+
+        const bound = fn.bind(self);
+        Object.defineProperty(bound, "name", {
+            value: String(property),
+            configurable: true
+        });
+        return bound;
     }
 
     static invoke(fn, args = []) {
         if (typeof fn !== "function")
             throw new TypeError("DEAL.invoke expects a function.");
 
-        // Positional calls can use the native path without signature metadata.
+        // Positional calls do not require metadata.
         if (Array.isArray(args))
             return fn.apply(undefined, args);
 
         if (args === null || typeof args !== "object")
             throw new TypeError("DEAL.invoke arguments must be an array or an object.");
 
-        const metadata = __dealFunctionMetadata.get(fn);
-        if (!metadata || !Array.isArray(metadata.parameters))
-            throw new TypeError("No DEAL parameter metadata is registered for this function.");
-
+        const metadata = this.getFunctionMetaData(fn);
         const parameters = metadata.parameters;
         const values = new Array(parameters.length);
         const supplied = new Array(parameters.length).fill(false);
@@ -75,17 +83,13 @@ class DEAL {
             values[index] = args[key];
         }
 
-        // Defaults are retained in metadata for reflection. Passing undefined for
-        // omitted values also lets native JavaScript default expressions execute
-        // in their original lexical environment (including per-call expressions).
+        // Omitted values are passed as undefined so native JS default expressions
+        // still run in their original lexical environment.
         for (let index = 0; index < parameters.length; index++) {
             if (supplied[index]) continue;
             const parameter = parameters[index];
             values[index] = undefined;
             if (Object.prototype.hasOwnProperty.call(parameter, "default")) {
-                // Literal defaults can be materialized from metadata. For
-                // expression defaults, undefined intentionally delegates to
-                // the function's native default expression and lexical scope.
                 try {
                     if (typeof parameter.default === "string")
                         values[index] = JSON.parse(parameter.default);
