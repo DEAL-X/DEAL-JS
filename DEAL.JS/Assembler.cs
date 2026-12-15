@@ -892,7 +892,17 @@ namespace MiMFa.Engine.DEAL.JS
 
             for (int i = 1; i < node.Count; i++)
             {
-                if (TryGetNamedArgumentValue(node.Child(i), out value))
+                // A top-level '?' before this ':' identifies a ternary
+                // expression, not a named argument. A ternary nested inside
+                // the named value remains below the ':' node and is allowed.
+                bool isTernaryColon = false;
+                for (int j = 0; j < i; j++)
+                    if (node.Child(j).Is("?"))
+                    {
+                        isTernaryColon = true;
+                        break;
+                    }
+                if (!isTernaryColon && TryGetNamedArgumentValue(node.Child(i), out value))
                 {
                     key = node.Child(i - 1);
                     return true;
