@@ -29,27 +29,42 @@ namespace MiMFa.Engine.JavaScript
      
         public virtual Keywords Get(params string[] keysHierarchy)
         {
-            if (keysHierarchy.Length == 0) return new Keywords(Name, Type, Locality);
+            if (keysHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
             if (TryGetValue(keysHierarchy[0], out var k)) {
                 var n = k.Get(keysHierarchy.Skip(1).ToArray());
-                if (n != null) return new Keywords(Name, Type, Locality) { { k.Name.ToLower(), n} };
+                if (n != null)
+                {
+                    var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                    result.Add(k.Name.ToLower(), n);
+                    return result;
+                }
             }
             return null;
         }
         public virtual Keywords Get(params int[] localitiesHierarchy)
         {
-            if (localitiesHierarchy.Length == 0) return new Keywords(Name, Type, Locality);
+            if (localitiesHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
             var l = localitiesHierarchy[0];
             var f = this.FirstOrDefault((k) => k.Value.Locality == l).Value?.Get(localitiesHierarchy.Skip(1).ToArray());
-            if(f != null) return new Keywords(Name, Type, Locality) { { f.Name.ToLower(), f } };
+            if(f != null)
+            {
+                var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                result.Add(f.Name.ToLower(), f);
+                return result;
+            }
             return null;
         }
         public virtual Keywords Get(params TokenType[] typeHierarchy)
         {
-            if (typeHierarchy.Length == 0) return new Keywords(Name, Type, Locality);
+            if (typeHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
             var type = typeHierarchy[0];
             var f = this.FirstOrDefault((k) => (k.Value.Type & type) == type).Value?.Get(typeHierarchy.Skip(1).ToArray());  
-            if(f != null) return new Keywords(Name, Type, Locality) { { f.Name.ToLower(), f } };
+            if(f != null)
+            {
+                var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                result.Add(f.Name.ToLower(), f);
+                return result;
+            }
             return null;
         }
         public virtual Keywords Get(string name, TokenType type)
@@ -72,10 +87,13 @@ namespace MiMFa.Engine.JavaScript
                 this[key].Locality = location;
                 this[key].MetaData = metaData;
             }
-            else this[key] = new Keywords(name, type, location);
+            else this[key] = new Keywords(name, type, location) { MetaData = metaData };
             return true;
         }
         public virtual bool Set(TokenType type, int location, params KeyValuePair<string,string>[] keyNames)
+            => Set(type, location, null, keyNames);
+
+        public virtual bool Set(TokenType type, int location, object metaData, params KeyValuePair<string,string>[] keyNames)
         {
             if (keyNames.Length == 0) return false;
             if (this.ContainsKey(keyNames[0].Key))
@@ -83,10 +101,11 @@ namespace MiMFa.Engine.JavaScript
                 this[keyNames[0].Key].Name = keyNames[0].Value;
                 this[keyNames[0].Key].Type = type;
                 this[keyNames[0].Key].Locality = location;
+                this[keyNames[0].Key].MetaData = metaData;
             }
-            else this[keyNames[0].Key] = new Keywords(keyNames[0].Value, type, location);
+            else this[keyNames[0].Key] = new Keywords(keyNames[0].Value, type, location) { MetaData = metaData };
             if (keyNames.Length == 1) return true;
-            return this[keyNames[0].Key].Set(type, location, keyNames.Skip(1).ToArray());
+            return this[keyNames[0].Key].Set(type, location, metaData, keyNames.Skip(1).ToArray());
         }
         public virtual bool Set(Keywords keyword)
         {

@@ -1,3 +1,5 @@
+use ./deal;
+
 reserve parseint as "parseInt";
 reserve parsefloat as "parseFloat";
 reserve alert as "alert";
