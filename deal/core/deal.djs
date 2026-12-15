@@ -4,7 +4,10 @@ class DEAL {
     // Resolve metadata from the DEAL Engine's existing Keywords collection.
     // The Assembler stores parameter metadata on the function/identifier keyword.
     static getFunctionMetaData(fn) {
-        const name = fn && fn.name;
+        const runtimeName = fn && fn.name;
+        const name = runtimeName && runtimeName.startsWith("bound ")
+            ? runtimeName.substring(6)
+            : runtimeName;
         if (!name)
             throw new TypeError("A named DEAL function is required for named arguments.");
 
@@ -18,31 +21,13 @@ class DEAL {
         return metadata;
     }
 
-    // Resolve a member and bind it with one evaluation of the receiver.
-    // Preserve the member name so GetFunction can locate its Keywords entry.
-    static bindMember(self, property) {
-        if (self == null)
-            throw new TypeError("DEAL.bindMember expects a non-null receiver.");
-
-        const fn = self[property];
-        if (typeof fn !== "function")
-            throw new TypeError("DEAL.bindMember expects a function member.");
-
-        const bound = fn.bind(self);
-        Object.defineProperty(bound, "name", {
-            value: String(property),
-            configurable: true
-        });
-        return bound;
-    }
-
-    static invoke(fn, args = []) {
+    static invoke(fn, args = [], thisArg = undefined) {
         if (typeof fn !== "function")
             throw new TypeError("DEAL.invoke expects a function.");
 
         // Positional calls do not require metadata.
         if (Array.isArray(args))
-            return fn.apply(undefined, args);
+            return fn.apply(thisArg, args);
 
         if (args === null || typeof args !== "object")
             throw new TypeError("DEAL.invoke arguments must be an array or an object.");
@@ -97,6 +82,6 @@ class DEAL {
             }
         }
 
-        return fn.apply(undefined, values);
+        return fn.apply(thisArg, values);
     }
 }
