@@ -299,7 +299,7 @@ namespace MiMFa.Engine.DEAL.JS
                         else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
                         next = walker.PeekProcedure();
                     }
-                    if (next?.Is("(") == true && !cname.Value.Contains("."))
+                    if (next?.Is("(") == true)
                     {
                         var signature = AssembleNode(walker);
                         var metaData = CreateFunctionMetaData(cname.Token.Value, signature);
@@ -1259,7 +1259,7 @@ namespace MiMFa.Engine.DEAL.JS
                 }
                 else
                 {
-                    key = Engine.CreateNode(positionalIndex.ToString(), TokenType.NumberData);
+                    key = Engine.CreateNode(positionalIndex.ToString(), TokenType.StringData);
                     value = argument.Clone();
                     positionalIndex++;
                 }
@@ -1268,35 +1268,38 @@ namespace MiMFa.Engine.DEAL.JS
 
             Node target = callee.Clone();
             var targetName = callee.Token?.Value ?? "";
+            bool isBoundMember = false;
             var separator = targetName.LastIndexOf('.');
             if (separator > 0 && separator < targetName.Length - 1)
             {
                 var methodReceiver = targetName.Substring(0, separator);
-                var methodName = targetName.Substring(separator + 1);
                 target = Engine.CreateNode(
-                    "DEAL.bindMember(" + methodReceiver + ", " +
-                    Newtonsoft.Json.JsonConvert.ToString(methodName) + ")",
+                    targetName + ".bind(" + methodReceiver + ")",
                     TokenType.Unknown,
                     NodeType.Chunk
                 );
+                isBoundMember = true;
             }
             else if (isMemberCall && receiver != null)
             {
-                target = Engine.CreateCallFunctionNode(
-                    "DEAL.bindMember",
-                    receiver.Clone(),
-                    Engine.CreateNode(
-                        Newtonsoft.Json.JsonConvert.ToString(targetName),
-                        TokenType.StringData
-                    )
+                var methodReceiver = receiver.ToString("");
+                target = Engine.CreateNode(
+                    methodReceiver + "." + targetName + ".bind(" + methodReceiver + ")",
+                    TokenType.Unknown,
+                    NodeType.Chunk
                 );
+                isBoundMember = true;
             }
 
-            return Engine.CreateCallFunctionNode(
-                "DEAL.invoke",
+            var invokeArguments = new List<Node>
+            {
                 target,
                 Engine.CreateBlockNode(properties.ToArray())
-            );
+            };
+            if (!isBoundMember)
+                invokeArguments.Add(Engine.CreateNode("this", TokenType.Keyword));
+
+            return Engine.CreateCallFunctionNode("DEAL.invoke", invokeArguments.ToArray());
         }
         private Dictionary<string, object> CreateFunctionMetaData(string name, Node signature)
         {
@@ -1304,7 +1307,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (signature == null) return new Dictionary<string, object>
             {
                 { "name", name },
-                { "parameters", parameters }
+                { "parameters", parameters.ToArray() }
             };
 
             var groups = new List<List<Node>> { new List<Node>() };
