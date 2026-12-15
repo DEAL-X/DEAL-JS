@@ -1385,7 +1385,7 @@ namespace MiMFa.Engine.DEAL.JS
             return new Dictionary<string, object>
             {
                 { "name", name },
-                { "parameters", parameters }
+                { "parameters", parameters.ToArray() }
             };
         }
 
