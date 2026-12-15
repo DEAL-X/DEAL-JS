@@ -813,24 +813,23 @@ namespace MiMFa.Engine.DEAL.JS
                 if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment))
                     continue;
 
-                // In the JavaScript Assembler a named pair is represented as
-                // the preceding key node followed by a dependent ':' node
-                // whose child is the value expression.
-                if (i + 1 < items.Count && TryGetNamedArgumentValue(items[i + 1], out var namedValue))
-                {
-                    var key = item.Clone();
-                    properties.Add(new KeyValuePair<Node, Node>(key, namedValue.Clone()));
-                    hasNamed = true;
-                    i++;
-                    continue;
-                }
-
-                // Also accept a complete pair node in case an upstream
-                // assembler version groups the key and ':' expression.
+                // The JavaScript scope assembler groups each comma-separated
+                // argument into a Chunk. A named argument therefore appears
+                // as [name, dependent(: value), ...] inside that Chunk.
                 if (TryGetCompleteNamedArgument(item, out var completeKey, out var completeValue))
                 {
                     properties.Add(new KeyValuePair<Node, Node>(completeKey.Clone(), completeValue.Clone()));
                     hasNamed = true;
+                    continue;
+                }
+
+                // Retain compatibility with ASTs that expose the key and
+                // dependent ':' node as adjacent argument-list children.
+                if (i + 1 < items.Count && TryGetNamedArgumentValue(items[i + 1], out var namedValue))
+                {
+                    properties.Add(new KeyValuePair<Node, Node>(item.Clone(), namedValue.Clone()));
+                    hasNamed = true;
+                    i++;
                     continue;
                 }
 
@@ -888,13 +887,16 @@ namespace MiMFa.Engine.DEAL.JS
             value = null;
             if (node == null) return false;
 
-            if (node.Count > 2 && node.Is(NodeType.Depend) && node.Child(1).Is(":"))
+            if (!node.Is(NodeType.Chunk) || node.Count < 2)
+                return false;
+
+            for (int i = 1; i < node.Count; i++)
             {
-                // Some assemblers retain the complete key : value triple
-                // inside one dependent expression node.
-                key = node.Child(0);
-                value = node.Last;
-                return true;
+                if (TryGetNamedArgumentValue(node.Child(i), out value))
+                {
+                    key = node.Child(i - 1);
+                    return true;
+                }
             }
 
             return false;
