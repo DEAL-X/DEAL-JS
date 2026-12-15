@@ -16,6 +16,9 @@ if (!sumParameters || sumParameterCount !== 3 || sumParameters[1]["name"] !== "b
 if (sum(2, 1, 4) !== 7)
     throw new Error("Positional calls must remain unchanged.");
 
+if (sum(true ? 2 : 3, 1, 4) !== 16)
+    throw new Error("A ternary colon was mistaken for a named argument.");
+
 if (sum(a: 2, c: 4) !== 16)
     throw new Error("Named arguments or metadata lookup failed.");
 
