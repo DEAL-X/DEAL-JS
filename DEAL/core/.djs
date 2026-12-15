@@ -5,4 +5,4 @@ reserve math = "Math";
 reserve string = "String";
 reserve json = "JSON";
 
-use ./deal;
+use deal/core/deal;
