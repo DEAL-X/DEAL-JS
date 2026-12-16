@@ -1,9 +1,9 @@
 use deal/core;
 
 // Import the public selectors along with the shared selector helpers.
-use deal/select/all;
-use deal/select/any;
-use deal/select/one;
+use deal/query/all;
+use deal/query/any;
+use deal/query/one;
 
 function detect_Selector_Arguments() {
     if (arguments.length <= 0) return [null, typeof document !== "undefined" ? document : null];

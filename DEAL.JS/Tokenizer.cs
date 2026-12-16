@@ -226,10 +226,14 @@ namespace MiMFa.Engine.DEAL.JS
                         case "order":
                         case "distinct":
                         case "limit":
+                        case "offset":
                             ReservesScrubber(word);
                             walker.Move(word.Length);
                             return GetAcceptedToken(TokenType.Suffix, word, location);
 
+                        case "insert":
+                        case "delete":
+                        case "update":
                         case "select":
                         case "collect":
                             ReservesScrubber(word);
@@ -295,6 +299,11 @@ namespace MiMFa.Engine.DEAL.JS
                         if (!string.IsNullOrWhiteSpace(walker.Current))
                             tech = string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"\w")));
                         var value = string.Concat(walker.WalkUntil(ch => ch == "`" && walker.Peek(1) == "`" && walker.Peek(2) == "`"));
+                        if (string.IsNullOrWhiteSpace(value) || !value.Contains("\n"))
+                        {
+                            value = tech + value;
+                            tech = null;
+                        }
                         walker.Move(3);
                         switch (tech)
                         {

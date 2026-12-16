@@ -36,8 +36,18 @@ namespace MiMFa.Engine.DEAL.JS
             return base.Compile(input);
         }
 
+        private static object CreateEmptyCallableMetadata(string name)
+        {
+            return new Dictionary<string, object>
+            {
+                ["name"] = name,
+                ["parameters"] = new List<Dictionary<string, object>>()
+            };
+        }
+
         public virtual bool SetActionCommand(Node node, object metadata = null)
         {
+            if (metadata == null) metadata = CreateEmptyCallableMetadata(node.Token.Value);
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
@@ -51,6 +61,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         public virtual bool SetFunctionCommand(Node node, object metadata = null)
         {
+            if (metadata == null) metadata = CreateEmptyCallableMetadata(node.Token.Value);
             string[] names = node.Token.Value.Split('.');
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
@@ -197,13 +208,27 @@ namespace MiMFa.Engine.DEAL.JS
             if (children[0].Is(NodeType.Structure) && !children[0].Is(NodeType.CallStructure) || IsGlobalNeeder(children[0])) return CreateBlockNode(children[0]);
             return TrimSeparators(CreatePackNode(children[0]));
         }
-        public virtual Node CreateCallNode(Node node, params Node[] args)
+        public virtual Node CreateArgumentsPackNode(params Node[] children)
         {
-            return CreateNode("", TrimSeparators(node), CreatePackNode(args));
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("(")) return children[0];
+            List<Node> newchildren = children.ToList();
+            children = new Node[0];
+            Node comma = CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append);
+            for (int i = newchildren.Count - 1; i > 0; i--)
+                newchildren.Insert(i, comma.Clone());
+            return new Node(new Token(TokenType.Scope, "("), NodeType.BlockStructure, newchildren.ToArray());
+        }
+        public virtual Node CreateCallNode(Node node, Node pack = null)
+        {
+            return CreateNode("", TrimSeparators(node),  CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
+        }
+        public virtual Node CreateCallNode(string name, Node pack = null)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
         }
         public virtual Node CreateCallFunctionNode(string name, params Node[] args)
         {
-            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreatePackNode(args));
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreateArgumentsPackNode(args));
         }
         public virtual Node CreateDefineIdentifierNode(string name, Node value, string state = "var")
         {

@@ -7,9 +7,9 @@ Reserve every = "for";
 # scrapeMap
     Try to open browser, then
         Every url /* The URL of the website */ of list,
-            * await browser.tab.load(url),
+            * await browser.Load(url),
             * Then begin
-                * Append all keys>table>h2 from document keys, to destination;
+                * Append all keys>table>h2 from browser.Tab.Window.document keys, to destination;
                 * Log success `The ${url} loaded successfully`;
                 * End,
             * Otherwise log error `Could not load ${url}`,
@@ -102,4 +102,4 @@ var func3 = async function (inp) {
 }
 const car = {type : "Fiat", model : "500", color : "white"};
 let **myCar** = new Model(car ?? {firstName : "John", lastName : "Doe", age : 50});
-window.document.getElementById("demo").innerHTML = await func2(myCar show);
+browser.Tab.Window.document.getElementById("demo").innerHTML = await func2(myCar show);

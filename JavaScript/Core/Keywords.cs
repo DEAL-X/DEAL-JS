@@ -37,7 +37,7 @@ namespace MiMFa.Engine.JavaScript
                 var n = k.Get(keysHierarchy.Skip(1).ToArray());
                 if (n != null)
                 {
-                    var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                    var result = new Keywords(Name, Type, Locality) { MetaData = n.MetaData };
                     result.Add(k.Name.ToLower(), n);
                     return result;
                 }
@@ -52,7 +52,7 @@ namespace MiMFa.Engine.JavaScript
                 var n = k.Get(keysHierarchy.Skip(1).ToArray());
                 if (n != null)
                 {
-                    var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                    var result = new Keywords(Name, Type, Locality) { MetaData = n.MetaData };
                     result.Add(k.Name.ToLower(), n);
                     return result;
                 }
@@ -66,7 +66,7 @@ namespace MiMFa.Engine.JavaScript
             var f = this.FirstOrDefault((k) => k.Value.Locality == l).Value?.Get(localitiesHierarchy.Skip(1).ToArray());
             if (f != null)
             {
-                var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                var result = new Keywords(Name, Type, Locality) { MetaData = f.MetaData };
                 result.Add(f.Name.ToLower(), f);
                 return result;
             }
@@ -79,7 +79,7 @@ namespace MiMFa.Engine.JavaScript
             var f = this.FirstOrDefault((k) => (k.Value.Type & type) == type).Value?.Get(typeHierarchy.Skip(1).ToArray());
             if (f != null)
             {
-                var result = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+                var result = new Keywords(Name, Type, Locality) { MetaData = f.MetaData };
                 result.Add(f.Name.ToLower(), f);
                 return result;
             }
