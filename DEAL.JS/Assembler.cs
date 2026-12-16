@@ -775,9 +775,19 @@ namespace MiMFa.Engine.DEAL.JS
             }
             else if (next?.Is(TokenType.Keyword) == true)
             {
+                var qualifiedChild = NormalCompactAssembleNode(walker);
+
+                // A whitespace-qualified named call is rewritten while its
+                // final member is assembled. Do not leave the outer namespace
+                // nodes in front of that standalone DEAL.invoke expression:
+                // the invocation already contains the complete bound callee.
+                if (qualifiedChild?.Is(NodeType.CallStructure) == true &&
+                    string.Equals(qualifiedChild.Token.Value, "DEAL.invoke", StringComparison.Ordinal))
+                    return qualifiedChild;
+
                 node.Update(TokenType.NamespaceKeyword, NodeType.CallStructure).AddRange(
                     Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
-                    NormalCompactAssembleNode(walker)
+                    qualifiedChild
                 );
                 if (
                     before?.Is(TokenType.NamespaceKeyword) == true &&
