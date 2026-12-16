@@ -1,35 +1,29 @@
 use ./browser;
 
-function WEB_loadResult(page) {
-    current = page && page.Url != null ? String(page.Url) : null;
-    _WEB_navigationEntries = current === null ? [] : [current];
-    _WEB_navigationIndex = current === null ? -1 : 0;
-    back = null;
-    next = null;
-    loaded = current !== null;
-    BROWSER_initializeHandlers(true);
-    return page;
-}
-
 command #load:start() {
-    loaded = false;
+    application.Engine.Browser.SetLoaded(false);
     try {
-        if(arguments.length <= 0) return BROWSER_initializeHandlers(false);
-        return WEB_loadResult(application.Engine.Browser.Load(...arguments));
+        if(arguments.length <= 0) return;
+        const page = application.Engine.Browser.Load(...arguments);
+        if (page) application.Engine.Browser.UpdateNavigation(page.Url, false);
+        application.Engine.Browser.SetLoaded(page != null);
+        return page;
     } catch (reason) {
-        loaded = false;
+        application.Engine.Browser.SetLoaded(false);
         throw reason;
     }
 }
 
 async command #loadAsync:start() {
-    loaded = false;
+    application.Engine.Browser.SetLoaded(false);
     try {
-        if(arguments.length <= 0) return BROWSER_initializeHandlers(false);
+        if(arguments.length <= 0) return;
         const page = await application.Engine.Browser.LoadAsync(...arguments);
-        return WEB_loadResult(page);
+        if (page) application.Engine.Browser.UpdateNavigation(page.Url, false);
+        application.Engine.Browser.SetLoaded(page != null);
+        return page;
     } catch (reason) {
-        loaded = false;
+        application.Engine.Browser.SetLoaded(false);
         throw reason;
     }
 }

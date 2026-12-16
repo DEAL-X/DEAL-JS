@@ -299,6 +299,11 @@ namespace MiMFa.Engine.DEAL.JS
                         if (!string.IsNullOrWhiteSpace(walker.Current))
                             tech = string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"\w")));
                         var value = string.Concat(walker.WalkUntil(ch => ch == "`" && walker.Peek(1) == "`" && walker.Peek(2) == "`"));
+                        if (string.IsNullOrWhiteSpace(value) || !value.Contains("\n"))
+                        {
+                            value = tech + value;
+                            tech = null;
+                        }
                         walker.Move(3);
                         switch (tech)
                         {

@@ -317,7 +317,7 @@ namespace MiMFa.Engine.DEAL.JS
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                         yield break;
                     }
-                    token.Type = TokenType.Statement;
+                    token.Update(TokenType.Statement);
                     break;
                 case "insert":
                     if (walker.Current?.Is(",", "in", "into") == true)
@@ -325,7 +325,7 @@ namespace MiMFa.Engine.DEAL.JS
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                         yield break;
                     }
-                    token.Type = TokenType.Keyword;
+                    token.Update(TokenType.Keyword);
                     break;
                 case "update":
                 case "select":

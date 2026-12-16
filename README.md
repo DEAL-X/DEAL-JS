@@ -735,54 +735,41 @@ Selectors describe what should be selected, but not only DOM elements, potential
 
 ### Handlers
 There are multiple defined variables accessible globally, which users can interact with.
-* A very small set of them defined bult-in variables (application, browser, window, document, its, ...)
-* Some of the global variables that will update based on the current status are named Handler Identifiers, including:
+* A very small set of them defined built-in variables (application, browser, its, ...)
+* Browser-related state is now accessed through the `browser` object rather than global variables:
+
+**Main handlers:**
     ```ts
     application 		    // The current application (MiMFa Scraper)
-    ```
-    ```ts
     browser 			    // The current browser
-    ```
-    ```ts
-    tab   		            // The current tab
-    ```
-    ```ts
-    window   		        // The current tab window
-    ```
-    ```ts
-    navigator			    // The current tab window navigator
-    ```
-    ```ts
-    history 			    // The current tab window navigator history
-    ```
-    ```ts
-    document 		        // The current loaded document in the tab window
-    ```
-    ```ts
-    current                 // URL of the current entry navigated through DEAL
-    ```
-    ```ts
-    back                    // The previous known navigation URL, or null
-    ```
-    ```ts
-    next                    // The next known navigation URL after going back, or null
-    ```
-    ```ts
-    loaded                  // Whether the latest load/go operation completed successfully
-    ```
-    ```ts
-    fetched                 // Whether the latest fetch produced a Response successfully
-    ```
-    ```ts
     argument				// First valid inputted arguments in the auto generated functions
-    ```
-    ```ts
     its				        // The current object or class will accessible through this one
     ```
+**Navigation state (accessed via `browser`):**
+    ```ts
+    browser.Current          // URL of the current entry navigated through DEAL
+    browser.Back             // The previous known navigation URL, or null
+    browser.Next             // The next known navigation URL after going back, or null
+    browser.Loaded           // Whether the latest load/go operation completed successfully
+    ```
 
-These five values are global, case-insensitive handler identifiers. `current`, `back`, and `next` contain URL strings or `null`. The `load` command opens a new tab, sets `current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current tab, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `current`, `back`, and `next` from the adjacent known entries.
+**Browser objects (accessed via `browser`):**
+    ```ts
+    browser.Tab              // The current tab
+    browser.Tab.Window       // The current tab window
+    browser.Tab.Window.document    // The current loaded document in the tab window
+    browser.Tab.Window.navigator   // The current tab window navigator
+    browser.Tab.Window.history     // The current tab window navigator history
+    ```
 
-`loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
+**Fetch state (accessed via `transfer`):**
+    ```ts
+    transfer.Fetched  // Whether the latest fetch produced a Response successfully
+    ```
+
+The navigation values (`Current`, `Back`, `Next`) contain URL strings or `null`. The `load` command opens a new tab, sets `browser.Current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current tab, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `browser.Current`, `browser.Back`, and `browser.Next` from the adjacent known entries.
+
+`browser.Loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `application.Engine.Transfer.Fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
 
 The navigation values track URLs known through DEAL's `load` and `go` commands; they are not an enumeration of the browser's complete native history. Navigation performed directly through the browser UI or other APIs does not update these three values.
 
@@ -845,18 +832,18 @@ Navigation methods are available at browser and tab scope. The `browser.Tab.Wind
 The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
 
 ```deal
-Consider tab be browser open https://example.com/;
-Consider title be browser tab window document title;
-Consider address be browser tab window location href;
-Consider heading be browser tab window document querySelector("h1") innerText;
-Consider firstLink be browser tab window document links[0] href;
+Consider tab be browser.Open("https://example.com/");
+Consider title be browser.Tab.Window.document.title;
+Consider address be browser.Tab.Window.location.href;
+Consider heading be browser.Tab.Window.document.querySelector("h1").innerText;
+Consider firstLink be browser.Tab.Window.document.links[0].href;
 
-browser tab window scrollTo(0, 500);
-browser tab window localStorage setItem("key", "value");
-Consider value be browser tab window localStorage getItem("key");
+browser.Tab.Window.scrollTo(0, 500);
+browser.Tab.Window.localStorage.setItem("key", "value");
+Consider value be browser.Tab.Window.localStorage.getItem("key");
 
 go https://example.org/;
-browser tab GoBack();
+browser.Tab.GoBack();
 ```
 
 Synchronous property and method access waits for the remote browser operation to complete. Explicitly named `...Async()` navigation helpers remain awaitable. Chromium and Firefox drivers execute the same generic object operations using their respective protocols; neither driver contains DOM-specific object models.
@@ -878,7 +865,7 @@ When `browser.Tab.Close()` closes the current tab, the provider waits for the cl
 The shared `Router` normalizes incomplete web addresses and resolves local paths. Browser navigation, Fetch, the legacy `Send` request helper, and remote `USE`/`REUSE` module resolution use the same provider.
 
 ```javascript
-browser.tab.load("./SAMPLE.md");
+browser.Load("./SAMPLE.md");
 
 Consider response be fetch("./SAMPLE.md");
 Consider html be response.text();
