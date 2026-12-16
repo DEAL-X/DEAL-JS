@@ -917,31 +917,44 @@ namespace MiMFa.Engine.DEAL.JS
             if (dot > 0 && dot < name.Length - 1)
                 return name.Substring(0, dot);
 
-            // For a tokenized member expression, the receiver is immediately
-            // before the member separator. Walk backwards over dotted names
-            // without consuming the input walker.
-            var separator = walker?.PeekProcedure(-2);
-            if (separator?.Is(TokenType.ConcatenatorSymbol) != true && separator?.Is(".") != true)
-                return null;
-
+            // The token immediately before the callee may be either a dot
+            // (h.j.k.f) or another identifier (h j k f). DEAL accepts both
+            // forms as a qualified member call. Walk backwards without
+            // consuming the input walker and normalize the receiver to dots.
             var parts = new List<string>();
-            var offset = 3;
-            var previous = walker.PeekProcedure(-offset);
+            var offset = 2;
+            var previous = walker?.PeekProcedure(-offset);
             if (previous == null || !previous.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
                 return null;
+
             parts.Insert(0, previous.Token.Value);
             offset++;
 
             while (true)
             {
-                var dotNode = walker.PeekProcedure(-offset);
+                var separator = walker.PeekProcedure(-offset);
                 var nameNode = walker.PeekProcedure(-(offset + 1));
-                if (dotNode?.Is(TokenType.ConcatenatorSymbol) != true && dotNode?.Is(".") != true)
+                bool dotted = separator?.Is(TokenType.ConcatenatorSymbol) == true || separator?.Is(".") == true;
+                bool spaced = separator == null && nameNode != null;
+                if (dotted)
+                {
+                    if (nameNode == null || !nameNode.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                        break;
+                    parts.Insert(0, nameNode.Token.Value);
+                    offset += 2;
+                    continue;
+                }
+
+                // In the whitespace-qualified form there is no separator
+                // token between adjacent identifiers. Only extend through a
+                // directly adjacent identifier; punctuation terminates the
+                // receiver chain.
+                if (separator != null || nameNode == null ||
+                    !nameNode.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
                     break;
-                if (nameNode == null || !nameNode.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
-                    break;
+
                 parts.Insert(0, nameNode.Token.Value);
-                offset += 2;
+                offset++;
             }
 
             return string.Join(".", parts);
