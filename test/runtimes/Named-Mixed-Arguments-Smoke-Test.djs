@@ -45,3 +45,5 @@ if (h j k add(2, c: 4) !== 26) throw new Error("A whitespace-qualified object me
 command sumCommand(a, b = 5) => a + b;
 
 if (sumCommand(a: 2) !== 7) throw new Error("Function-command metadata lookup failed.");
+
+log success "This smoke test is done successfully!";
