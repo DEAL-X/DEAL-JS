@@ -1,65 +1,92 @@
-using System;
-using System.Threading.Tasks;
+using MiMFa.Net.Browsers;
+using MiMFa.Net.Browsers.Objects.Files;
 using Newtonsoft.Json.Linq;
+using System;
 using System.Collections.Generic;
-using MiMFa.Net.Browsers.Files;
+using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Objects
 {
-    /// <summary>A tab handle. Its Window and related objects are remote Chromium proxies.</summary>
+    /// <summary>A lightweight tab handle. Its page and related objects are resolved on demand.</summary>
     public sealed class BrowserTab : IDisposable
     {
         private readonly Browser _browser;
-        internal BrowserTab(Browser browser, BrowserPage page)
+
+        internal BrowserPage Page => _browser.GetPage(Id);
+        public string Id { get; }
+        public string Type { get; set; }
+        public string Url => Page.Evaluate("location.href");
+        public string Title => Page.Evaluate("document.title");
+        public string WebSocketDebuggerUrl { get; set; }
+        public bool IsCurrent { get; set; }
+        public bool IsActive => IsActiveAsync.GetAwaiter().GetResult();
+        public bool IsLoaded => IsLoadedAsync.GetAwaiter().GetResult();
+        public Task<bool> IsActiveAsync => Page.ExecuteAsync<bool>("document.hasFocus() && document.visibilityState === 'visible'");
+        public Task<bool> IsLoadedAsync => Page.ExecuteAsync<bool>("document.readyState === 'complete'");
+        public BrowserWindow Window { get; }
+        public BrowserWindows Windows { get; }
+
+        public BrowserPage page => Page;
+        public BrowserWindow window => Window;
+
+
+        internal BrowserTab(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
         {
             _browser = browser ?? throw new ArgumentNullException(nameof(browser));
-            Page = page ?? throw new ArgumentNullException(nameof(page));
+            Id = id ?? throw new ArgumentNullException(nameof(id));
+            Type = type;
+            WebSocketDebuggerUrl = webSocketDebuggerUrl;
+            IsCurrent = isCurrent;
             Window = new BrowserWindow(this);
             Windows = new BrowserWindows(this);
         }
 
-        internal BrowserPage Page { get; }
-        internal string ResolveAddress(string address) => _browser.Router == null ? address : _browser.Router.Resolve(address, Page.Url);
-        private static string Json(string value) => Newtonsoft.Json.JsonConvert.ToString(value);
-        public string Id => Page.TargetId;
-        public object Url => Page.EvaluateValueAsync("location.href").GetAwaiter().GetResult();
-        public object Title => Page.EvaluateValueAsync("document.title").GetAwaiter().GetResult();
-        public BrowserWindow Window { get; }
-        public BrowserWindows Windows { get; }
-        // Navigation and history operations are scoped to the current tab.
+        internal BrowserTab(Browser browser, BrowserPage page) : this(browser, page?.TargetId)
+        {
+            if (page == null) throw new ArgumentNullException(nameof(page));
+        }
 
-        public string Load(string address) => LoadAsync(address).GetAwaiter().GetResult();
-        public string Navigate(string address) => NavigateAsync(address).GetAwaiter().GetResult();
-        public string Reload() => ReloadAsync().GetAwaiter().GetResult();
-        public string Back() => Page.GoBackAsync().GetAwaiter().GetResult();
-        public string Forward() => Page.GoForwardAsync().GetAwaiter().GetResult();
-        public string Go(int delta) => Page.GoAsync(delta).GetAwaiter().GetResult();
-        public string Locate(string address) => SetLocationAsync(address, false).GetAwaiter().GetResult();
-        public string Relocate(string address) => SetLocationAsync(address, true).GetAwaiter().GetResult();
-        public bool Close() => CloseAsync().GetAwaiter().GetResult();
-        public IList<BrowserFileSystemFileHandle> Open(string optionsJson = null) => OpenAsync(optionsJson).GetAwaiter().GetResult();
-        public BrowserFileSystemFileHandle Save(string optionsJson = null) => SaveAsync(optionsJson).GetAwaiter().GetResult();
+        public void Dispose()
+        {
+            try { Close(); }
+            catch { /* The browser session owns and disposes its page sessions. */ }
+        }
 
-        public Task<string> LoadAsync(string address) => Page.ReplaceNavigateAsync(ResolveAddress(address));
-        public Task<string> NavigateAsync(string address) => Page.NavigateAsync(ResolveAddress(address));
-        public Task<string> SetLocationAsync(string address, bool addHistoryEntry)
+        public object Load(string address, int timeoutMilliseconds = 0) =>
+            Page.ReplaceNavigate(ResolveAddress(string.IsNullOrWhiteSpace(address) ? "about:blank" : address), ResolveTimeout(timeoutMilliseconds));
+        public Task<object> LoadAsync(string address, int timeoutMilliseconds = 0) =>
+            Page.ReplaceNavigateAsync(ResolveAddress(string.IsNullOrWhiteSpace(address) ? "about:blank" : address), ResolveTimeout(timeoutMilliseconds));
+        public object Navigate(string address, int timeoutMilliseconds = 0) =>
+            Page.Navigate(ResolveAddress(address), ResolveTimeout(timeoutMilliseconds));
+        public Task<object> NavigateAsync(string address, int timeoutMilliseconds = 0) =>
+            Page.NavigateAsync(ResolveAddress(address), ResolveTimeout(timeoutMilliseconds));
+        public object Reload() => Page.Reload();
+        public Task<object> ReloadAsync() => Page.ReloadAsync();
+        public object GoBack() => Page.GoBack();
+        public Task<object> GoBackAsync() => Page.GoBackAsync();
+        public object GoNext() => Page.GoNext();
+        public Task<object> GoNextAsync() => Page.GoNextAsync();
+        public object Go(string address, int timeoutMilliseconds = 0) =>
+            string.IsNullOrWhiteSpace(address) ? GoBack() : Navigate(address, timeoutMilliseconds);
+        public Task<object> GoAsync(string address, int timeoutMilliseconds = 0) =>
+            string.IsNullOrWhiteSpace(address) ? GoBackAsync() : NavigateAsync(address, timeoutMilliseconds);
+        public object Go(int delta) => Page.Go(delta);
+        public Task<object> GoAsync(int delta) => Page.GoAsync(delta);
+        public string SetLocation(string address, bool addHistoryEntry = false) => SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult();
+        public Task<string> SetLocationAsync(string address, bool addHistoryEntry = false)
         {
             string operation = addHistoryEntry ? "pushState" : "replaceState";
             return Page.EvaluateAsync("history." + operation + "(null, null, " + Json(address == null ? null : ResolveAddress(address)) + "); location.href");
         }
+        public string Locate(string address) => SetLocation(address, false);
+        public Task<string> LocateAsync(string address) => SetLocationAsync(address, false);
+        public string Relocate(string address) => SetLocation(address, true);
+        public Task<string> RelocateAsync(string address) => SetLocationAsync(address, true);
 
-        public Task<string> ReloadAsync() => Page.ReloadAsync();
+        public bool Close() => _browser.Close(Id);
         public Task<bool> CloseAsync() => _browser.CloseAsync(Id);
 
-        // Direct aliases for the native File System Access API. The picker and
-        // its security/permission checks remain entirely owned by Chromium.
-        private static string NormalizePickerOptions(string optionsJson)
-        {
-            if (string.IsNullOrWhiteSpace(optionsJson)) return "{}";
-            var options = JObject.Parse(optionsJson);
-            return options.ToString(Newtonsoft.Json.Formatting.None);
-        }
-
+        public IList<BrowserFileSystemFileHandle> Open(string optionsJson = null) => OpenAsync(optionsJson).GetAwaiter().GetResult();
         public async Task<IList<BrowserFileSystemFileHandle>> OpenAsync(string optionsJson = null)
         {
             string objectId = await Page.EvaluateObjectAsync(
@@ -81,6 +108,7 @@ namespace MiMFa.Net.Browsers.Objects
             finally { await Page.ReleaseObjectAsync(objectId).ConfigureAwait(false); }
         }
 
+        public BrowserFileSystemFileHandle Save(string optionsJson = null) => SaveAsync(optionsJson).GetAwaiter().GetResult();
         public async Task<BrowserFileSystemFileHandle> SaveAsync(string optionsJson = null)
         {
             string objectId = await Page.EvaluateObjectAsync(
@@ -88,14 +116,16 @@ namespace MiMFa.Net.Browsers.Objects
             return new BrowserFileSystemFileHandle(Page, objectId);
         }
 
+        internal string ResolveAddress(string address) => _browser.Resource == null ? address : _browser.Resource.Normalize(address, Page.Url);
+        private int ResolveTimeout(int timeoutMilliseconds) => timeoutMilliseconds > 0 ? timeoutMilliseconds : _browser.Timeout;
 
-        public void Dispose()
+        private static string NormalizePickerOptions(string optionsJson)
         {
-            try
-            {
-                if (!CloseAsync().GetAwaiter().GetResult()) Page.Dispose();
-            }
-            catch { Page.Dispose(); }
+            if (string.IsNullOrWhiteSpace(optionsJson)) return "{}";
+            var options = JObject.Parse(optionsJson);
+            return options.ToString(Newtonsoft.Json.Formatting.None);
         }
+
+        private static string Json(string value) => Newtonsoft.Json.JsonConvert.ToString(value);
     }
 }

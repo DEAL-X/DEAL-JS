@@ -1,13 +1,13 @@
-#Make.encoder:identifier = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
-#Make.decoder:identifier = typeof TextDecoder !== "undefined" ? new TextDecoder() : null;
-#Make.base64Alphabet:identifier = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+command Make.encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+command Make.decoder = typeof TextDecoder !== "undefined" ? new TextDecoder() : null;
+command Make.base64Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-#Make.binary:function = function (object = null) {
-    if (object == null) return null;
-    return Array.from(String(object), char => char.charCodeAt(0).toString(2)).join(" ");
+command Make.binary (obj = null) {
+    if (obj == null) return null;
+    return Array.from(String(obj), char => char.charCodeAt(0).toString(2)).join(" ");
 };
 
-#Make.uint8Array:function = function (value = null) {
+command Make.uint8Array (value = null) {
     if (value == null) return new Uint8Array(0);
     if (value instanceof Uint8Array) return value.slice();
     if (typeof ArrayBuffer !== "undefined" && value instanceof ArrayBuffer)
@@ -25,7 +25,7 @@
     throw new TypeError("Unsupported body type. Expected a string, byte array, or ArrayBuffer.");
 };
 
-#Make.textFromBytes:function = function (bytes) {
+command Make.textFromBytes (bytes) {
     bytes = Make.uint8Array(bytes);
     if (Make.decoder) return Make.decoder.decode(bytes);
 
@@ -37,7 +37,7 @@
     catch { return binary; }
 };
 
-#Make.base64FromBytes:function = function (value) {
+command Make.base64FromBytes (value) {
     const bytes = Make.uint8Array(value);
     let output = "";
     for (let i = 0; i < bytes.length; i += 3) {
@@ -54,22 +54,39 @@
     return output;
 };
 
-#Make.bytesFromBase64:function = function (value) {
-    const input = String(value || "").replace(/\\s+/g, "");
-    if (input.length % 4 !== 0 || /[^A-Za-z0-9+\/=]/.test(input))
+command Make.bytesFromBase64 (value) {
+    const source = String(value || "");
+    let input = "";
+    for (let i = 0; i < source.length; i++) {
+        const code = source.charCodeAt(i);
+        if (code === 9 || code === 10 || code === 11 || code === 12 || code === 13 || code === 32)
+            continue;
+        const char = source[i];
+        if (char !== "=" && Make.base64Alphabet.indexOf(char) < 0)
+            throw new TypeError("Invalid Base64 input.");
+        input += char;
+    }
+
+    if (input.length % 4 !== 0)
         throw new TypeError("Invalid Base64 input.");
 
     const output = [];
     for (let i = 0; i < input.length; i += 4) {
         const a = Make.base64Alphabet.indexOf(input[i]);
         const b = Make.base64Alphabet.indexOf(input[i + 1]);
-        const c = input[i + 2] === "=" ? 0 : Make.base64Alphabet.indexOf(input[i + 2]);
-        const d = input[i + 3] === "=" ? 0 : Make.base64Alphabet.indexOf(input[i + 3]);
-        if (a < 0 || b < 0 || c < 0 || d < 0)
+        const cPadding = input[i + 2] === "=";
+        const dPadding = input[i + 3] === "=";
+        const c = cPadding ? 0 : Make.base64Alphabet.indexOf(input[i + 2]);
+        const d = dPadding ? 0 : Make.base64Alphabet.indexOf(input[i + 3]);
+
+        if (a < 0 || b < 0 || c < 0 || d < 0 ||
+            (cPadding && !dPadding) ||
+            ((cPadding || dPadding) && i + 4 !== input.length))
             throw new TypeError("Invalid Base64 input.");
+
         output.push((a << 2) | (b >> 4));
-        if (input[i + 2] !== "=") output.push(((b & 15) << 4) | (c >> 2));
-        if (input[i + 3] !== "=") output.push(((c & 3) << 6) | d);
+        if (!cPadding) output.push(((b & 15) << 4) | (c >> 2));
+        if (!dPadding) output.push(((c & 3) << 6) | d);
     }
     return new Uint8Array(output);
 };

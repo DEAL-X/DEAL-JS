@@ -1,8 +1,9 @@
 reserve it as							"()";
-reserve #its:identifier as				"(typeof argument == 'undefined' ? data??this : argument??data??this??globalThis)";
+reserve #argument:identifier as			"between(...(typeof arguments == 'undefined' ? [] : arguments))";
+reserve #its:identifier as				"between(...(typeof arguments == 'undefined' ? [] : arguments), this??globalThis)";
 
 reserve global as						"globalThis";
 
 reserve empty as						"''";
 
-command time() => (new Date()).getTime();
+command Time () => (new Date()).getTime();

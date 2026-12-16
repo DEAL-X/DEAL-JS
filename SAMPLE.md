@@ -7,8 +7,8 @@ This guide introduces DEAL.JS through executable DEAL source. The browser API fo
 ```deal
 Use deal/core;
 
-Consider values is [1, 2, 3];
-For each value of values,
+Consider vals be [1, 2, 3];
+For each value of vals,
     Print value;
 ```
 
@@ -21,102 +21,175 @@ DEAL instructions compile deterministically to JavaScript. Ordinary JavaScript m
 ```deal
 Use deal/core;
 Use deal/web;
-Use ./Libraries/Selectors;
+Use deal/query;
+Use https://example.com/modules/selectors.djs;
 
-Reuse ./Libraries/Selectors;
+Reuse deal/query;
 Reuse https://example.com/modules/selectors.djs;
 ```
 
 Both statements use the shared resource and path resolution. `Use` skips a dependency already registered by the compiler; `Reuse` processes it again. Reuse does not independently guarantee a fresh remote download.
 
-## 3. Open and control a browser tab
+## 3. Navigate at browser and tab scope; access the native window
 
-The browser-facing convenience methods are synchronous. They complete the host operation and return the resulting value directly; do not put `await` before them.
+Navigation operations are available on `browser` and `browser.tab`. The `browser.tab.window` member is reserved for the page's live native JavaScript `window` object, so navigation and tab lifecycle operations stay on `browser.tab`. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use deal/core;
 Use deal/web;
 
-Consider tab is browser.open("https://example.com");
+// Browser scope: Load opens a new tab; Go/Navigate use the active tab.
+Consider openedPage be browser.load("https://example.com", 60000);
+browser.go("https://example.org/results", 60000);
 
-Consider title is browser.tab.window.document.title;
-Consider currentUrl is browser.tab.window.location.href;
-Consider online is browser.tab.window.navigator.onLine;
+// Tab scope: all operations below stay in this tab.
+Consider tab be browser.tab;
+tab.load("https://example.net", 60000);
+tab.navigate("https://example.org", 60000);
+tab.goBack();
+tab.goNext();
+tab.go(-1);
+tab.reload();
 
-browser.tab.navigate("https://example.org/results");
-browser.tab.back();
-browser.tab.forward();
-browser.tab.reload();
+// Window scope: access the page's native JavaScript window and its objects.
+tab.window.document.title;
+tab.window.location.href;
 
-browser.tab.close();
-// browser.tab now refers to the tab Chromium displays next.
+// browser.tab always resolves the currently displayed tab.
 ```
 
-The browser API is organized by responsibility:
+The browser-facing convenience methods are synchronous. Their explicitly named `...Async()` counterparts are awaitable.
 
-- `browser.open(url)` opens a tab and returns its `BrowserTab`.
-- `browser.close()` closes the browser instance.
-- `browser.tab` resolves the currently displayed tab.
-- `browser.tab.load(url)` replaces the current document.
-- `browser.tab.navigate(url)` performs normal navigation.
-- `browser.tab.back()`, `forward()`, `go(delta)`, and `reload()` control navigation history.
-- `browser.tab.close()` closes the current tab and refreshes the current-tab reference.
-- `browser.tabs.all` returns the tabs in the provider's browser window.
-- `browser.tabs.get(id)` retrieves a tab by ID.
+The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
+
+- `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
+- `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
+- `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
+- `browser.tab.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.tab` for navigation and tab lifecycle operations.
+- `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history. These are browser/tab operations, not members of the native `window` object.
+- `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
+- `browser.tab.close()` closes the owning tab and refreshes the current-tab reference; `browser.tab.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
+- `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle. `browser.tabs.get(id)` retrieves a tab by ID.
 - `browser.activate(tab)` activates a tab and updates the current-tab reference.
+
+### DEAL navigation commands and global state
+
+The DEAL `load` and `go` commands are synchronous by default and update global navigation handlers before returning. Their `loadAsync` and `goAsync` counterparts return Promises and update the same handlers when navigation completes. Both forms refresh the global `tab`, `window`, and `document` references to the browser's newly current tab.
+
+```deal
+// The default load/go commands are synchronous.
+const firstPage = load("https://example.com/");
+Print(current);
+Print(back);
+Print(next);
+Print(loaded);
+
+const secondUrl = go("https://example.org/");
+Print(current);
+Print(back);
+Print(next);
+
+go(null); // Navigate one entry backward
+Print(current);
+Print(next);
+
+// Use the explicit asynchronous counterparts when composing asynchronous work.
+Will loadAsync("https://example.net/");
+then Print its Url;
+otherwise Log error argument;
+```
+
+`current`, `back`, and `next` are URL strings or `null`, not browser-history entry objects. They describe the adjacent entries known through DEAL's `load` and `go` commands. A new `load` starts a new tracked sequence; `go(url)` discards tracked forward entries; and `go(null)` moves backward while keeping the known forward entry in `next`. They do not expose the browser's complete native history or automatically track navigation performed outside DEAL. `loaded` is false while `load`/`go` is executing or after failure, and true after successful navigation.
+
+Select the browser from the .NET host. Chrome is the backward-compatible default; Edge shares the Chromium driver implementation, while Firefox uses WebDriver BiDi:
+
+```csharp
+using MiMFa.Net.Browsers;
+using MiMFa.Net.Browsers.Drivers;
+
+// Replace the default browser created by the engine.
+engine.Browser.Dispose();
+engine.Browser = new Browser(driver: new EdgeDriver());
+
+// Or select Firefox (geckodriver must be installed or driverPath supplied).
+engine.Browser.Dispose();
+engine.Browser = new Browser(driver: new FirefoxDriver());
+```
+
+`BrowserTabs` is itself the tab collection (`List<BrowserTab>`); there is no separate tab-info DTO. Each `BrowserTab` is a lightweight handle that resolves its page session only when a page operation or page-backed property is used.
+
+The browser provider delegates common operations to a protocol-neutral browser session. Chromium-only services such as download behavior, permission overrides, and browser runtime information are optional capabilities; unsupported capabilities throw `NotSupportedException` rather than sending CDP commands to Firefox.
 
 ## 4. Synchronous properties and methods
 
 Browser properties return values, not .NET `Task` objects. This includes properties such as:
 
 ```deal
-Consider title is browser.tab.window.document.title;
-Consider url is browser.tab.window.location.href;
-Consider historyLength is browser.tab.window.history.length;
-Consider isOnline is browser.tab.window.navigator.onLine;
-Consider screenWidth is browser.tab.window.screen.width;
-Consider frameCount is browser.tab.windows.length;
-Consider tabs is browser.tabs.all;
+Consider title be browser.tab.window.document.title;
+Consider url be browser.tab.window.location.href;
+Consider historyLength be browser.tab.window.history.length;
+Consider isOnline be browser.tab.window.navigator.onLine;
+Consider screenWidth be browser.tab.window.screen.width;
+Consider frameCount be browser.tab.windows.length;
+Consider tabs be browser.tabs;
 ```
 
 The non-`Async` convenience methods are synchronous too:
 
 ```deal
-Consider tab is browser.open("https://example.com");
-Consider heading is browser.tab.window.document.querySelector("h1");
-Consider allHeadings is browser.tab.window.document.querySelectorAll("h1");
+Consider tab be browser.open("https://example.com");
+Consider heading be browser.tab.window.document.querySelector("h1");
+Consider allHeadings be browser.tab.window.document.querySelectorAll("h1");
 
-Consider stored is browser.tab.window.storage.local.getItem("sample");
-browser.tab.window.storage.local.setItem("sample", "value");
+Consider stored be browser.tab.window.localStorage.getItem("sample");
+browser.tab.window.localStorage.setItem("sample", "value");
 
-Consider handles is browser.tab.open();
-Consider file is handles[0].getFile();
-Consider content is file.text();
+Consider handles be browser.tab.open();
+Consider file be handles[0].getFile();
+Consider content be file.text();
 ```
 
 The corresponding explicitly named `...Async()` methods remain asynchronous and return Tasks. Use them from JavaScript with `await` when asynchronous composition is desired. For example, `GetFileAsync()`, `ReadTextAsync()`, and `NavigateAsync()` remain awaitable; `GetFile()`, `Text()`, and `Navigate()` are synchronous convenience methods.
 
-Synchronous calls that access Chromium block the calling host thread until the operation completes. They are synchronous at the JavaScript-facing API boundary; they are not local, in-process DOM reads.
+Synchronous calls that access the selected browser block the calling host thread until the operation completes. They are synchronous at the JavaScript-facing API boundary; they are not local, in-process DOM reads.
 
 ## 5. Fetch web resources
 
-Fetch remains asynchronous because it represents a network or file request:
+The default Fetch API and buffered response-body readers are synchronous. The request blocks until the response is received; body readers then return their values directly:
 
 ```deal
-Consider response is await fetch("https://example.com/data", {
+Consider response be fetch("https://example.com/data", {
     method: "GET",
     headers: { "Accept": "application/json" },
     timeout: 15000
 });
 
-If response.ok,
-    Consider data is await response.json();
+If response.ok, begin:
+    Consider data be response.json();
     Print data;
-Otherwise,
+end;
+else,
     Log error "Request failed with status " + response.status;
 ```
 
+Use the explicit `...Async` counterparts when Promise-based composition is required. `fetchAsync()`, `textAsync()`, `jsonAsync()`, `blobAsync()`, `arrayBufferAsync()`, and `formDataAsync()` return Promises:
+
+```deal
+Will fetchAsync("https://example.com/data");
+then argument jsonAsync();
+then Print argument;
+otherwise begin:
+    Log error argument;
+end;
+```
+
+`WILL` creates and chains a JavaScript Promise; it does not move a synchronous call to a background thread. Use an asynchronous method such as `fetchAsync()` when the operation itself should be asynchronous.
+
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe bodies, redirects, timeouts, cancellation, and a host cookie jar. It is not a complete browser Fetch implementation: browser CORS policy, service workers, browser cache modes, opaque `no-cors` responses, browser referrer policy, integrity checks, keepalive semantics, and streaming response bodies are not implemented.
+
+The global `fetched` handler is false while a request is pending or after it rejects. It becomes true once Fetch has constructed and returned a `Response`. HTTP error statuses still count as received responses, so use `response.ok` or `response.status` to check HTTP success.
+
+At the .NET layer, the transport types live in `MiMFa.Net.Fetch` (`Transfer` and `FetchRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.
 
 The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConversion` so explicitly asynchronous .NET Task results can be awaited from JavaScript.
 
@@ -125,48 +198,115 @@ The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConver
 Browser navigation, Fetch, the legacy `Send` helper, and module resolution share the configured `Router`:
 
 ```deal
-browser.tab.load("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
+browser.tab.load("./SAMPLE.md");
 
-Consider response is await fetch("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
-Consider html is await response.text();
+Consider response be fetch("./SAMPLE.md");
+Consider html be response.text();
 ```
 
 Configure the base directory from the .NET host when needed:
 
 ```csharp
-engine.Router.BaseDirectory = @"D:\Projects\MyScraper";
-engine.Router.BaseAddress = "https://example.com/app/";
+engine.Resource.CurrentDirectory = @"D:\Projects\MyScraper";
+engine.RootAddress = "https://example.com/app/";
 ```
 
-Chromium loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests. Local file reads do not use HTTP cookies or HTTP request headers.
+The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests. Local file reads do not use HTTP cookies or HTTP request headers.
 
 ## 7. File System Access API
 
-The browser's native file pickers are exposed through `browser.tab.open()` and `browser.tab.save()`. Their non-`Async` forms return file handles synchronously:
+The browser's native file pickers are exposed through `browser.tab.open()` and `browser.tab.save()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
 
 ```deal
-Consider handles is browser.tab.open();
-Consider selectedFile is handles[0].getFile();
-Consider selectedText is selectedFile.text();
+Consider handles be browser.tab.open();
+Consider selectedFile be handles[0].getFile();
+Consider selectedText be selectedFile.text();
 
-Consider saveHandle is browser.tab.save("{\"suggestedName\":\"deal-output.txt\"}");
+Consider saveHandle be browser.tab.save("{\"suggestedName\":\"deal-output.txt\"}");
 saveHandle.writeText("Created through DEAL.JS.");
 ```
 
-The explicit asynchronous counterparts remain available as `OpenAsync()`, `SaveAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. Chromium continues to enforce secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
+The explicit asynchronous counterparts remain available as `OpenAsync()`, `SaveAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. The browser enforces its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
 
 ## 8. Current-tab tracking
 
-The provider does not assume that the first item returned by the DevTools Protocol is active. Reading `browser.tab` checks the remaining pages' `document.visibilityState` and resolves the tab Chromium currently displays. This also tracks tab switches performed directly in the browser UI.
+The provider does not assume that the first item returned by a browser protocol is active. Reading `browser.tab` resolves the page the selected browser currently displays. Chromium uses CDP and Firefox uses WebDriver BiDi; both resolve the visible page through `document.visibilityState`. This also tracks tab switches performed directly in the browser UI.
 
-After `browser.tab.close()` closes the current tab, the provider waits for the target to disappear, identifies the remaining visible page, and updates its current-tab reference. If the browser is minimized and Chromium reports no visible page, it falls back to an adjacent tab. Closing the last tab creates a replacement blank tab so the browser window remains available.
+After `browser.tab.close()` closes the current tab, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-tab reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent tab. Closing the last tab creates a replacement blank tab so the browser remains available.
 
-## 9. Sample directory
+## 9. Built-in collection instructions
 
-The samples are grouped by purpose:
+`select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/query` selector library.
 
-- [tests/](Samples/tests/) — language/compiler stress tests, expected JavaScript, actual result snapshots, and browser/Fetch smoke tests.
-- [tutorials/](Samples/tutorials/) — descriptive, progressive DEAL.JS learning examples.
-- [practicals/](Samples/practicals/) — larger, realistic DEAL.JS workflows that can be adapted to real projects.
+```deal
+Use deal/core;
 
-Start with [01 - Getting Started](Samples/tutorials/01-Getting-Started.djs), then try [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs). For a complete scraping workflow, see [Web Scraper](Samples/practicals/Web-Scraper.djs).
+Consider people be [
+    { Name: "Ada", Language: "Analytical Engine" },
+    { Name: "Grace", Language: "COBOL" },
+    { Name: "Ada", Language: "ALGOL" }
+];
+
+Consider selected be select Name, Language from people;
+Consider names be select Name from people;
+
+// Rename projected fields with AS; aliases are output keys, not expressions.
+Consider renamed be select Name as Person, Language as Dialect from people;
+Consider uniqueNames be people distinct by Name;
+Consider uniquePeople be people distinct by Name, Language;
+
+Consider summary be collect({ Category: "people" }, { Count: people.length });
+```
+
+Bare identifiers before `from` are compiled as property-name strings. `AS` assigns an output key while retaining the original property as the source field (for example, `select Name as Person, Language as Dialect from people`). The expression after `from` remains the source argument. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
+
+`distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/select`.
+
+## 10. Sample directory and learning order
+
+The repository's [Samples overview](Samples/README.md) provides the complete learning path. Start with the short lessons in this order:
+
+1. [00 — Start here](Samples/tutorials/00-Start-Here.djs)
+2. [01 — Values, conditions, and loops](Samples/tutorials/01-Values-Conditions-Loops.djs)
+3. [02 — Collection queries](Samples/tutorials/02-Collections-Where-Order-Limit.djs)
+4. [03 — SELECT, COLLECT, and DISTINCT](Samples/tutorials/03-Select-Collect-Distinct.djs)
+5. [04 — Modules and commands](Samples/tutorials/04-Modules-and-Commands.djs)
+6. [05 — Browser and Fetch](Samples/tutorials/05-Browser-and-Fetch.djs)
+7. [06 — Async workflows and errors](Samples/tutorials/06-Async-and-Errors.djs)
+
+Then complete the [product-catalog practical](Samples/practicals/01-Product-Catalog.djs). The [runtime test guide](Samples/tests/README.md) is intended for maintainers and host integrators, not as the first tutorial.
+
+Collection-query syntax includes `where` (filter), `order by` (multi-key sort), and `limit offset, count` (paging). For example:
+
+```deal
+Use deal/core;
+Consider vals be [7, 5, 1, 3, 6, 5, 9, 1];
+Consider largeValues be vals where > 5;
+Print largeValues; // [7, 6, 9]
+```
+
+The newer built-in data-shaping instructions are `select`, `collect`, and `distinct by`; examples and explanations are in Lesson 03. Browser tutorials require a configured supported driver; network tutorials require network access.
+
+DEAL.JS runs on ClearScript V8 with `V8ScriptEngineFlags.EnableArrayConversion` enabled. ClearScript marshals a JavaScript array as a CLR `object[]`; it does not construct a strongly typed `string[]` from a JavaScript array. Consequently, pass arrays directly only when the target API accepts the converted array type, or provide a narrow array adapter for APIs whose main implementation accepts a generic collection interface.
+
+For a resource API whose main implementation accepts `IEnumerable<string>`, the array adapter can infer the array element type and forward converted values to that implementation:
+
+```csharp
+public virtual void SetFileLines<T>(string path, T[] lines, Encoding encoding = null)
+    => SetFileLines(path, lines?.Select(line => line?.ToString()), encoding);
+
+public virtual void SetFileLines(string path, IEnumerable<string> lines, Encoding encoding = null)
+{
+    // Main implementation
+}
+```
+
+The array adapter is added only to the APIs that need it. The `IEnumerable<string>` method remains the main implementation; no general `object` overloads or JavaScript-side CLR collection converters are required. The shared `File` and `Local` modules pass ordinary JavaScript arrays and strings to the resource API.
+
+An explicit CLR dictionary conversion remains available for APIs that specifically require `Dictionary<TKey, TValue>`. It is provided by `Make.dictionaryObject` in `deal/make/object.djs`; ordinary JavaScript objects, arrays, and scalar values should be passed directly whenever the target API accepts them. The converter requires ClearScript's `ExtendedHostFunctions` to be exposed as the global `host` object:
+
+```csharp
+engine.AddHostObject("host", new ExtendedHostFunctions());
+```
+
+Use `Use deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.

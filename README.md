@@ -18,7 +18,7 @@ DEAL is a **declarative**, **abstract**, **deterministic**, **explicit**, **hybr
 
 DEAL.JS does not attempt to translate unrestricted natural language directly into executable programs. Instead, it defines a constrained grammatical language whose instructions have explicit compilation semantics, while allowing ordinary JavaScript to coexist freely within the same source.
 
-Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) are organized into [tests](Samples/tests/), [tutorials](Samples/tutorials/), and [practicals](Samples/practicals/). DEAL source is the primary format throughout; JavaScript snapshots are retained where useful as compiler expectations or results.
+Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) include runtime [tests](Samples/tests/) and [tutorials](Samples/tutorials/). DEAL source is the primary format throughout.
 
 
 ## Main principles
@@ -30,21 +30,25 @@ DEAL follows **five** main principles:
     * DEAL codes are readable as a simple Markdown document.
     ```md
     Use deal;
+
     # FillList
     Begin,
+    Consider successful variable is null;
 
     ## ReadFile
         Begin,
-            * MyFile = resource file open();
+            * MyFile = file open;
             * Log subject "Process started!";
             * If **MyFile** not be null, Begin:
-                - The #Text be myFile content;
+                - The #text be myFile text;
                 - The successful be true;
                 - End;
-            * Else, Begin:
-                - The text be empty;
-                - The successful be false;
-                - End;
+            * Else, do:
+                ```js
+                    text = "";
+                    successful = false;
+                ```
+                End;
         End;
 
     ## UseFile
@@ -65,12 +69,14 @@ DEAL follows **five** main principles:
     * It will compile to the pure JavaScript code below:
     ```js
     // Used multiple libraries from "deal"
+
     (FillList = (() => {
+        var successful = false;
         (ReadFile = (() => {
-            MyFile = resource.file.open();
+            MyFile = File(open());
             Log.subject("Process started!");
             if (MyFile != null) {
-                text = MyFile.content;
+                text = MyFile.text;
                 successful = true;
             }  else {
                 text = "";
@@ -102,12 +108,10 @@ DEAL follows **five** main principles:
 2. **Deterministic** and **Explicit**: Every DEAL instruction has a defined compilation into its destination language.
     * So the previous instructions will compile to the pure JavaScript code below:
     ```js
-    for(const url of list) browser.open(url).then((data) => {
-        handle(data);
-        append(all("h3#title"), destination);
-    }).catch((data) => {
-        handle(data);
-        log.error(`Could not load the ${url}!`);
+    for(const url of list) browser.open(url).then(function() {
+        return append(all("h3#title"), destination);
+    }).catch(function() {
+        return log.error(`Could not load the ${url}!`);
     });
     ```
     * There is no hidden behavior.
@@ -164,7 +168,8 @@ In the DEAL:
     * Case-insensitive:
         * All target programming language ordinary structures, such as IF, FUNCTION, LET, etc.
         * All DEAL or third-party structures, such as BEGIN, USE, RESERVE, etc.
-        * All DEAL or third-party commands, such as APPEND, COLLECT, POST, etc.
+        * All DEAL or third-party commands, such as APPEND, POST, etc.
+        * All DEAL or third-party start instructions, such as WILL, SELECT, COLLECT, etc.
         * All DEAL or third-party reserveds, such as FROM, AND, WITH etc.
         * All DEAL or third-party handlers, such as BROWSER, WINDOW, DOCUMENT, etc.
             * Multiple of the most important interface variables, such as DOCUMENT, CONSOLE, SCREEN, etc.
@@ -189,17 +194,35 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
 #### Definition
 * To define constant or variables:
     ```ts
-    Consider const constant is procedure;
-    Consider var variable is equal procedure;
-    Consider let letVariable be procedure;
-    Consider directVariable equals procedure;
+    Consider const constant be procedure;
+    Consider var variable be equal procedure;
+    Consider let letVariable to be procedure;
+    Consider directVariable be equals to procedure;
+    Def definedVariable be procedure;
+    Def functionVariable () be procedure;
+    Def * generatorVariable (inp1) be procedure;
+    Def * namespaced.Variable (inp1, inp2) be procedure;
+    Def async asynchronus.Variable (inp1, inp2) be procedure;
     ```
     They will compile to:
     ```js
     const constant = js-procedure;
     var variable = js-procedure;
     let letVariable = js-procedure;
-    let directVariable = js-procedure;
+    directVariable = js-procedure;
+    var definedVariable = procedure;
+    function functionVariable () {
+        return procedure; 
+    }
+    function * generatorVariable (inp1) {
+        return procedure;
+    }
+    namespaced.Variable = function * (inp1, inp2) {
+        return procedure;
+    }
+    asynchronus.Variable = async function (inp1, inp2) {
+        yield procedure;
+    }
     ```
 * Pure JS definition structures are available as the same.
 
@@ -303,53 +326,121 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     }
     ```
 
-#### Asynchronous blocks
-* To have a multi-thread program, you can make and manage promises
+#### Pure JavaScript blocks
+* Use the code block below for traditional JS.
     ```ts
-    Will procedure then procedure; otherwise procedure; anyway procedure;
+        ```
+            // Free JavaScript block
+            let command = "a simple text to a DEAL.JS statement";
+            for(const def of all){
+                // To use JavaScript freely
+            }
+        ```
+    ```
+
+#### Asynchronous blocks
+* To compose asynchronous operations, you can make and manage Promises
+    ```ts
+    Will procedure; then procedure; otherwise procedure; anyway procedure;
     ```
     It will compile to:7
     ```js
-    new Promise((resolve, reject)=>js-procedure)
-        .then((data)=>js-procedure)
-        .catch((data)=>js-procedure)
-        .finally((data)=>js-procedure)
+    new Promise(function() {return arguments.first(js-procedure);})
+        .then(function() {js-procedure})
+        .catch(function() {js-procedure})
+        .finally(function() {js-procedure})
+    ```
+* You can combine multiple lines of code in there too, for example:
+    ```ts
+    Const myPromise be will begin:
+        procedures
+    end; 
+    then begin:
+        procedures
+    end;
+    otherwise begin:
+        procedures
+    end;
+    anyway begin:
+        procedures
+    end;
+
+    ```
+    It will compile to:7
+    ```js
+    const myPromise = new Promise(function() {
+            js-procedures
+        })
+        .then(function() {
+            js-procedures
+        })
+        .catch(function() {
+            js-procedures
+        })
+        .finally(function() {
+            js-procedures
+        });
+
     ```
 
 #### Collections
-* To filter collections
+* To filter a collections
     ```ts
     array Where condition
     ```
     It will compile to:
     ```js
-    js-array.filter(data=>js-condition)
+    js-array.filter(function() {js-condition})
     ```
-* To sort collections
+* To sort a collections
     ```ts
-    array Order by key1, key2
+    array Order by key1 desc, key2
     ```
     It will compile to:
     ```js
     js-array
-        .sort((a, b)=>(a,b)=>a.js-key1>b.js-key1?1:a.js-key1==b.js-key1?0:-1)
-        .sort((a, b)=>(a,b)=>a.js-key2>b.js-key2?1:a.js-key2==b.js-key2?0:-1)
+        .sort(function() {return `${arguments.first.js-key1}`.localeCompare(`${arguments.last.js-key1}`, undefined, { numeric: true, sensitivity: 'base' });})
+        .sort(function() {return `${arguments.last.js-key2}`.localeCompare(`${arguments.first.js-key2}`, undefined, { numeric: true, sensitivity: 'base' });})
     ```
-* To slice collections
+* To select object properties from a collection. `select` is a built-in **Start instruction**; bare identifiers before `from` are treated as property names:
+    ```deal
+    select Path, Name from local folder path
+    select Name, Price from products
+    ```
+    The assembler translates the instruction into a call to the core `Select.select` helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. The instruction does not need to be registered as a function keyword or imported from `deal/select`.
+* To collect values into one object. `collect` is also a built-in **Start instruction**:
+    ```deal
+    collect({ Name: "Ada" }, { Language: "ALGOL" })
+    ```
+    It is assembled as a call to the core `Select.collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. It does not need to be registered as a function keyword or imported from `deal/select`.
+* To limit a collections
     ```ts
     array Limit number, count
     ```
     It will compile to:
     ```js
-    js-array.slice(js-number, js-count)
+    js-array.splice(js-number, js-count)
     ```
-    ...
+* To distinct a collection by value:
+    ```ts
+    array distinct
+    ```
+    It compiles to:
+    ```js
+    js-array.filter((data, index, self)=>self.indexOf(data) === index)
+    ```
+* To distinct object records by one or more properties:
+    ```ts
+    array distinct by key1, key2
+    ```
+    It keeps the first record for each combination of key values, using a generated `findIndex` comparison. The optional `select all`, `select any`, and `select one` extensions remain available from `deal/select`.
 
 ---
 
 ### Commands
 All commands represent executable operations.
 * That are case-insensitive.
+* The root of a command will be accessible in all pure JS files too as a global variable.
 * Can be overridden in code.
 * A very small set that the compiler itself needs for parsing or semantic analysis defined built in.
 * They will include the following cases:
@@ -358,15 +449,16 @@ All commands represent executable operations.
     * All user-defined commands (You defined using the COMMAND statement).
 * The user-defined command will be accessible exactly like other global commands, too.
 * They can define in four ways:
-    * Action
-    * Function
-    * Definition
-    * Delegation
+    * Action commands
+    * Function commands
+    * Definition commands
+    * Delegation commands
 
 #### Action commands
 * By action command there will make a simple callable, but with these features:
     * All action commands must be defined globally.
-    * They will have a special case-insensitive commandName.
+    * They will be accessible case-insensitively through DEAL codes.
+    * They will accessible in all pure JS files as a global variable (with the same defined name).
     * They will call immediately after definition once.
     * Will be able to call again, just using the name without any parentesis.
 * To define a special action command, use 1-6 `#` signs followed by at least one space before the action `commandName`.
@@ -385,9 +477,9 @@ All commands represent executable operations.
     ```js
     (commandName = (() => js-procedure))();
     ```
-* Then to call:
+* Then can call it case-insensitively, with or without parenthesis:
     ```ts
-    commandname
+    COMMANDName
     ```
     It will compile to:
     ```js
@@ -397,9 +489,10 @@ All commands represent executable operations.
 #### Function commands
 * Every function command behaves like a JavaScript function while following several conventions:
     * All function commands must be defined globally.
-    * They will have a special case-insensitive commandName.
+    * They will be accessible case-insensitively through DEAL codes.
+    * They will accessible in all pure JS files as a global variable (with the same defined name).
     * All inputs of each command should be optional. So ensure every parameter has a default value.
-    * If the command has no returned output, it should return itself (specially when there is not inputted arguments). 
+    * If the command has no returned output, it can return itself (specially when there is not inputted arguments). 
 * The main syntax to define a special function commands:
     ```ts
     Command commandName(input1=value1, ...) {	// All inputs of each command must have a default value
@@ -407,7 +500,7 @@ All commands represent executable operations.
         /*
             // Should return one of the following
             return output;
-            return commandName; // If you don't have any return value, you should return the command directly (usually when you do not have input arguments).
+            return commandName; // If you don't have any return value, can return the command directly (usually when you do not have input arguments).
             // It will be useful when  you want to send a callable version of the command to another one as an input
         */
     }
@@ -421,11 +514,11 @@ All commands represent executable operations.
 * Four ways to call a command:
     * Grammatical:			
         ```ts
-        commandname                            		    // To call without any inputted arguments
+        CommandName                            		    // To call without any inputted arguments
         ```
     * Functional:			
         ```ts
-        commandname(val1_1, CMD2(val2_1, val2_2))		// Exact calling a function
+        commandName(val1_1, CMD2(val2_1, val2_2))		// Exact calling a function
         ```
     * Procedural:			
         ```ts
@@ -433,7 +526,7 @@ All commands represent executable operations.
         ```
     * Optional:			
         ```ts
-        commandname1 ...{								// Sending an object of named values
+        COMMANDname ...{								// Sending an object of named values
             inp1_1: val1_1,
             inp1_2: commandname2 { inp2_1: val2_1, inp2_2: val2_2 } 
         }
@@ -444,7 +537,8 @@ All commands represent executable operations.
 #### Definition commands
 * Every definition command behaves like a JavaScript object while following several conventions:
     * All definition commands must be defined globally.
-    * They will have a special case-insensitive commandName.
+    * They will be accessible case-insensitively through DEAL codes.
+    * They will accessible in all pure JS files as a global variable (with the same defined name).
 * The main syntax to define a special definition commands:
     ```ts
     Command commandName = {
@@ -463,7 +557,7 @@ All commands represent executable operations.
     ```
 * Then to use:
     ```ts
-    commandname propertykey1
+    CommandName propertykey1
     ```
     It will compile to:
     ```js
@@ -586,52 +680,111 @@ DEAL allows optional readability words that improve the natural flow of the lang
 
 ---
 
+### Selectors:
+Selectors describe what should be selected, but not only DOM elements, potentially anything.
+* Built into the compiler.
+* They define how resources are identified (CSS, XPath, RegEx, Id, Class, Index, Location, ...)
+* You have multiple special predefined DEAL commands in core, to extract elements from the resource too:
+    ```ts
+    ALL selector						// To select all elements using the specified selector from the document/elements/object/array
+    ```
+    ```ts
+    ONE selector						// To select one element using the specified selector from the document/elements/object/array
+    ```
+    ```ts
+    ANY selector				    	// An enumerator to select all/one elements using the specified selector from the document/elements/object/array
+    ```
+    ```ts
+    ALL/ONE/ANY selector FROM parent 	// To select all/one from the parent document/elements/object/array
+    ```
+* Selectors effectively makes DEAL a universal extraction language, not just a scripting language, Because you can use one of the DEAL Selectors with the syntax below, everywhere you need:
+    * CSS:
+        ```ts
+        table>tbody>tr			    // Write CSS selector directly, But if it has spaces or {} should wrapped by single/double quotes
+        ```
+    * XPath:
+        ```ts
+        \table/tbody/tr\	        // Using backslash wrapped path to use a XPath route
+        ```
+    * RegEx:
+        ```ts
+        /(?<=<tr>)(?=<\/tr>)/gi		// You can use a Regular Expression Pattern to filter elements based on their outerHTML
+        ```
+    * Tag:
+        ```ts
+        tagName					    // Select element/s using type directly the elementName
+        ```
+    * Id:
+        ```ts
+        #tagId				    // Select an element using type element Id after a #
+        ```
+    * Class:
+        ```ts
+        .tagClass					// Select element/s using type element class after a dot('.')
+        ```
+    * Location:
+        ```ts
+        500, 700, 999				// The location of element on the screen(x,y,z) or a dimensional array or object
+        ```
+    * Index:
+        ```ts
+        12							// The index of the child
+        ```
+
+---
+
 ### Handlers
 There are multiple defined variables accessible globally, which users can interact with.
-* A very small set of them defined bult-in (APPLICATION, BROWSER, WINDOW, DOCUMENT, RESPONSE, ITS, ...)
+* A very small set of them defined bult-in variables (application, browser, window, document, its, ...)
 * Some of the global variables that will update based on the current status are named Handler Identifiers, including:
     ```ts
-    APPLICATION 		    // The current application (MiMFa Scraper)
+    application 		    // The current application (MiMFa Scraper)
     ```
     ```ts
-    BROWSER 			    // The current browser
+    browser 			    // The current browser
     ```
     ```ts
-    WINDOW   		        // The current window/tab
+    tab   		            // The current tab
     ```
     ```ts
-    NAVIGATOR			    // The current window/tab navigator
+    window   		        // The current tab window
     ```
     ```ts
-    HISTORY 			    // The current window/tab navigator history
+    navigator			    // The current tab window navigator
     ```
     ```ts
-    DOCUMENT 		        // The current loaded document in the window
+    history 			    // The current tab window navigator history
     ```
     ```ts
-    RESPONSE			    // The latest response received
+    document 		        // The current loaded document in the tab window
     ```
     ```ts
-    DATA				    // The root of iterated objects
+    current                 // URL of the current entry navigated through DEAL
     ```
     ```ts
-    CURRENT     		    // The current navigated entry
+    back                    // The previous known navigation URL, or null
     ```
     ```ts
-    BACK     			    // The previous navigated entry
+    next                    // The next known navigation URL after going back, or null
     ```
     ```ts
-    NEXT     			    // The forward navigated entry
+    loaded                  // Whether the latest load/go operation completed successfully
     ```
     ```ts
-    LOADED				    // The current document was loaded successfully or not
+    fetched                 // Whether the latest fetch produced a Response successfully
     ```
     ```ts
-    FETCHED			        // The current response was received successfully or not
+    argument				// First valid inputted arguments in the auto generated functions
     ```
     ```ts
-    ITS				        // The current object or class will accessible through this one
+    its				        // The current object or class will accessible through this one
     ```
+
+These five values are global, case-insensitive handler identifiers. `current`, `back`, and `next` contain URL strings or `null`. The `load` command opens a new tab, sets `current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current tab, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `current`, `back`, and `next` from the adjacent known entries.
+
+`loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
+
+The navigation values track URLs known through DEAL's `load` and `go` commands; they are not an enumeration of the browser's complete native history. Navigation performed directly through the browser UI or other APIs does not update these three values.
 
 ### Native web runtime
 
@@ -642,130 +795,96 @@ DEAL.JS separates HTTP transport from browser-page control. The same web library
 The JavaScript `fetch` compatibility layer converts request bodies to bytes, transfers binary data through Base64, and converts the native response into a JavaScript `Response`.
 
 ```deal
-Consider response constant be await fetch "https://example.com/data", {
-    method: "GET",
-    headers: { "Accept": "application/json" },
-    timeout: 15000
-};
-
-If response ok is not true, throw new Error "HTTP " + response.status;
-
-Consider data constant be await response.json();
-```
-
-It compiles to ordinary JavaScript:
-
-```javascript
-const response = await fetch("https://example.com/data", {
+// Synchronous by default: the call returns after the response is received.
+Consider response be fetch("https://example.com/data", {
     method: "GET",
     headers: { "Accept": "application/json" },
     timeout: 15000
 });
+If response.ok,
+    Print response.json();
+Otherwise,
+    Log.error("HTTP " + response.status);
 
-if (response.ok != true)
-    throw new Error("HTTP " + response.status);
-
-const data = await response.json();
+// Explicit asynchronous variants return Promises and can be composed with WILL.
+Will fetchAsync("https://example.com/data", { headers: { "Accept": "application/json" } });
+then begin:
+    return data.jsonAsync();
+end;
+then begin:
+    Print(data);
+end;
+otherwise begin:
+    Log.error(reason);
+end;
 ```
 
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
-This is a host-side Fetch compatibility layer, not a complete browser Fetch implementation. It does not enforce browser CORS policy or implement service workers, browser cache modes, opaque `no-cors` responses, browser referrer policy, integrity checks, keepalive semantics, or streaming response bodies. Unsupported request options are rejected rather than silently ignored. URL-encoded `formData()` parsing is supported; multipart `FormData` uploads require a browser XHR runtime.
+The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
+The common object hierarchy is:
 
-The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConversion` for .NET `Task` results to be awaitable from JavaScript.
-
-#### Chromium browser object model
-
-The ClearScript host exposes `application.Engine.Browser` as the DEAL `browser` object. One `Browser` is scoped to one application-level Chromium window. Its `WindowId` is discovered through the Chrome DevTools Protocol (CDP), or can be supplied when attaching to an existing debugging endpoint. Create a separate provider instance for each application-level browser window.
-
-The public .NET API uses **PascalCase** names only. Duplicate lower-case C# aliases have been removed. ClearScript resolves member names without regard to casing, so both the familiar JavaScript-style spelling and the canonical .NET spelling address the same member:
-
-```javascript
-const titleA = browser.tab.window.document.title;
-const titleB = browser.Tab.Window.Document.Title;
-
-const urlA = browser.tab.window.location.href;
-const urlB = browser.Tab.Window.Location.Href;
-```
-
-These are synchronous property reads. They return values rather than .NET `Task` objects. The host waits for Chromium to answer each remote property read; the returned value is not a local DOM object.
-
-The main object hierarchy is:
-
-- `browser`: the `Browser`.
-- `browser.Tab`: the currently visible tab in the provider's browser window.
-- `browser.Tabs.Current` and `browser.Tabs.All`: the current tab and the synchronous collection of tabs in that window.
-- `browser.Tab.Window`: the remote Window proxy.
+- `browser`: the `Browser` provider.
+- `browser.Driver`: the selected browser driver.
+- `browser.Session`: the active protocol-neutral browser session.
+- `browser.Tab`: the currently displayed tab in the provider's browser session.
+- `browser.Tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.Tabs.Current` resolves the current tab.
+- `browser.Tab.Window`: the live dynamic proxy for the page's native JavaScript `window` object.
 - `browser.Tab.Windows`: the child-frame collection.
-- `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser-level CDP services.
+- `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
-A `BrowserTab` exposes synchronous `Id`, `Url`, `Title`, `Window`, and `Windows` properties. Its navigation and history methods include `Load`, `Navigate`, `Reload`, `Back`, `Forward`, `Go`, `Locate`, and `Relocate`. Browser-level operations are `Open`, `Activate`, and `Close`. The current tab can also be closed with `browser.Tab.Close()`.
+`WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-The Window proxy exposes `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, `Cookies`, and `Storage`. Their public properties are also PascalCase. Examples include:
+Navigation methods are available at browser and tab scope. The `browser.Tab.Window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.Tab`.
 
-- `Document.Title`, `Document.Url`, `Document.Html`, `Document.Text`, `Document.ReadyState`, and `Document.VisibilityState`.
-- `Location.Href`, `Origin`, `Pathname`, `Search`, and `Hash`.
-- `History.Length` and `State`.
-- `Navigator.UserAgent`, `Language`, `Languages`, `Platform`, `Online`, and `CookieEnabled`.
-- `Screen.Width`, `Height`, `AvailWidth`, `AvailHeight`, and `ColorDepth`.
-- `Storage.Local` and `Storage.Session`; each storage area exposes `Length` and `Keys`.
+- `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
+- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
+- `browser.Tab.Window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser tab.
+- The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
 
-Browser properties return native values synchronously, including file-system metadata such as `Name`, `Kind`, `Type`, `Size`, and `LastModified`. The non-`Async` convenience methods are synchronous as well; their explicitly named `...Async()` counterparts remain awaitable. DEAL source uses the familiar lower-case browser-object spelling because ClearScript resolves the public PascalCase .NET members without regard to casing:
+The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
 
 ```deal
-Consider tab is browser.open("https://example.com/");
-Consider title is browser.tab.window.document.title;
+Consider tab be browser open https://example.com/;
+Consider title be browser tab window document title;
+Consider address be browser tab window location href;
+Consider heading be browser tab window document querySelector("h1") innerText;
+Consider firstLink be browser tab window document links[0] href;
 
-browser.tab.window.storage.local.setItem("key", "value");
-Consider value is browser.tab.window.storage.local.getItem("key");
+browser tab window scrollTo(0, 500);
+browser tab window localStorage setItem("key", "value");
+Consider value be browser tab window localStorage getItem("key");
 
-browser.tab.navigate("https://example.org/");
-browser.tab.back();
+go https://example.org/;
+browser tab GoBack();
 ```
 
-The File System Access API is exposed through the native browser file pickers. `browser.tab.open(optionsJson)` and `browser.tab.save(optionsJson)` call `window.showOpenFilePicker(options)` and `window.showSaveFilePicker(options)`. Their non-`Async` forms return browser-owned remote proxies synchronously:
+Synchronous property and method access waits for the remote browser operation to complete. Explicitly named `...Async()` navigation helpers remain awaitable. Chromium and Firefox drivers execute the same generic object operations using their respective protocols; neither driver contains DOM-specific object models.
+ 
+The File System Access API is accessed through the browser's native file pickers. Availability depends on the browser, its secure-context rules, permissions, and user-activation requirements. The `Open` and `Save` operations return remote handles; their explicit `...Async()` counterparts remain available.
 
-```deal
-Consider handles is browser.tab.open();
-Consider file is handles[0].getFile();
-Consider text is file.text();
-Consider fileName is file.name;
+Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.
 
-Consider output is browser.tab.save("{\"suggestedName\":\"result.txt\"}");
-output.writeText("Saved by DEAL.JS");
-```
-
-Chromium continues to enforce its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
+Navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), browser/tab/window scope checks are in [Browser-Navigation-Scope-Smoke-Test.djs](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
 
 #### Current-tab tracking and closing
 
-The provider does not assume that the first item returned by CDP is the active tab, and it does not treat an arbitrary available tab as the current tab. When `browser.Tab` is read, the provider checks the pages' `document.visibilityState` values and resolves the tab that Chromium currently shows. This also allows tab switches made directly in the Chrome UI to be reflected the next time `browser.Tab` is accessed.
+The provider does not assume that the first item returned by a protocol is the active tab, and it does not treat an arbitrary available tab as the current tab. Reading `browser.Tab` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI tab switches are reflected the next time `browser.Tab` is accessed.
 
-When `browser.Tab.Close()` closes the current tab, the provider waits for the closed target to disappear, identifies the remaining page that is actually visible, and updates its current-tab reference to that page. If the browser window is minimized and Chromium reports no visible page, the provider uses the adjacent tab as a fallback. Closing the last tab creates a replacement blank tab so the browser window remains available.
-
-The provider scopes tab discovery, activation, and closing to its application-level `WindowId`. A newly opened tab is created after activating an anchor tab, and its resulting window ID is checked. If Chromium creates it in a different window, the operation fails and the stray target is closed rather than mixing tabs from different browser objects.
-
-The native browser tests are in [tests/Browser-Object-Model-Smoke-Test.js](Samples/tests/runtime/Browser-Object-Model-Smoke-Test.js). The Fetch and local-file tests are in [tests/Native-Web-Smoke-Test.js](Samples/tests/runtime/Native-Web-Smoke-Test.js). The DEAL compiler stress tests, expected JavaScript, and result snapshots are grouped in [tests/](Samples/tests/).
+When `browser.Tab.Close()` closes the current tab, the provider waits for the closed context to disappear and updates its current-tab reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent tab. Closing the last tab creates a replacement blank tab so the provider remains usable.
 
 #### Address resolution and local files
 
 The shared `Router` normalizes incomplete web addresses and resolves local paths. Browser navigation, Fetch, the legacy `Send` request helper, and remote `USE`/`REUSE` module resolution use the same provider.
 
 ```javascript
-browser.tab.load("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
+browser.tab.load("./SAMPLE.md");
 
-Consider response is await fetch("./Samples/tests/fixtures/Local-Page-Smoke-Test.html");
-Consider html is await response.text();
+Consider response be fetch("./SAMPLE.md");
+Consider html be response.text();
 ```
 
-Configure the provider from the .NET host when needed:
-
-```csharp
-engine.Router.BaseDirectory = @"D:\Projects\MyScraper";
-engine.Router.BaseAddress = "https://example.com/app/";
-```
-
-Chromium loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests, returns status `200`, an absolute `file://` response URL, an inferred content type, and the file bytes. Missing files reject the Fetch promise. Local file reads do not use HTTP cookies or HTTP request headers.
+The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests, returns status `200`, an absolute `file://` response URL, an inferred content type, and the file bytes. Missing files throw from synchronous `fetch()` and reject asynchronous `fetchAsync()` calls. Local file reads do not use HTTP cookies or HTTP request headers.
 
 #### USE and REUSE
 
@@ -774,25 +893,87 @@ Chromium loads local files through `file://` and applies its normal security res
 ```deal
 Use deal/core;
 Use deal/web;
-Use ./Libraries/Selectors;
+Use deal/query;
+Use https://example.com/lib.djs;
 
 // The dependency is already loaded, so this does not process it again.
-Use ./Libraries/Selectors;
+Use deal/query;
 
 // Force the same dependency to be processed again.
-Reuse ./Libraries/Selectors;
+Reuse deal/query;
 Reuse https://example.com/lib.djs;
 ```
 
 Both instructions resolve resources through the compiler's shared path and resource resolution. `USE` skips a dependency already registered by the current compiler; `REUSE` forces that dependency to be processed again. `REUSE` does not imply a separate download or cache-refresh policy for remote modules.
 
 
-## DEAL.JS samples
+DEAL.JS runs on ClearScript V8 with `V8ScriptEngineFlags.EnableArrayConversion` enabled. ClearScript marshals a JavaScript array as a CLR `object[]`; it does not construct a strongly typed `string[]` from a JavaScript array. Consequently, pass arrays directly only when the target API accepts the converted array type, or provide a narrow array adapter for APIs whose main implementation accepts a generic collection interface.
 
-The sample collection is divided by intent rather than keeping unrelated files together:
+For a resource API whose main implementation accepts `IEnumerable<string>`, the array adapter can infer the array element type and forward converted values to that implementation:
 
-- **[Tests](Samples/tests/)** contains DEAL and JavaScript compiler stress inputs, their expected JavaScript and captured result files, plus browser and Fetch smoke tests.
-- **[Tutorials](Samples/tutorials/)** contains progressive, commented DEAL.JS examples intended to teach the language and its browser integration.
-- **[Practicals](Samples/practicals/)** contains larger, adaptable examples for real workflows, including browser-based scraping and batch collection.
+```csharp
+public virtual void SetFileLines<T>(string path, T[] lines, Encoding encoding = null)
+    => SetFileLines(path, lines?.Select(line => line?.ToString()), encoding);
 
-For the recommended learning path, begin with [01 - Getting Started](Samples/tutorials/01-Getting-Started.djs), continue with [02 - Browser and Fetch](Samples/tutorials/02-Browser-and-Fetch.djs), and then study [Web Scraper](Samples/practicals/Web-Scraper.djs).
+public virtual void SetFileLines(string path, IEnumerable<string> lines, Encoding encoding = null)
+{
+    // Main implementation
+}
+```
+
+The array adapter is added only to the APIs that need it. The `IEnumerable<string>` method remains the main implementation; no general `object` overloads or JavaScript-side CLR collection converters are required. The shared `File` and `Local` modules pass ordinary JavaScript arrays and strings to the resource API.
+
+An explicit CLR dictionary conversion remains available for APIs that specifically require `Dictionary<TKey, TValue>`. It is provided by `Make.dictionaryObject` in `deal/make/object.djs`; ordinary JavaScript objects, arrays, and scalar values should be passed directly whenever the target API accepts them. The converter requires ClearScript's `ExtendedHostFunctions` to be exposed as the global `host` object:
+
+```csharp
+engine.AddHostObject("host", new ExtendedHostFunctions());
+```
+
+Use `Use deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
+## DEAL.JS learning path and samples
+
+The sample collection is organized as a progressive course rather than a single browser-only example:
+
+- **[Samples overview](Samples/README.md)** — learning path, prerequisites, and running guidance.
+- **[Tutorials](Samples/tutorials/README.md)** — lessons 00–06, from first program through asynchronous workflows.
+- **[Practicals](Samples/practicals/01-Product-Catalog.djs)** — an end-to-end product catalogue exercise.
+- **[Runtime tests](Samples/tests/README.md)** — manual smoke tests for configured hosts.
+
+### Collection-query syntax
+
+DEAL includes concise collection instructions for filtering, ordering, paging, projection, aggregation, and duplicate removal. These examples use records with ordinary JavaScript object properties:
+
+```deal
+Use deal/core;
+
+Consider records be [
+    { a: 2, b: 22, c: 230 },
+    { a: 1, b: 23, c: 301 },
+    { a: 1, b: 21, c: 130 },
+    { a: 4, b: 24, c: 140 }
+];
+
+// Sort by a descending, then b ascending; skip one and take two.
+Consider middle be records order by a des, b asc, limit 1, 2;
+Print middle;
+
+// Filter first, then order and take one result.
+Consider match be records where a is 1 and b > 2, order by b, limit 1;
+Print match;
+
+// Filter scalar values without a property selector.
+Consider large be [7, 5, 1, 3, 6, 5, 9, 1] where > 5;
+Print large;
+```
+
+The `limit offset, count` form is useful for paging. `order by` accepts multiple keys and direction markers (`asc` / `des`). A `where` condition can compare a scalar array item directly or refer to properties on records. See [Lesson 02](Samples/tutorials/02-Collections-Where-Order-Limit.djs) for annotated examples and [Lesson 03](Samples/tutorials/03-Select-Collect-Distinct.djs) for `select`, `collect`, and `distinct by`.
+
+### Other syntax families
+
+- **Structures:** `Consider`, `If` / `Otherwise`, `For each`, `Begin` / `End`, `Try` / `Catch` / `Finally`.
+- **Modules:** `Use` and `Reuse`.
+- **Commands:** reusable `Command` definitions.
+- **Asynchronous composition:** `Will`, `then`, `otherwise`, and explicit `...Async()` APIs.
+- **Browser and network:** `load`, `go`, browser/tab/window objects, and `fetch`.
+
+The tutorials are DEAL-first: ordinary JavaScript is retained only where it demonstrates intentional interoperability with the host runtime.

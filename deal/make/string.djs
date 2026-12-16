@@ -1,26 +1,23 @@
-#Make.string:function = function (object = null) {
-    if (object === null || object === undefined)
-        return String(object);
+command Make.string (obj = null) {
+    if (obj === null || obj === undefined)
+        return null;
 
-    if (typeof object === "string")
-        return object;
+    if (typeof obj === "string")
+        return obj;
 
-    if (typeof object === "object") {
+    if (typeof obj === "obj") {
         // DOM values must be handled before JSON serialization.
-        const isInstance = name =>
-            typeof globalThis[name] === "function" && object instanceof globalThis[name];
+        const isInstance = name => typeof globalThis[name] === "function" && obj instanceof globalThis[name];
 
-        if (isInstance("HTMLInputElement")) return object.value;
-        if (isInstance("HTMLImageElement")) return object.src;
-        if (isInstance("HTMLSourceElement")) return object.src;
-        if (isInstance("HTMLIFrameElement")) return object.src;
-        if (isInstance("HTMLScriptElement")) return object.src || object.textContent;
-        if (isInstance("HTMLStyleElement")) return object.textContent;
-        if (isInstance("HTMLProgressElement")) return object.value;
-        if (isInstance("HTMLElement")) return object.innerText ?? object.textContent ?? "";
-
-        return JSON.stringify(object);
+        if (isInstance("HTMLInputElement")) return obj.value;
+        if (isInstance("HTMLImageElement")) return obj.src;
+        if (isInstance("HTMLSourceElement")) return obj.src;
+        if (isInstance("HTMLIFrameElement")) return obj.src;
+        if (isInstance("HTMLScriptElement")) return obj.src || obj.textContent;
+        if (isInstance("HTMLStyleElement")) return obj.textContent;
+        if (isInstance("HTMLProgressElement")) return obj.value;
+        if (isInstance("HTMLElement")) return obj.innerText ?? obj.textContent ?? "";
     }
 
-    return String(object);
+    return JSON.stringify(obj);
 };

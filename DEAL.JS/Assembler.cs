@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using MiMFa.Engine.JavaScript;
 using MiMFa.Engine.Model;
 using MiMFa.Engine.Walker;
 
@@ -10,11 +12,15 @@ namespace MiMFa.Engine.DEAL.JS
         public new Engine Engine { get; set; }
 
         public int LastIndex { get; set; } = -1;
+        private bool IsSelectProjection { get; set; }
 
         public int BreakSectionSwitch { get; set; } = 0;
         public int BreakSequenceSwitch { get; set; } = 0;
-        public string ArgumentName { get; set; } = "argument";
-        public string[] AssignSigns => new string[] { "=", "==", "===", "=>", "->", ":", "as" };
+        public string MainArgumentName { get; set; } = "arguments.first";
+        public string AlternativeArgumentName { get; set; } = "arguments.last";
+        public string[] EqualSigns => new string[] { "=", "=>", "->", "be", "of", "in" };
+        public string[] AssignSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in" };
+        public string[] BreakSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in", "as", "is", "==", "===" };
 
         public override bool Initialize(MiMFa.Engine.Engine engine)
         {
@@ -29,7 +35,7 @@ namespace MiMFa.Engine.DEAL.JS
             Assembled = new NodeWalker();
             while (!walker.IsEnded)
             {
-                Location = 0;
+                //Location = 0;
                 Assembled.Add(SectionAssembleNode(walker));
             }
             return Assembled.Content;
@@ -155,9 +161,11 @@ namespace MiMFa.Engine.DEAL.JS
                 if (LastIndex != walker.Index) yield break;
             var latest = AssembleNode(walker);
             LastIndex = walker.Index;
-            if (walker.PeekProcedure()?.Is("as") == true)
-                yield return Engine.CreatePairBlockNode(AssembleNode(walker.MoveToProcedure()), latest);
+            if (!IsSelectProjection && walker.PeekProcedure()?.Is("as") == true)
+                yield return Engine.CreatePairBlockNode(AssembleNode(walker.MoveProcedure()), latest);
             else yield return latest;
+            if (IsSelectProjection && walker.PeekProcedure()?.Is("as") == true)
+                yield break;
             if (BreakSequenceSwitch > 0)
                 yield break;
             if (BreakSectionSwitch > 0)
@@ -226,7 +234,8 @@ namespace MiMFa.Engine.DEAL.JS
             var next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
 
-            switch (node.Token.Value.ToLower())
+            var lname = node.Token.Value.ToLower();
+            switch (lname)
             {
                 case "#":
                 case "##":
@@ -236,30 +245,44 @@ namespace MiMFa.Engine.DEAL.JS
                 case "######":
                     var name = walker.Walk();
                     MoveToStartProcedure(ref walker);
-                    Engine.SetActionCommand(name.Token);
-                    return Engine.CreateLineNode(
-                        Engine.CreateCallNode(
-                            Engine.CreatePackNode(
-                                Engine.CreateDefineIdentifierNode(name.Token.Value,
-                                    Engine.CreateCallableNode(
-                                        NormalSectionAssembleNode(walker)
-                                    ), null
+                    Engine.SetActionCommand(name);
+                    return Engine.CreateLineNode(Engine.CreateDefineIdentifierNode(name.Token.Value, null, "let")).Add(
+                        Engine.CreateLineNode(
+                            Engine.CreateCallNode(
+                                Engine.CreatePackNode(
+                                    Engine.CreateDefineIdentifierNode(name.Token.Value,
+                                        Engine.CreateCallableNode(
+                                            NormalSectionAssembleNode(walker)
+                                        ), null
+                                    )
                                 )
-                            )
-                         ).Update(NodeType.Region | NodeType.Line)
+                             ).Update(NodeType.Region | NodeType.Line)
+                        )
                      );
 
+                case "function":
                 case "command":
+                case "def":
                     node.Token.Value = "function";
-                    if (next?.Is("*") == true)
+                    while (next?.Is("*", "async") == true)
                     {
-                        node.Token.Value += walker.WalkProcedure().Value;
+                        if(next?.Is("*") == true) node.Token.Value += walker.WalkProcedure().Value;
+                        else if(next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
                         next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
                     }
                     if (next?.Is("(") == true)
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                             AssembleNode(walker),
+                            walker.PeekProcedure()?.Is(AssignSigns) == true ?
+                            Engine.CreateReturnedBlockNode(
+                                NormalSectionAssembleNode(
+                                    MoveToStartProcedure(ref walker)
+                                )
+                            ) : AssembleNode(walker)
+                        );
+                    if (next?.Is("{") == true)
+                        return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
+                            Engine.CreatePackNode(),
                             walker.PeekProcedure()?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
                                 NormalSectionAssembleNode(
@@ -269,58 +292,61 @@ namespace MiMFa.Engine.DEAL.JS
                         );
                     var cname = walker.WalkProcedure();
                     next = walker.PeekProcedure();
-                    if (next?.Is("(") == true)
+                    while (next?.Is("*", "async") == true)
                     {
-                        Engine?.SetFunctionCommand(cname.Token.Update(TokenType.FunctionKeyword));
+                        if (next?.Is("*") == true) node.Token.Value += walker.WalkProcedure().Value;
+                        else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
+                        next = walker.PeekProcedure();
+                    }
+                    if (next?.Is("(") == true && !cname.Value.Contains("."))
+                    {
+                        // Assemble the parameter list before registering the callable so
+                        // its signature is stored with the existing Engine keyword entry.
+                        var parameterList = AssembleNode(walker);
+                        var metadata = CreateFunctionMetadata(cname.Token.Value, parameterList);
+                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
+                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
-                            cname.Add(AssembleNode(walker)),
-                            cname.Last.Count > 1 && walker.PeekProcedure()?.Is("=>") != true ? null :
+                            cname.Add(parameterList),
+                            cname.Last.Count > 1 && walker.PeekProcedure()?.Is(AssignSigns) != true ? null :
                                     walker.PeekProcedure()?.Is(AssignSigns) == true ?
-                            Engine.CreateReturnedBlockNode(
-                                NormalSectionAssembleNode(
-                                        MoveToStartProcedure(ref walker)
-                                )
-                            ) : AssembleNode(walker)
+                                        Engine.CreateReturnedBlockNode(
+                                            NormalSectionAssembleNode(
+                                                    MoveToStartProcedure(ref walker)
+                                            )
+                                        ) :
+                                        AssembleNode(walker)
                         );
                     }
                     else
                     {
-                        if (next?.Is(TokenType.Middle | TokenType.Symbol) == true)
+                        if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
+                        else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
+                        else Engine?.SetDefinitionCommand(cname);
+                        if (next?.Is(TokenType.Middle | TokenType.Symbol) == true) 
                             walker.Walk();
-                        var child = NormalSectionAssembleNode(walker);
-                        Engine?.SetDefinitionCommand(cname.Token.Update(child.Is(TokenType.FunctionKeyword) ? TokenType.FunctionKeyword : TokenType.IdentifierKeyword));
-                        return Engine.CreateDefineIdentifierNode(cname.Token.Value, child);
                     }
-
-                case "function":
-                    if (next?.Is("*") == true)
-                    {
-                        node.Token.Value += walker.WalkProcedure().Value;
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
-                    }
-                    if (next?.Is("(") == true)
-                        return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
-                            AssembleNode(walker),
-                            walker.PeekProcedure()?.Is(AssignSigns) == true ?
-                            Engine.CreateReturnedBlockNode(
-                                NormalSectionAssembleNode(
-                                    MoveToStartProcedure(ref walker)
+                    var m = NormalSectionAssembleNode(walker);
+                    if (m.Count > 1 && !m.Is("function"))
+                        if (m.Child(0).Is("(") && m.Child(1).Is("{"))
+                            m = Engine.CreateNode(node.Token.Value, TokenType.Statement, NodeType.Region | NodeType.Line, m);
+                        else if (m.Child(0).Is("(") && m.Child(1).Is(EqualSigns) && !m.Child(1).Child(0).Is("{"))
+                        {
+                            m.Children[1].Update(
+                                "{",
+                                TokenType.Scope,
+                                NodeType.BlockStructure, 
+                                Engine.CreateNode(
+                                    node.Token.Value.EndsWith("*") ? "yield" : "return",
+                                    TokenType.Statement,
+                                    NodeType.Line,
+                                    m.Children[1].Children.ToArray()
                                 )
-                            ) : AssembleNode(walker)
-                        );
-                    var fname = walker.WalkProcedure();
-                    Engine?.SetKeyword(fname.Token.Update(TokenType.FunctionKeyword));
-                    return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
-                        fname.Add(AssembleNode(walker)),
-                        fname.Last.Count > 1 && walker.PeekProcedure()?.Is("=>") != true ? null :
-                        walker.PeekProcedure()?.Is(AssignSigns) == true ? 
-                        Engine.CreateReturnedBlockNode(
-                            NormalSectionAssembleNode(
-                                MoveToStartProcedure(ref walker)
-                            )
-                        ) : AssembleNode(walker)
-                    );
+                            );
+                            m = Engine.CreateNode(node.Token.Value, TokenType.Statement, NodeType.Region | NodeType.Line, m);
+                        }
+                    return Engine.CreateDefineIdentifierNode(cname.Token.Value, m, cname.Value.Contains(".")?"":"var");
 
                 case "implements":
                 case "extends":
@@ -342,12 +368,13 @@ namespace MiMFa.Engine.DEAL.JS
                         if (!n.Is(NodeType.None)) doChildren.Add(n);
                     }
                     if (walker.IsRunning && walker.Current.Is("end")) walker.Walk();
+                    (Engine as Engine).Keywords.RemoveAll(Location);
                     Location--;
-                    if (Engine.IsSeparators(walker.Current))
-                    {
-                        BreakSequenceSwitch++;
-                        walker.Walk();
-                    }
+                    //if (Engine.IsSeparators(walker.Current))
+                    //{
+                    //    BreakSequenceSwitch++;
+                    //    walker.Walk();
+                    //}
                     if (node.Token.Is("doing"))
                         return Engine.CreateCallableNode(Engine.CreateBlockNode(doChildren.ToArray()));
                     else return Engine.CreateBlockNode(doChildren.ToArray());
@@ -361,9 +388,9 @@ namespace MiMFa.Engine.DEAL.JS
                     Node onFalse = null;
                     if (TrimSeparators(walker).PeekProcedure()?.Is("else") == true)
                     {
-                        walker.MoveToProcedure();
+                        walker.MoveProcedure();
                         MoveToStartProcedure(ref walker);
-                        NormalSectionAssembleNode(walker);
+                        onFalse = NormalSectionAssembleNode(walker);
                     }
                     bool isnormal = onFalse == null || (
                         Engine.IsGlobalNeeder(onTrue) ||
@@ -373,9 +400,13 @@ namespace MiMFa.Engine.DEAL.JS
                         before.Is("{", "do", "begin", "end", "else") ||
                         before.Is(TokenType.TerminatorSymbol)
                     );
-                    if (isnormal) return node.Update(NodeType.ConditionStructure).AddRange(
-                          cond, Engine.CreateLineNode(onTrue), onFalse == null ? null : Engine.CreateLineNode(Engine.CreateNode("else", TokenType.Statement, NodeType.ConditionStructure, onFalse))
-                      );
+                    if (isnormal) 
+                        if(onFalse == null) return node.Update(NodeType.ConditionStructure).AddRange(
+                            cond, Engine.CreateLineNode(onTrue)
+                        );
+                        else return node.Update(NodeType.ConditionStructure).AddRange(
+                            cond, Engine.CreateLineNode(onTrue), Engine.CreateLineNode(Engine.CreateNode("else", TokenType.Statement, NodeType.ConditionStructure, onFalse))
+                         );
                     else return Engine.CreatePackNode(
                         cond.AddRange(Engine.CreateNode("?", TokenType.Symbol | TokenType.Middle, NodeType.Depend, Engine.TrimSeparators(onTrue), Engine.CreateNode(":", TokenType.Symbol | TokenType.Middle, NodeType.Depend, Engine.TrimSeparators(onFalse))))
                     );
@@ -399,7 +430,7 @@ namespace MiMFa.Engine.DEAL.JS
                                 Engine.CreateNode(
                                     "const",
                                     TokenType.Statement, NodeType.DefineStructure,
-                                    NormalCompactAssembleNode(walker)
+                                    TrimmedCompactAssembleNode(walker)
                                 )
                             ),
                             NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
@@ -409,8 +440,8 @@ namespace MiMFa.Engine.DEAL.JS
                         return node.Update(NodeType.IterationStructure).AddRange(
                         Engine.CreatePackNode(
                             Engine.CreateNode("", TrimmedCompactAssembleNode(walker), Engine.CreateNode(";", TokenType.TerminatorSymbol)),
-                            Engine.CreateNode("", TrimmedCompactAssembleNode(walker), Engine.CreateNode(";", TokenType.TerminatorSymbol)),
-                            TrimmedCompactAssembleNode(walker)
+                            Engine.CreateNode("", TrimmedCompactAssembleNode(MoveToStartProcedure(ref walker)), Engine.CreateNode(";", TokenType.TerminatorSymbol)),
+                            TrimmedCompactAssembleNode(MoveToStartProcedure(ref walker))
                         ),
                         NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
                     );
@@ -425,7 +456,7 @@ namespace MiMFa.Engine.DEAL.JS
                      );
 
                 case "consider":
-                    string ntype = "let";
+                    string ntype = "";
                     if (next?.Is("const", "constant") == true)
                     {
                         node = walker.Walk();
@@ -463,10 +494,11 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     MoveToStartProcedure(ref walker);
 
-                    node.Token.Update(TokenType.Statement, ntype);
-                    node.Add(nname); // Add the Name
-                    //Engine.SetKeyword(nname);
-                    return node.Add(Engine.CreateNode("=", TokenType.Symbol, NodeType.Depend, NormalSectionAssembleNode(walker)));
+                    Engine.Keywords.Set(nname);
+                    return node.Update(TokenType.Statement, ntype).AddRange(
+                            nname,
+                            Engine.CreateNode("=", TokenType.Symbol, NodeType.Depend, NormalSectionAssembleNode(walker))
+                        );
 
                 case "try":
                     if (next?.Is("{") == true) break;
@@ -507,170 +539,562 @@ namespace MiMFa.Engine.DEAL.JS
                         Engine.CreateBlockNode(NormalSectionAssembleNode(walker)),
                         walker.PeekProcedure()?.Is("finally", "catch") == true ? AssembleNode(walker) : null
                     );
+
+                case "private":
+                    var n1 = SectionAssembleNode(walker);
+                    if (n1 == null) return node;
+                    n1.AccessType |= AccessType.Private;
+                    return node.Add(n1);
+                case "protected":
+                    var n2 = SectionAssembleNode(walker);
+                    if (n2 == null) return node;
+                    n2.AccessType |= AccessType.Protected;
+                    return node.Add(n2);
+                case "internal":
+                    var n3 = SectionAssembleNode(walker);
+                    if (n3 == null) return node;
+                    n3.AccessType |= AccessType.Internal;
+                    return node.Add(n3);
+                case "public":
+                    var n4 = SectionAssembleNode(walker);
+                    if (n4 == null) return node;
+                    n4.AccessType |= AccessType.Public;
+                    return node.Add(n4);
             }
 
             return base.AssembleStatementNode(node, walker);
         }
         protected override Node AssembleSymbolNode(Node node, NodeWalker walker)
         {
+            // FROM is kept distinct until the built-in SELECT parser consumes it.
+            // Other instructions still receive the equivalent comma separator.
+            if (node.Is("from") || node.Is("by"))
+                return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
+
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
 
-            if (Engine.IsSeparators(node))
+            if (
+                before?.Is(TokenType.Keyword) == true &&
+                node.Is("=") &&
+                !Engine.HasCommand(before.Token.Value)
+            )
+                Engine.Keywords.Set(before);
+
+            if (node.Is("is"))
+                if (node.Count <= 0 && before?.Is(TokenType.Keyword) == true && next?.Is(TokenType.Keyword) == true)
+                    return AssembleSuffixNode(node.Update(TokenType.Suffix, "." + node.Token.Value + next.Value, NodeType.Append), walker.MoveProcedure());
+                else return AssembleSymbolNode(node.Update("=="), walker);
+            else if (Engine.IsSeparators(node))
             {
-                //if (
-                //    (Engine.IsConnectors(next) || Engine.IsComplementors(next) || Engine.IsMediators(next) || Engine.IsFinalizers(next)) &&
-                //    (!Engine.IsFlag(next) || !node.Is(TokenType.TerminatorSymbol))
-                //)
-                //    return new Node();
                 if (next?.Token?.Type == TokenType.Statement)
+                    return node.Update(TokenType.TerminatorSymbol, ";", NodeType.Append);
+                else if (node.Is(TokenType.DelimiterSymbol) && next?.Is(TokenType.DelimiterSymbol) == true)
                 {
-                    node.Token.Update(TokenType.TerminatorSymbol, ";");
-                    return node.Update(NodeType.Append);
+                    BreakSequenceSwitch++;
+                    return new Node();
                 }
-                else if (Engine.IsSeparators(next))
-                    if (node.Is(TokenType.DelimiterSymbol))
-                    {
-                        BreakSequenceSwitch++;
-                        return new Node();
-                    }
-                    else if (node.Is(TokenType.TerminatorSymbol))
-                    {
-                        BreakSectionSwitch++;
-                        return new Node();
-                    }
-                    else return node.Update(NodeType.Append);
+                else if (node.Is(TokenType.TerminatorSymbol) && next?.Is(TokenType.DelimiterSymbol) == true)
+                {
+                    BreakSectionSwitch++;
+                    return new Node();
+                }
                 else if (Engine.IsComplementors(next) || Engine.IsMediators(next))
                     return new Node();
             }
             else if (
-                (Engine.IsAcceptors(before) || Engine.IsDelimiters(before) || Engine.IsInitializers(before) || Engine.IsOrganizers(before)) &&
+                (Engine.IsAcceptors(before) || Engine.IsDelimiters(before)) &&
+                !node.Is(BreakSigns) &&
                 (Engine.IsSeparators(next) || Engine.IsComplementors(next) || Engine.IsMediators(next) || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
             )
+                return node.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(node.Token.Value), NodeType.Chunk);
+            else if (Engine.IsMediators(node) && (Engine.IsSeparators(next) || next?.Is(BreakSigns) == true))
+                return AssembleSymbolNode(node, walker.MoveProcedure());
+            else if (node.Is(":") && !Inwrap() && !(TernariesStack.Count > 0 && TernariesStack.First() == Location))
             {
-                node.Token.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(node.Token.Value));
-                return node.Update(NodeType.Chunk);
+                //BreakSequenceSwitch++;
+                //return new Node();
+                return node.Update(TokenType.TerminatorSymbol);
             }
-
             //if (next?.Is(TokenType.Symbol) == true && !Engine.IsSeparators(next)  && !Engine.IsInitializers(next))
-            //{
-            //    node.Token.Clone(node.Token.Type | next.Token.Type, node.Value + next.Value, null);
-            //    return AssembleSymbolNode(node, walker.MoveToProcedure());
-            //}
+            //    return AssembleSymbolNode(node.Update(node.Token.Type | next.Token.Type, node.Value + next.Value), walker.MoveToProcedure());
             return base.AssembleSymbolNode(node, walker);
         }
         protected override Node AssembleKeywordNode(Node node, NodeWalker walker)
         {
             var before = walker.PeekProcedure(-2);
+            if (before?.Is("class", "interface", "enum", "implements", "extends", "static") == true)
+                return node;
+
             var next = walker.PeekProcedure();
+            if (next?.Is(":") == true && Inwrap())
+                return node;
+
+            bool isDetectable = before?.Is(TokenType.IdentifierKeyword, TokenType.NamespaceKeyword, TokenType.ConcatenatorSymbol) == true ||
+                next?.Is(EqualSigns) == true;
+            bool isDirect = node.Value.Contains(".");
+
+            int commandLength = -1;
+            var pfKeyword = isDetectable ? null : Engine.Keywords.Get(node.Token.Value, TokenType.FunctionKeyword);
+            bool isPureFunction = pfKeyword != null;
+            if (isPureFunction) node.Token.Update(node.Token.Type | pfKeyword.Type, pfKeyword.Namespace(0, "."));
+            var piKeyword = isPureFunction ? null : isDetectable ? null : FindHierarchicalKeyword(Engine?.Keywords, node.Token.Value, false, walker, ref commandLength);
+            bool isPureIdentifier = piKeyword != null;
+            if (isPureIdentifier) node.Token.Update(piKeyword.Type, piKeyword.Namespace(0, "."));
+
+            var acKeyword = isDetectable ? null : FindHierarchicalKeyword(Engine?.ActionCommands, node.Token.Value, true, walker, ref commandLength);
+            bool isActionCommand = acKeyword != null;
+            if (isActionCommand) node.Token.Update(acKeyword.Type, acKeyword.Namespace(0, "."));
+            var dcKeyword = isDetectable ? null : FindHierarchicalKeyword(Engine?.DefinitionCommands, node.Token.Value, true, walker, ref commandLength);
+            bool isDefinitionCommand = dcKeyword != null;
+            if (isDefinitionCommand) node.Token.Update(dcKeyword.Type, dcKeyword.Namespace(0, "."));
+            var fcKeyword = isDetectable ? null : FindHierarchicalKeyword(Engine?.FunctionCommands, node.Token.Value, true, walker, ref commandLength);
+            bool isFunctionCommand = fcKeyword != null;
+            if (isFunctionCommand) node.Token.Update(fcKeyword.Type, fcKeyword.Namespace(0, "."));
+
+            next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
 
-            bool isNamespaced = before?.Is(TokenType.ConcatenatorSymbol) == true;
-            
-            string fname = Engine?.GetFunctionName(node.Token.Value);
-            string iname = fname != null ? null : Engine?.GetKeywordName(node.Token.Value);
-            string fcname = Engine?.GetFunctionCommandName(node.Token.Value);
-            string dcname = Engine?.GetDefinitionCommandName(node.Token.Value);
-            string acname = Engine?.GetActionCommandName(node.Token.Value);
-            fname = fname ?? fcname;
+            isPureFunction = isPureFunction && node.Token.Is(TokenType.FunctionKeyword);
+            isPureIdentifier = isPureIdentifier && node.Token.Is(TokenType.Keyword);
+            isActionCommand = isActionCommand && node.Token.Is(TokenType.Keyword);
+            isDefinitionCommand = isDefinitionCommand && node.Token.Is(TokenType.Keyword);
+            isFunctionCommand = (isFunctionCommand || isDefinitionCommand) && node.Token.Is(TokenType.FunctionKeyword);
+
+            bool isIdentifier = isPureIdentifier || isDefinitionCommand;
+            bool isFunction = isPureFunction || isFunctionCommand;
+            bool isDetected = isActionCommand || isIdentifier || isFunction;
+            bool isEnclosed = before?.Is("(") == true && next?.Is(")") == true;
+            bool isArgumentStart = 
+                next?.Is(TokenType.Data) == true ||
+                next?.Is("{", "(", "...") == true ||
+                (
+                    isFunction &&
+                    next?.Is(TokenType.Keyword) == true
+                );
+            bool isBounded = next == null || Engine.IsSeparators(next) || Engine.IsComplementors(next) || Engine.IsMediators(next) || Engine.IsFinalizers(next) || Engine.IsOrganizers(next);
+            bool isDelimiterContinuation =
+                next2?.Is(TokenType.Keyword) == true || Engine.IsConnectors(next2) ||
+                Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
+                Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
+
+            if (isDetected)
+            {
+                if (isActionCommand)
+                    if(next?.Is(TokenType.Keyword) == true)
+                        return node
+                            .Update(TokenType.NamespaceKeyword, NodeType.CallStructure)
+                            .AddRange(
+                                Engine.CreatePackNode(),
+                                Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
+                                NormalCompactAssembleNode(walker)
+                            );
+                    else return node.Add(Engine.CreatePackNode()).Update(TokenType.Data, NodeType.Chunk);
+                else if (isEnclosed)
+                    return node;
+                else if (isArgumentStart && isFunctionCommand)
+                {
+                    var receiverName = GetMemberReceiverName(node, walker);
+                    var argumentsNode = next.Is("(")
+                        ? AssembleNode(walker)
+                        : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                    return AssembleFunctionInvocation(node.Update(NodeType.CallStructure), argumentsNode, receiverName);
+                }
+                else if (!isDirect && isBounded && isFunctionCommand)
+                    return node.Add(Engine.CreatePackNode());
+            }
 
             if (node.Is(TokenType.NamespaceKeyword))
-                if (next?.Is(TokenType.ConcatenatorSymbol) == true || !next?.Is(TokenType.Keyword) == true)
+                if (next?.Is(TokenType.ConcatenatorSymbol) == true || next?.Is(TokenType.Keyword) != true)
                     return node.Add(CompactAssembleNode(walker));
                 else return node.Add(Engine.CreateDotNode(CompactAssembleNode(walker)));
             else if (node.Is(TokenType.FunctionKeyword))
             {
                 if (next?.Is("(") == true)
                 {
-                    node.Add(AssembleNode(walker));
+                    var receiverName = GetMemberReceiverName(node, walker);
+                    var argumentsNode = AssembleNode(walker);
                     if (walker.PeekProcedure()?.Is("{") == true)
-                        return node.Update(NodeType.DefineStructure).Add(AssembleNode(walker));
-                    return node;
+                        return node.Add(argumentsNode).Update(NodeType.DefineStructure).Add(AssembleNode(walker));
+                    return AssembleFunctionInvocation(node, argumentsNode, receiverName);
                 }
                 else if (before?.Is(TokenType.ConcatenatorSymbol) == true) return node;
                 else if (next?.Is(TokenType.ConcatenatorSymbol) == true)
-                {
-                    node.Token.Type = TokenType.NamespaceKeyword;
-                    return node;
-                }
-                else
-                {
-                    if (!isNamespaced) node.Token.Value = acname ?? fname ?? node.Token.Value;
-                    if (!string.IsNullOrEmpty(acname) && next?.Is(TokenType.Keyword) == true)
-                    {
-                        node.Token.Update(TokenType.NamespaceKeyword);
-                        return node
-                            .Update(NodeType.CallStructure)
-                            .AddRange(
-                                Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
-                                NormalCompactAssembleNode(walker)
-                            );
-                    }
-                    else if (next?.Is(TokenType.Symbol) != true) node.Add(Engine.CreatePackNode(TrimmedSequenceAssembleNode(walker)));
-                }
+                    return node.Update(TokenType.NamespaceKeyword);
+                else if (isBounded && next?.Is(TokenType.Symbol) != true && !isDirect && before?.Is(":") != true && before?.Is(TokenType.Symbol) != true)
+                    return node.Add(Engine.CreatePackNode(TrimmedSequenceAssembleNode(walker)));
             }
-            else if (before?.Is("class", "interface", "enum", "implements", "extends") != true)
+            if (!node.Is("this") && isArgumentStart && !isBounded)
             {
-                if (acname != null) return Engine.CreateNode(acname, NodeType.Chunk, TokenType.Data);
-                else
+                var receiverName = GetMemberReceiverName(node, walker);
+                var argumentsNode = next.Is("(")
+                    ? AssembleNode(walker)
+                    : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                return AssembleFunctionInvocation(node.Update(TokenType.FunctionKeyword, NodeType.CallStructure), argumentsNode, receiverName);
+            }
+            else if (next?.Is(TokenType.Keyword) == true)
+            {
+                var qualifiedChild = NormalCompactAssembleNode(walker);
+
+                // A whitespace-qualified named call is rewritten while its
+                // final member is assembled. Do not leave the outer namespace
+                // nodes in front of that standalone DEAL.invoke expression:
+                // the invocation already contains the complete bound callee.
+                // The namespace assembler can wrap a rewritten invocation in
+                // intermediate namespace nodes. Find the invocation within that
+                // qualified expression before prefixing it with the namespace.
+                var rewrittenInvocation = qualifiedChild?.Seek(n =>
+                    n.Is(NodeType.CallStructure) &&
+                    string.Equals(n.Token?.Value, "DEAL.invoke", StringComparison.Ordinal));
+                if (rewrittenInvocation != null)
+                    return ExtractRewrittenInvocationExpression(qualifiedChild) ?? qualifiedChild;
+
+                node.Update(TokenType.NamespaceKeyword, NodeType.CallStructure).AddRange(
+                    Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
+                    qualifiedChild
+                );
+                if (
+                    before?.Is(TokenType.NamespaceKeyword) == true &&
+                    before?.Count < 1 &&
+                    walker.Current?.Is(TokenType.Keyword) == true
+                )
+                    return base.AssembleKeywordNode(node, walker);
+                else return node;
+            }
+            else if (Engine.IsDelimiters(next) && isDelimiterContinuation)
+                return node.Update(NodeType.CallStructure);
+            else return node.Update(node.Token.Type | TokenType.IdentifierKeyword, NodeType.CallStructure);
+            //return base.AssembleKeywordNode(node, walker);
+        }
+        /// <summary>
+        /// Converts a call's argument AST to DEAL.invoke only when the argument
+        /// list contains a top-level named argument. Positional calls retain
+        /// their original AST and generated JavaScript.
+        /// </summary>
+        /// <summary>
+        /// Removes namespace wrappers before a rewritten DEAL.invoke node while
+        /// retaining any expression nodes that follow that invocation (for
+        /// example, a comparison operator and its right-hand operand).
+        /// </summary>
+        private Node ExtractRewrittenInvocationExpression(Node node)
+        {
+            if (node == null) return null;
+            if (node.Is(NodeType.CallStructure) &&
+                string.Equals(node.Token?.Value, "DEAL.invoke", StringComparison.Ordinal))
+                return node.Clone();
+
+            for (int i = 0; i < node.Count; i++)
+            {
+                var extracted = ExtractRewrittenInvocationExpression(node.Child(i));
+                if (extracted == null) continue;
+
+                var expression = new List<Node> { extracted };
+                for (int j = i + 1; j < node.Count; j++)
+                    if (node.Child(j) != null)
+                        expression.Add(node.Child(j).Clone());
+
+                return expression.Count == 1
+                    ? extracted
+                    : new Node(null, NodeType.Chunk, Location, expression.ToArray());
+            }
+
+            return null;
+        }
+
+        private Node AssembleFunctionInvocation(Node callee, Node argumentList, string receiverName)
+        {
+            if (callee == null || argumentList == null || !argumentList.Is(NodeType.BlockStructure) || !argumentList.Token.Is("("))
+                return callee?.Add(argumentList);
+
+            var items = argumentList.Children.ToList();
+            var properties = new List<Node>();
+            var positionalIndex = 0;
+            var hasNamed = false;
+            var colon = Engine.CreateNode(":", NodeType.Append | NodeType.Chunk, TokenType.Symbol);
+            var comma = Engine.CreateNode(",", NodeType.Append | NodeType.Chunk, TokenType.DelimiterSymbol);
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                // Inspect a clone: TrimSeparators may mutate its node, and the original
+                // argument list must remain untouched when this is an ordinary JS call.
+                var item = Engine.TrimSeparators(items[i]?.Clone());
+                if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment))
+                    continue;
+                if (TryGetCompleteNamedArgument(item, out var completeKey, out var completeValue))
                 {
-                    if(!isNamespaced) node.Token.Update(TokenType.IdentifierKeyword, fname ?? dcname ?? iname);
-                    
-                    if (
-                        !node.Is("this") &&
-                        (
-                            next?.Is(TokenType.Data, TokenType.Start | TokenType.Scope) == true ||
-                            (fname != null && next?.Is(TokenType.Keyword) == true)
-                        ) &&
-                        (iname == null || before?.Is(TokenType.IdentifierKeyword, TokenType.NamespaceKeyword, TokenType.ConcatenatorSymbol) == true) &&
-                        !Engine.IsSeparators(next) &&
-                        !Engine.IsMediators(next) &&
-                        !Engine.IsComplementors(next) &&
-                        !Engine.IsFinalizers(next) &&
-                        !Engine.IsOrganizers(next) &&
-                        (
-                            (!isNamespaced && fname != null) ||
-                            next.Is(TokenType.Data) ||
-                            next.Is("(", "...") ||
-                            Engine.IsSeparators(next2) ||
-                            Engine.IsMediators(next2) ||
-                            Engine.IsComplementors(next2) ||
-                            Engine.IsFinalizers(next2) ||
-                            Engine.IsOrganizers(next2)
-                        )
-                    )
+                    properties.Add(Engine.CreateNode(completeKey.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon, completeValue.Clone(), comma));
+                    hasNamed = true;
+                    continue;
+                }
+                if (IsNamedArgumentKey(item) &&
+                    i + 1 < items.Count &&
+                    TryGetNamedArgumentValue(items[i + 1], out var namedValue))
+                {
+                    properties.Add(Engine.CreateNode(item.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon, namedValue.Clone(), comma));
+                    hasNamed = true;
+                    i++;
+                    continue;
+                }
+                properties.Add(Engine.CreateNode(
+                    positionalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    TokenType.NumberData,
+                    NodeType.DefineStructure,
+                    colon,
+                    item.Clone(), comma));
+
+                positionalIndex++;
+            }
+
+            if (!hasNamed)
+                return callee.Add(argumentList);
+
+            Node callable;
+            Node receiver = null;
+            if (!string.IsNullOrEmpty(receiverName))
+            {
+                var memberName = callee.Token.Value.Contains(".") ? callee.Token.Value : receiverName + "." + callee.Token.Value;
+                callable = Engine.CreateCallFunctionNode(memberName + ".bind", Engine.CreateNode(receiverName, TokenType.IdentifierKeyword));
+            }
+            else
+            {
+                callable = callee.Clone();
+                receiver = Engine.CreateNode("this", TokenType.Keyword);
+            }
+
+            if (properties.Count > 0) properties[properties.Count - 1] = Engine.TrimSeparators(properties[properties.Count - 1]);
+
+            var argumentObject = Engine.CreateBlockNode(properties.ToArray());
+            return receiver == null
+                ? Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject)
+                : Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver);
+        }
+        private bool IsNamedArgumentKey(Node node)
+        {
+            return node?.Token != null &&
+                System.Text.RegularExpressions.Regex.IsMatch(
+                    node.Token.Value ?? "",
+                    @"^[A-Za-z_$][A-Za-z0-9_$]*$");
+        }
+
+        private bool ContainsTernaryOperator(Node node)
+        {
+            if (node == null) return false;
+            if (node.Is("?")) return true;
+            return node.Children != null && node.Children.Any(ContainsTernaryOperator);
+        }
+
+        private bool TryGetNamedArgumentValue(Node node, out Node value)
+        {
+            value = null;
+            if (node == null) return false;
+
+            if (node.Is(":") && node.Count > 0)
+            {
+                value = node.Last;
+                return true;
+            }
+
+            if (node.Is(NodeType.Depend) && node.Count > 1 && node.First.Is(":"))
+            {
+                value = node.Last;
+                return true;
+            }
+
+            return false;
+        }
+        private bool TryGetCompleteNamedArgument(Node node, out Node key, out Node value)
+        {
+            key = null;
+            value = null;
+            if (node == null || !node.Is(NodeType.Chunk) || node.Count < 2)
+                return false;
+
+            for (int i = 1; i < node.Count; i++)
+            {
+                var candidateKey = node.Child(i - 1);
+                // A named-argument key must be a plain identifier. In
+                // particular, the expression before a ternary ':' (such as
+                // the number 2 in "true ? 2 : 3") is never a valid key.
+                if (!IsNamedArgumentKey(candidateKey))
+                    continue;
+
+                // Only inspect the expression prefix. A ternary inside the
+                // value of a real named argument is valid and must not hide it.
+                bool isTernaryColon = false;
+                for (int j = 0; j < i; j++)
+                    if (ContainsTernaryOperator(node.Child(j)))
                     {
-                        node.Token.Update(TokenType.FunctionKeyword);
-                        return node.Update(NodeType.CallStructure)
-                            .Add(next.Is("(") ? AssembleNode(walker) : Engine.CreatePackNode(NormalSequenceAssembleNode(walker)));
-                    }
-                    else if (next?.Is(TokenType.Keyword) == true)
-                    {
-                        node.Token.Update(TokenType.NamespaceKeyword);
-                        return node.Update(NodeType.CallStructure).AddRange(
-                            Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
-                            NormalCompactAssembleNode(walker)
-                        );
-                    }
-                    else if (fcname != null && (next == null || Engine.IsSeparators(next) || Engine.IsComplementors(next) || Engine.IsMediators(next) || Engine.IsFinalizers(next) || Engine.IsOrganizers(next)))
-                        return Engine.CreateCallFunctionNode(fcname);
-                    else if (Engine.IsDelimiters(next))
-                    {
-                        if (
-                            next2?.Is(TokenType.Keyword) == true ||
-                            Engine.IsConnectors(next2) ||
-                            Engine.IsComplementors(next2) ||
-                            Engine.IsMediators(next2) ||
-                            Engine.IsFinalizers(next2) ||
-                            Engine.IsOrganizers(next2)
-                        )
-                            return node.Update(NodeType.CallStructure);
+                        isTernaryColon = true;
+                        break;
                     }
 
-                    return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.CallStructure);
+                if (!isTernaryColon && TryGetNamedArgumentValue(node.Child(i), out value))
+                {
+                    key = candidateKey;
+                    return true;
                 }
             }
-            return node;
+
+            return false;
+        }
+        private string GetMemberReceiverName(Node callee, NodeWalker walker)
+        {
+            if (callee == null) return null;
+            var name = callee.Token.Value ?? "";
+            int dot = name.LastIndexOf('.');
+            if (dot > 0 && dot < name.Length - 1)
+                return name.Substring(0, dot);
+
+            // The token immediately before the callee may be either a dot
+            // (h.j.k.f) or another identifier (h j k f). Normalize both
+            // forms to a dotted receiver path.
+            var parts = new List<string>();
+            var previousToken = walker?.PeekProcedure(-2);
+            int offset;
+
+            if (previousToken?.Is(TokenType.ConcatenatorSymbol) == true || previousToken?.Is(".") == true)
+            {
+                var previousName = walker.PeekProcedure(-3);
+                if (previousName == null || !previousName.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                    return null;
+                parts.Insert(0, previousName.Token.Value);
+                offset = 4;
+            }
+            else if (previousToken != null &&
+                previousToken.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+            {
+                parts.Insert(0, previousToken.Token.Value);
+                offset = 3;
+            }
+            else
+                return null;
+
+            while (true)
+            {
+                var candidate = walker.PeekProcedure(-offset);
+                if (candidate == null)
+                    break;
+
+                if (candidate.Is(TokenType.ConcatenatorSymbol) || candidate.Is("."))
+                {
+                    var nameNode = walker.PeekProcedure(-(offset + 1));
+                    if (nameNode == null || !nameNode.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                        break;
+                    parts.Insert(0, nameNode.Token.Value);
+                    offset += 2;
+                    continue;
+                }
+
+                // Whitespace-separated namespace components have no explicit
+                // separator token, so consecutive identifier tokens form the
+                // receiver chain.
+                if (candidate.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                {
+                    parts.Insert(0, candidate.Token.Value);
+                    offset++;
+                    continue;
+                }
+
+                break;
+            }
+
+            return string.Join(".", parts);
+        }
+        private object CreateFunctionMetadata(string name, Node parameterList)
+        {
+            var parameters = new List<Dictionary<string, object>>();
+            if (parameterList != null)
+            {
+                var items = parameterList.Is(NodeType.BlockStructure) && parameterList.Token.Is("(")
+                    ? parameterList.Children
+                    : new[] { parameterList };
+                foreach (var item in items)
+                {
+                    if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
+
+                    // An identifier can itself own separator nodes in this AST.
+                    // Do not require Count == 0: for example, the first parameter
+                    // may be represented as IdentifierKeyword("a") -> comma.
+                    var nameNode = item.Token != null &&
+                        System.Text.RegularExpressions.Regex.IsMatch(
+                            item.Token.Value,
+                            @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$")
+                        ? item
+                        : item.Seek(n =>
+                            n.Token != null &&
+                            System.Text.RegularExpressions.Regex.IsMatch(
+                                n.Token.Value,
+                                @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$"));
+
+                    if (nameNode == null || nameNode.Token == null)
+                        continue;
+
+                    var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
+                    var assignment = item.Seek(n => n.Token != null && n.Token.Is("="));
+                    if (assignment != null && assignment.LastLeaf != null)
+                    {
+                        var value = assignment.LastLeaf.Token.Value;
+                        if (assignment.LastLeaf.Is(TokenType.StringData))
+                            parameter["default"] = value.Trim('"', '\'');
+                        else if (bool.TryParse(value, out var booleanValue))
+                            parameter["default"] = booleanValue;
+                        else if (value == "null")
+                            parameter["default"] = null;
+                        else if (double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numberValue))
+                            parameter["default"] = numberValue;
+                        else
+                            parameter["default"] = value;
+                    }
+                    parameters.Add(parameter);
+                }
+            }
+            return new Dictionary<string, object>
+            {
+                ["name"] = name,
+                ["parameters"] = parameters
+            };
+        }
+        private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
+        {
+            if (keyword == null || string.IsNullOrWhiteSpace(name)) return null;
+
+            var names = (ignoreCase?name.ToLower():name).Split(new[] { '.',' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
+            int c = walker.Index;
+            Keywords current = keyword.Get(names.ToArray());
+            if (consumed < 0) consumed = names.Count - 1;
+            if (current != null && names.Count <= 1) // Continue if it is commands
+                while (walker.PeekProcedure()?.Is(TokenType.Keyword, TokenType.ConcatenatorSymbol) == true)
+                {
+                    names.AddRange((ignoreCase?walker.WalkProcedure().Token.Value.ToLower(): walker.WalkProcedure().Token.Value).Split(new[] { '.' }, System.StringSplitOptions.RemoveEmptyEntries));
+                    var m = keyword.Get(names.ToArray());
+                    var next = walker.PeekProcedure();
+                    if(next?.Is(EqualSigns) == true)
+                    {
+                        current = null;
+                        break;
+                    }
+                    if (m == null || (next?.Is(":") == true && Inwrap()))
+                    {
+                        walker.MoveProcedure(-1);
+                        break;
+                    }
+                    else current = m;
+                }
+            if (current != null)
+            {
+                int d = current.Depth();
+                var k = current.FirstLeaf();
+                if (d > consumed && k != null)
+                {
+                    consumed = d;
+                    var l = k.LastLeaf();
+                    k.Type = l.Type;
+                    k.Locality = l.Locality;
+                    return k;
+                }
+            }
+            walker.Index = c;
+            return null;
         }
         protected override Node AssembleCommentNode(Node node, NodeWalker walker)
         {
@@ -680,12 +1104,52 @@ namespace MiMFa.Engine.DEAL.JS
                 return node.Update(node.Type | type);
             return new Node(new Token(TokenType.Unknown), type, node, NormalCompactAssembleNode(walker));
         }
+        protected override Node AssemblePrefixNode(Node node, NodeWalker walker)
+        {
+            if (walker.PeekProcedure()?.Is(":") == true)
+                return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
+            return base.AssemblePrefixNode(node, walker);
+        }
         protected override Node AssembleStartNode(Node node, NodeWalker walker)
         {
             var next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
+            if (next?.Is(":") == true)
+                return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             switch (node.Token.Value.ToLower())
             {
+                case "insert": // [TODO]
+                    break;
+                case "delete": // [TODO]
+                    break;
+                case "update": // [TODO]
+                    break;
+                case "select":
+                    if (next == null) return new Node();
+                    if (next.Is(TokenType.Keyword) && Engine.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null)
+                    {
+                        string extension = walker.WalkProcedure().Token.Value;
+                        node.Token.Update(TokenType.FunctionKeyword, "select." + extension);
+                        next = walker.PeekProcedure();
+                        var extensionArguments = next?.Is("(") == true
+                            ? AssembleNode(walker)
+                            : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                        return node.Update(NodeType.CallStructure).Add(extensionArguments);
+                    }
+                    node.Token.Update(TokenType.FunctionKeyword, "Select.select");
+                    var selectArguments = next.Is("(")
+                        ? AssembleNode(walker)
+                        : AssembleSelectArguments(walker);
+                    return node.Update(NodeType.CallStructure).Add(PrepareSelectArguments(selectArguments));
+
+                case "collect":
+                    if (next == null) return new Node();
+                    node.Token.Update(TokenType.FunctionKeyword, "Select.collect");
+                    var collectArguments = next.Is("(")
+                        ? AssembleNode(walker)
+                        : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                    return node.Update(NodeType.CallStructure).Add(collectArguments);
+
                 case "will":
                     node.Token.Update(TokenType.FunctionKeyword, "new Promise");
                     if (next == null) return new Node();
@@ -706,7 +1170,7 @@ namespace MiMFa.Engine.DEAL.JS
                                     child.Value.ToLower().Contains("resolve") ||
                                     child.Value.ToLower().Contains("reject") ?
                                         child :
-                                        Engine.CreateCallFunctionNode("resolve", child),
+                                        Engine.CreateCallNode("resolve", child),
                                         Engine.CreateNode("resolve, reject", NodeType.Chunk)
                                 );
                         return node.Update(NodeType.CallStructure).Add(child);
@@ -714,37 +1178,56 @@ namespace MiMFa.Engine.DEAL.JS
             }
             return base.AssembleStartNode(node, walker);
         }
+        protected override Node AssembleMiddleNode(Node node, NodeWalker walker)
+        {
+            if (walker.PeekProcedure()?.Is(":") == true)
+                return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
+            return base.AssembleMiddleNode(node, walker);
+        }
+        protected override Node AssembleEndNode(Node node, NodeWalker walker)
+        {
+            if (walker.PeekProcedure()?.Is(":") == true)
+                return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
+            return base.AssembleEndNode(node, walker);
+        }
         protected override Node AssembleSuffixNode(Node node, NodeWalker walker)
         {
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
             string dot = before == null || before.Token.Value != "." ? "." : null;
-            if (next == null || !next.Is(TokenType.Symbol) || next.Is(TokenType.ConcatenatorSymbol) || Engine.IsDelimiters(next) || next.Is(AssignSigns))
+            if (
+                before != null &&
+                (
+                    (
+                        !before.Is(TokenType.Start | TokenType.Scope) //&&
+                        //!Engine.IsOrganizers(before)
+                    ) 
+                    &&
+                    (
+                        next == null ||
+                        !next.Is(AssignSigns) &&
+                        !next.Is(TokenType.ConcatenatorSymbol) //&& 
+                        //(
+                        //    next.Is(TTType.Su) ||
+                        //    Engine.IsDelimiters(next)
+                        //)
+                    )
+                )
+            )
                 switch (node.Token.Value.ToLower())
                 {
                     case "then":
                     case "otherwise":
                     case "anyway":
-                        string handler = $"handle({ArgumentName});";
                         if (node.Token.Is("otherwise"))
-                        {
-                            handler = $"handle({ArgumentName}, false);";
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}catch");
-                        }
                         else if (node.Token.Is("anyway"))
-                        {
-                            handler = $"handle({ArgumentName});";
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}finally");
-                        }
                         else
-                        {
-                            handler = $"handle({ArgumentName}, true);";
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
-                        }
-
                         if (next == null) return new Node();
-                        if (Engine.IsDelimiters(next) || next.Is(AssignSigns))
+                        if (Engine.IsDelimiters(next) || next.Is(BreakSigns))
                         {
                             walker.Walk();
                             next = walker.PeekProcedure();
@@ -752,117 +1235,305 @@ namespace MiMFa.Engine.DEAL.JS
                         }
                         if (next.Is("("))
                             return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
-                        else if (next.Is(TokenType.Keyword) && (Engine.IsSeparators(next2) || Engine.IsComplementors(next2) || Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2)))
+                        else if (next.Is(TokenType.Keyword) && (next2 == null || Engine.IsSeparators(next2) || Engine.IsComplementors(next2) || Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2)))
                             return node.Update(NodeType.CallStructure).Add(Engine.CreatePackNode(NormalCompactAssembleNode(walker)));
                         else
                         {
                             var child = NormalCompactAssembleNode(walker);
                             if (child != null)
                                 if (child.Is(NodeType.BlockStructure))
-                                    child = Engine.CreateCallableNode(Engine.CreateLineNode(child.Insert(0, Engine.CreateNode(handler))), Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
+                                    child = Engine.CreateCallableNode(child);
                                 else if (!child.Is(NodeType.CallStructure) || child.Count > 0)
-                                    child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateNode(handler), Engine.CreateLineNode(child)), Engine.CreateNode(ArgumentName, NodeType.Chunk, TokenType.Keyword));
+                                    child = Engine.CreateCallableNode(Engine.CreateBlockNode(Engine.CreateLineNode(child)));
                             return node.Update(NodeType.CallStructure).Add(child);
                         }
-
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] where a is 1
+                    // Example: [7,5,1,3,6,5,9,1] where > 5
                     case "where":
                         MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
-                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}filter");
-                        return node.Update(NodeType.CallStructure).Add(
-                            Engine.CreatePackNode(
-                                Engine.CreateCallableNode(
-                                    TrimmedCompactAssembleNode(walker),
-                                    Engine.CreateNode(ArgumentName)
-                                    )
-                                )
-                            );
+                        var wconds = TrimmedSequenceAssembleNode(walker);
+                        var arg = Engine.CreateNode(MainArgumentName, TokenType.IdentifierKeyword);
+                        if (wconds.Is(NodeType.Append))
+                            return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(arg.Clone().Add(wconds)));
+                        Node wTokenAccess(Node key, string prefix)
+                        {
+                            if (key == null || key.IsEmpty()) return Engine.CreateNode(prefix, TokenType.IdentifierKeyword);
+                            if (key.Is(TokenType.IdentifierKeyword) && !key.Is("this", "self", "parent", prefix))
+                                key.Update($"{prefix}.{key.Value}");
+                            if (key.Count > 0)
+                                for (int i = 0; i < key.Count; i++)
+                                    key.Children[i] = wTokenAccess(key.Children[i], prefix);
+                            return key;
+                        }
 
+                        return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(wTokenAccess(wconds, arg.Token.Value)));
+                    // Example: [7,5,1,3,6,5,9,1] distinct
+                    // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
                     case "distinct":
-                        MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
+                        bool hasDistinctKeys = walker.PeekProcedure()?.Is("by") == true;
+                        var distinctItems = new List<Node>();
+                        if (hasDistinctKeys)
+                        {
+                            MoveToStartProcedure(ref walker);
+                            if (walker.PeekProcedure()?.Is("by") == true)
+                                walker.WalkProcedure();
+
+                            while (!walker.IsEnded)
+                            {
+                                var key = NormalCompactAssembleNode(walker);
+                                if (key != null && !key.IsEmpty())
+                                    distinctItems.Add(key);
+
+                                var nextKey = walker.PeekProcedure();
+                                if (nextKey != null && Engine.IsDelimiters(nextKey))
+                                {
+                                    walker.WalkProcedure();
+                                    continue;
+                                }
+                                break;
+                            }
+                        }
+
+                        string DistinctKeyAccess(Node key, string prefix)
+                        {
+                            if (key == null || key.IsEmpty()) return prefix;
+                            if (key.Token != null && !string.IsNullOrEmpty(key.Token.Value) && key.Count == 0)
+                            {
+                                if (key.Is(TokenType.StringData))
+                                    return $"{prefix}[{Newtonsoft.Json.JsonConvert.ToString(key.Token.Value)}]";
+                                if (key.Is(TokenType.NumberData))
+                                    return $"{prefix}[{key.Token.Value}]";
+                                return $"{prefix}.{key.Token.Value}";
+                            }
+
+                            var parts = new List<string>();
+                            if (!string.IsNullOrEmpty(key.Token?.Value)) parts.Add(key.Token.Value);
+                            parts.AddRange(key.Children.Select(child => child.Token?.Value ?? child.ToString()));
+                            return parts.Count <= 0
+                                ? prefix
+                                : $"{prefix}.{string.Join("", parts.Where(part => !string.IsNullOrEmpty(part)))}";
+                        }
+
+                        var distinctComparisons = distinctItems.Select(key =>
+                            DistinctKeyAccess(key, "item") + " === " + DistinctKeyAccess(key, MainArgumentName));
+                        var distinctCondition = distinctItems.Count <= 0
+                            ? $"arguments[2].indexOf({MainArgumentName}) === arguments[1]"
+                            : $"arguments[2].findIndex(item => {string.Join(" && ", distinctComparisons)}) === arguments[1]";
+
                         node.Token.Update(TokenType.FunctionKeyword, $"{dot}filter");
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
                                 Engine.CreateCallableNode(
-                                    Engine.CreateProceduresNode("", Engine.CreateNode($"self.indexOf({ArgumentName}) === index"),
-                                    Engine.CreateNode(ArgumentName)),
-                                    Engine.CreateNode(ArgumentName)
-                                    )
+                                    Engine.CreateProceduresNode("", Engine.CreateNode(distinctCondition))
                                 )
-                            );
+                            )
+                        );
 
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}, {a:11,b:254, c:132}] offset 1, 2 // To get two result from the 1st offset
+                    case "offset":
+                        MoveToStartProcedure(ref walker);
+                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}map(d=>d).splice");
+                        var noffset = TrimmedSequenceAssembleNode(walker);
+                        return node.Update(NodeType.CallStructure).Add(
+                            Engine.CreatePackNode(
+                                noffset.Count > 1 ? noffset.Children.ToArray() : new[] { noffset }
+                            )
+                        );
+
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}, {a:11,b:254, c:132}] limit 2, 1 // To get two result from the 1st offset
                     case "limit":
                         MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
-                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}slice");
+                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}map(d=>d).splice");
                         var nlimit = TrimmedSequenceAssembleNode(walker);
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
-                                nlimit.Count > 1 ? nlimit.Children.ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), nlimit }
+                                nlimit.Count > 1 ? nlimit.Children.Reverse().ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), Engine.CreateNode(",", NodeType.Append, TokenType.DelimiterSymbol), nlimit }
                             )
-                            );
-
+                        );
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}]  order by a, b
                     case "order":
                         MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
                         var norders = TrimmedSequenceAssembleNode(walker);
-                        var orderItems = norders.Is(NodeType.BlockStructure) ? norders.Children : new List<Node> { norders };
+                        var orderItems = norders.Is(NodeType.BlockStructure) || (norders.Token.IsEmpty() && norders.Count > 0) ?
+                            norders.Children.Where(c => !c.Is(TokenType.Symbol)) :
+                            new List<Node> { norders };
                         var childrenOrder = new List<Node>();
 
-                        string KeyAccess(Node key, string prefix)
+                        string KeyAccess(Node key, string prefix, out bool desc)
                         {
-                            if (key == null) return prefix;
-                            if (key.Token != null && !string.IsNullOrEmpty(key.Token.Value) && key.Children.Count == 0)
-                                return prefix + "." + key.Token.Value;
+                            desc = false;
+                            if (key == null) return $"`${{{prefix}}}`";
+                            if (key.Token != null && !string.IsNullOrEmpty(key.Token.Value) && key.Count == 0)
+                            {
+                                if ((desc = key.Token.Is("des", "desc", "descending")) || key.Token.Is("asc", "ascending"))
+                                    return $"`${{{prefix}}}`";
+                                if (key.Is(TokenType.Data)) return $"`${{{prefix + "[" + key.Token.Value + "]"}}}`";
+                                else return $"`${{{prefix + "." + key.Token.Value}}}`";
+                            }
                             // fallback: join child token values by dot
                             var parts = new List<string>();
                             if (!string.IsNullOrEmpty(key.Token?.Value)) parts.Add(key.Token.Value);
-                            parts.AddRange(key.Children.Select(c => c.Token?.Value ?? c.ToString()));
-                            return prefix + "." + string.Join(".", parts.Where(p => !string.IsNullOrEmpty(p)));
+                            parts.AddRange(key.Children.Select(c => c.Token?.Value ?? c.ToString("")));
+                            var last = (parts.LastOrDefault()??"").ToLower();
+                            if ((desc = new string[]{ "des", "desc", "descending" }.Contains(last)) || new string[] { "asc", "ascending" }.Contains(last))
+                                parts.RemoveRange(parts.Count - 2, 2);
+                            if (parts.Count <= 0) return $"`${{{prefix}}}`";
+                            return $"`${{{$"{prefix}." + string.Join("", parts.Where(p => !string.IsNullOrEmpty(p)))}}}`";
                         }
 
+                        var otherArgs = ", undefined, { numeric: true, sensitivity: 'base' }";
                         foreach (var item in orderItems)
                         {
-                            // build comparator string: (a, b) => (a, b) => a.key > b.key ? 1 : a.key == b.key ? 0 : -1
-                            var keyExprA = KeyAccess(item, "a");
-                            var keyExprB = KeyAccess(item, "b");
-                            var comparator = $"(a,b)=>(a,b)=>{keyExprA}>{keyExprB}?1:{keyExprA}=={keyExprB}?0:-1";
-                            var comparatorNode = Engine.CreateNode(comparator, NodeType.Chunk, TokenType.Unknown);
-                            childrenOrder.Add(Engine.CreatePackNode(Engine.CreateCallFunctionNode("sort", comparatorNode)));
+                            var keyExprA = KeyAccess(item, MainArgumentName, out bool desc);
+                            var keyExprB = KeyAccess(item, AlternativeArgumentName, out desc);
+                            var comparatorNode = Engine.CreateNode($"function () {{ return {(desc ? keyExprA : keyExprB)}.localeCompare({(desc ? keyExprB : keyExprA)}{otherArgs}); }}", NodeType.Chunk, TokenType.Unknown);
+                            childrenOrder.Add(Engine.CreateCallFunctionNode($"{dot}sort", comparatorNode));
                         }
 
-                        return Engine.CreateNode(dot, NodeType.Prepend, TokenType.Unknown, childrenOrder.ToArray());
-
-                    case "keys":
-                    case "values":
-                        node.Token.Update(TokenType.FunctionKeyword, dot + node.Token.Value);
-                        return node.Update(NodeType.CallStructure).AddRange(
-                            Engine.CreatePackNode(),
-                            Engine.CreateDotNode(
-                                Engine.CreateNode("toArray", TokenType.FunctionKeyword, NodeType.CallStructure),
-                                Engine.CreatePackNode()
-                            )
-                         );
+                        return Engine.CreateNode(childrenOrder.Count>0?"":$"{dot}sort(function () {{ return ({MainArgumentName}+'').localeCompare({AlternativeArgumentName}+''{otherArgs}); }})", NodeType.Line, TokenType.Unknown, childrenOrder.ToArray());
                 }
 
             return base.AssembleSuffixNode(node, walker);
         }
+        private Node AssembleSelectProjection(NodeWalker walker)
+        {
+            Node projection;
+            bool previous = IsSelectProjection;
+            IsSelectProjection = true;
+            try
+            {
+                // Keep SELECT's AS syntax out of the general expression alias
+                // assembler. SELECT needs a field mapping, not a callable block.
+                projection = NormalCompactAssembleNode(walker);
+            }
+            finally
+            {
+                IsSelectProjection = previous;
+            }
 
+            if (walker.PeekProcedure()?.Is("as") != true)
+                return projection;
+
+            walker.WalkProcedure();
+            var alias = walker.WalkProcedure();
+            if (alias?.Token == null)
+                return projection;
+
+            var aliasNode = Engine.CreateNode(
+                Newtonsoft.Json.JsonConvert.ToString(alias.Token.Value),
+                TokenType.StringData
+            );
+
+            // A plain identifier on the right side of AS is a source property,
+            // just like a bare identifier without an alias. Preserve expressions,
+            // quoted selectors, arrays, and object mappings as assembled.
+            if (projection != null && projection.Count == 0 &&
+                projection.Token != null &&
+                projection.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword) &&
+                System.Text.RegularExpressions.Regex.IsMatch(
+                    projection.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+            {
+                projection.Update(
+                    TokenType.StringData,
+                    Newtonsoft.Json.JsonConvert.ToString(projection.Token.Value),
+                    NodeType.Chunk
+                );
+            }
+
+            return Engine.CreatePairBlockNode(aliasNode, projection);
+        }
+        private Node AssembleSelectArguments(NodeWalker walker)
+        {
+            var arguments = new List<Node>();
+            bool hasFrom = false;
+            bool hasArgument = false;
+            void AddArgument(Node argument)
+            {
+                if (argument == null || argument.IsEmpty()) return;
+                if (hasArgument)
+                    arguments.Add(Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol));
+                arguments.Add(argument);
+                hasArgument = true;
+            }
+
+            // Parse the projection list up to FROM, handling SELECT aliases as
+            // explicit { key, value } mappings before assembling the source.
+            while (!walker.IsEnded)
+            {
+                var next = walker.PeekProcedure();
+                if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
+                    break;
+                if (next.Is("from"))
+                {
+                    walker.WalkProcedure();
+                    hasFrom = true;
+                    break;
+                }
+
+                AddArgument(AssembleSelectProjection(walker));
+
+                next = walker.PeekProcedure();
+                if (next?.Is("from") == true)
+                {
+                    walker.WalkProcedure();
+                    hasFrom = true;
+                    break;
+                }
+                if (next != null && Engine.IsDelimiters(next))
+                {
+                    walker.WalkProcedure();
+                    continue;
+                }
+                break;
+            }
+
+            AddArgument(hasFrom ? NormalCompactAssembleNode(walker) : null);
+            return Engine.CreatePackNode(arguments.ToArray());
+        }
+        private Node PrepareSelectArguments(Node arguments)
+        {
+            if (arguments == null) return arguments;
+
+            var sequence = arguments;
+            if (sequence.Count == 1
+                && sequence.Children[0]?.Token?.IsEmpty() == true
+                && sequence.Children[0].Count > 0)
+                sequence = sequence.Children[0];
+
+            var items = sequence.Children.Where(item => item != null && !item.Is(TokenType.DelimiterSymbol)).ToList();
+            if (items.Count < 2) return arguments;
+
+            // Every argument except the final FROM source is a projection.
+            // Bare identifiers are field names; quoted and structured selectors
+            // retain the behavior provided by deal/select.
+            for (int i = 0; i < items.Count - 1; i++)
+            {
+                var item = items[i];
+                if (item.Token == null || item.Count > 0) continue;
+
+                if (item.Token.Value == "*")
+                    item.Update(TokenType.StringData, "\"*\"", NodeType.Chunk);
+                else if (item.Token.Is(TokenType.Keyword, TokenType.IdentifierKeyword)
+                    && System.Text.RegularExpressions.Regex.IsMatch(item.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+                    item.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(item.Token.Value), NodeType.Chunk);
+            }
+
+            return arguments;
+        }
 
         private NodeWalker MoveToStartProcedure(ref NodeWalker walker)
         {
-            walker.MoveTo(n => !n.Is(AssignSigns) && !n.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol));
-            walker.Move(-1);
+            if (!walker.IsEnded)
+            {
+                walker.Move(n => !n.Is(BreakSigns) && !n.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol));
+                walker.Move(-1);
+            }
             return walker;
         }
         public virtual NodeWalker TrimSeparators(NodeWalker walker)
         {
-            return walker?.Current?.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol) == true ? walker.MoveToProcedure() : walker;
+            return walker?.Current?.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol) == true ? walker.MoveProcedure() : walker;
         }
+        public virtual bool Inwrap() => NodesStack.Skip(1).FirstOrDefault(n => n.Token.Type == TokenType.Statement || n.Is(TokenType.Scope, TokenType.ObjectData, TokenType.Symbol))?.Is(TokenType.Scope, TokenType.DelimiterSymbol, TokenType.ObjectData) == true;
     }
 }

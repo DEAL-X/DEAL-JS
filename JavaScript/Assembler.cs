@@ -13,10 +13,10 @@ namespace MiMFa.Engine.JavaScript
     public class Assembler : MiMFa.Engine.Assembler.Assembler
     {
         public int Location { get; set; } = 0;
-        public Node LastNode { get; set; } = null;
         public NodeWalker Assembled { get; set; } = null;
 
-        private Stack<int> ConditionExpr = new Stack<int>();
+        public Stack<Node> NodesStack = new Stack<Node>();
+        protected Stack<int> TernariesStack = new Stack<int>();
 
         public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
         {
@@ -24,7 +24,7 @@ namespace MiMFa.Engine.JavaScript
             Assembled = new NodeWalker();
             while (!walker.IsEnded)
             {
-                Location = 0;
+                //Location = 0;
                 Assembled.Add(SectionAssembleNode(walker));
             }
             return Assembled.Content;
@@ -32,12 +32,12 @@ namespace MiMFa.Engine.JavaScript
 
         protected virtual Node SectionAssembleNode(NodeWalker walker)
         {
-            Location++;
+            //Location++;
             var nodes = SectionAssembleNodes(walker).ToList();
-            Location--;
-            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location + 1, nodes.ToArray());
-            if (nodes.Count == 1) return nodes[0].Update(location: Location + 1);
-            return new Node(location: Location + 1);
+            //Location--;
+            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location, nodes.ToArray());
+            if (nodes.Count == 1) return nodes[0].Update(Location);
+            return new Node(location: Location);
         }
         protected virtual IEnumerable<Node> SectionAssembleNodes(NodeWalker walker)
         {
@@ -63,12 +63,12 @@ namespace MiMFa.Engine.JavaScript
 
         protected virtual Node SequenceAssembleNode(NodeWalker walker)
         {
-            Location++;
+            //Location++;
             var nodes = SequenceAssembleNodes(walker).ToList();
-            Location--;
-            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location + 1, nodes.ToArray());
-            if (nodes.Count == 1) return nodes[0].Update(location: Location + 1);
-            return new Node(location: Location + 1);
+            //Location--;
+            if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location, nodes.ToArray());
+            if (nodes.Count == 1) return nodes[0].Update(Location);
+            return new Node(location: Location);
         }
         protected virtual IEnumerable<Node> SequenceAssembleNodes(NodeWalker walker)
         {
@@ -96,7 +96,7 @@ namespace MiMFa.Engine.JavaScript
         {
             var nodes = CompactAssembleNodes(walker).ToList();
             if (nodes.Count > 1) return new Node(null, NodeType.Chunk, Location, nodes.ToArray());
-            if (nodes.Count == 1) return nodes[0].Update(location: Location);
+            if (nodes.Count == 1) return nodes[0].Update(Location);
             return new Node(location: Location);
         }
         protected virtual IEnumerable<Node> CompactAssembleNodes(NodeWalker walker)
@@ -135,15 +135,16 @@ namespace MiMFa.Engine.JavaScript
 
         protected override Node AssembleNode(NodeWalker walker)
         {
-            //if ((Engine as Engine).IsFlag(walker.Current)) return new Node();
-            var node = base.AssembleNode(walker.Walk(), walker).Update(location: Location);
-            //if (walker.PeekProcedure()?.Is(NodeType.Append) == true)
-            //    node.Add(AssembleNode(walker));
-            return node;
+            var n = walker.Walk();
+            NodesStack.Push(n);
+            var m = base.AssembleNode(n, walker).Update(Location);
+            NodesStack.Pop();
+            return m;
         }
 
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
+            Node newnode = null;
             switch (node.Token.Value)
             {
                 case "get":
@@ -158,7 +159,8 @@ namespace MiMFa.Engine.JavaScript
                     }
                     if (fname != null && fname.Is(TokenType.Keyword))
                     {
-                        (Engine as Engine).SetKeyword(fname.Token.Update(TokenType.FunctionKeyword));
+                        fname.Token.Type = TokenType.FunctionKeyword;
+                        (Engine as Engine).Keywords.Set(fname);
                         walker.Replace(fname);
                     }
                     return node.AddRange(CompactAssembleNode(walker));
@@ -222,7 +224,15 @@ namespace MiMFa.Engine.JavaScript
                 case "var":
                 case "let":
                 case "const":
-                    return node.Add(CompactAssembleNode(walker));
+                    var vn = CompactAssembleNode(walker);
+                    void addidentifier(Node n){
+                        if (n.Count > 0)
+                            foreach (var item in n.Children)
+                                addidentifier(item);
+                        else if (n.Is(TokenType.Keyword)) (Engine as Engine).Keywords.Set(n);
+                    }
+                    addidentifier(vn.ForceFirst);
+                    return node.Add(vn);
 
                 case "debugger":
                     return node.Add(SectionAssembleNode(walker));
@@ -236,26 +246,6 @@ namespace MiMFa.Engine.JavaScript
                 case "typeof":
                     return node.Add(CompactAssembleNode(walker));
 
-                case "private":
-                    var n1 = SectionAssembleNode(walker);
-                    if (n1 == null) return node;
-                    n1.AccessType |= AccessType.Private;
-                    return node.Add(n1);
-                case "protected":
-                    var n2 = SectionAssembleNode(walker);
-                    if (n2 == null) return node;
-                    n2.AccessType |= AccessType.Protected;
-                    return node.Add(n2);
-                case "internal":
-                    var n3 = SectionAssembleNode(walker);
-                    if (n3 == null) return node;
-                    n3.AccessType |= AccessType.Internal;
-                    return node.Add(n3);
-                case "public":
-                    var n4 = SectionAssembleNode(walker);
-                    if (n4 == null) return node;
-                    n4.AccessType |= AccessType.Public;
-                    return node.Add(n4);
                 case "static":
                     var n5 = SectionAssembleNode(walker);
                     if (n5 == null) return node;
@@ -272,7 +262,8 @@ namespace MiMFa.Engine.JavaScript
                     var cname = walker.PeekProcedure();
                     if (cname != null && cname.Is(TokenType.Keyword))
                     {
-                        (Engine as Engine).SetKeyword(cname.Token.Update(TokenType.IdentifierKeyword));
+                        cname.Token.Type = TokenType.IdentifierKeyword;
+                        (Engine as Engine).Keywords.Set(cname);
                         walker.Replace(cname);
                     }
                     return node.AddRange(AssembleNode(walker), AssembleNode(walker));
@@ -305,13 +296,22 @@ namespace MiMFa.Engine.JavaScript
                     if (n != null && !n.Is(NodeType.None))
                     {
                         n = noBreak ? n.Update(n.Type & ~NodeType.Region & ~NodeType.Line) : n;
-                        if (!(Engine as Engine).IsSeparators(n) && n.Is(NodeType.Append))
-                            node.ForceLast.Add(n);
+                        if (node.Last != null)
+                        {
+                            if ((Engine as Engine).IsSeparators(n))
+                                if (node.Last.Is(NodeType.BlockStructure)) node.Add(n);
+                                else node.Last.Add(n);
+                            else if (n.Is(NodeType.Append))
+                                node.Last.Add(n);
+                            else node.Add(n);
+                        }
                         else node.Add(n);
                     }
+                    else if (n.IsEmpty()) node.Add(walker.Walk());
                 }
                 if (node.Is("{", "[", "(")) walker.Walk();
                 else node.Add(AssembleNode(walker));
+                (Engine as Engine).Keywords.RemoveAll(Location);
                 Location--;
                 return node;
             }
@@ -332,12 +332,18 @@ namespace MiMFa.Engine.JavaScript
             if (node.Token.Value.EndsWith("="))
                 return node.Add(CompactAssembleNode(walker));
             if (node.Is("?"))
-                ConditionExpr.Push(Location);
-            if (node.Is(":") && ConditionExpr.Count > 0 && ConditionExpr.Last() == Location)
+            {
+                TernariesStack.Push(Location);
+                return node.Add(CompactAssembleNode(walker));
+            }
+            if (node.Is(":") && TernariesStack.Count > 0 && TernariesStack.First() == Location)
             {
                 node.Update(NodeType.Depend);
-                ConditionExpr.Pop();
+                TernariesStack.Pop();
+                return node.Add(CompactAssembleNode(walker));
             }
+            if (node.Is("=>"))
+                return node.Add(CompactAssembleNode(walker));
             if (node.Is(TokenType.ConcatenatorSymbol))
                 return node.Add(AssembleNode(walker));
             if (node.Is(TokenType.DelimiterSymbol))
@@ -349,7 +355,7 @@ namespace MiMFa.Engine.JavaScript
                     return node.Add(CompactAssembleNode(walker));
                 else return node;
             if (node.Is(TokenType.Prefix) || node.Is(NodeType.Prepend))
-                return node.Add(AssembleNode(walker));
+                return node.Add(CompactAssembleNode(walker));
             else if (node.Is(TokenType.Suffix))
                 return node;
             return node;

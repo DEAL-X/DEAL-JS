@@ -8,24 +8,24 @@ namespace MiMFa.Engine.JavaScript
 {
     public class Parser : MiMFa.Engine.Parser.Parser
     {
-        public virtual List<Node> ExtractKeywordToken(Token token, TokenWalker walker, bool strict = true)
+        public virtual List<Node> ExtractKeywordToken(Token token, TokenWalker walker, bool flexible = false)
         {
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
             if (
-                (Engine as Engine).GetKeyword(token) != null ||
+                (Engine as Engine).Keywords.Has(token.Value) ||
                 (
                     before != null &&
                     (
                         before.Is("new") ||
                         (
-                            strict &&
+                            !flexible &&
                             before.Is(TokenType.Statement, TokenType.Prefix, TokenType.Middle, TokenType.Symbol) &&
                             !before.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol) &&
                             !before.Is(":")
                         ) ||
                         (
-                            !strict &&
+                            flexible &&
                             before.Is(TokenType.ConcatenatorSymbol)
                         )
                     )
@@ -33,26 +33,24 @@ namespace MiMFa.Engine.JavaScript
                     next != null &&
                     (
                         (
-                            strict &&
+                            !flexible &&
                             next.Is(TokenType.Suffix, TokenType.Middle, TokenType.Symbol) &&
                             !next.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)
                         ) ||
                         (
-                            !strict && 
+                            flexible && 
                             next.Is(TokenType.ConcatenatorSymbol)
                         )
                     )
                 )
             )
-            {
                 return ParseKeywordToken(token.Update(TokenType.Keyword), walker).ToList();
-            }
             return new List<Node>();
         }
 
         protected override IEnumerable<Node> ParseStatementToken(Token token, TokenWalker walker)
         {
-            var keywords = ExtractKeywordToken(token, walker, false);
+            var keywords = ExtractKeywordToken(token, walker, true);
             if (keywords.Count > 0)
             {
                 foreach (var item in keywords)
@@ -141,9 +139,16 @@ namespace MiMFa.Engine.JavaScript
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend);
                     yield break;
 
+                case "interface":
+                case "class":
+                case "enum":
+                case "package":
+                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Region | NodeType.Line);
+                    yield break;
+
             }
 
-            keywords = ExtractKeywordToken(token, walker);
+            keywords = ExtractKeywordToken(token, walker, false);
             if (keywords.Count > 0)
             {
                 foreach (var item in keywords)
@@ -156,14 +161,6 @@ namespace MiMFa.Engine.JavaScript
                 case "extends":
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Line);
                 yield break;
-
-                case "interface":
-                case "class":
-                case "enum":
-                case "package":
-                default:
-                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Region | NodeType.Line);
-                    yield break;
 
                 case "import":
                 case "export":
@@ -178,11 +175,8 @@ namespace MiMFa.Engine.JavaScript
                     yield return new Node(token, NodeType.Prepend);
                     yield break;
 
-                case "private":
-                case "protected":
-                case "internal":
-                case "public":
                 case "static":
+                default:
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend);
                     yield break;
             }
@@ -228,11 +222,7 @@ namespace MiMFa.Engine.JavaScript
             else if (token.Is(":")) yield return new Node(token, NodeType.Prepend | NodeType.Append);
             else if (token.Is("!")) yield return new Node(token, NodeType.Prepend);
             else if (token.Is("=>", "?", "??")) yield return new Node(token, NodeType.Depend);
-            else if (token.Is("="))
-            {
-                (Engine as Engine).SetKeyword(walker.PeekProcedure(-2));
-                yield return new Node(token, NodeType.Depend);
-            }
+            else if (token.Is("=")) yield return new Node(token, NodeType.Depend);
             else if (token.Is(TokenType.Start)) yield return new Node(token, NodeType.Prepend);
             else if (token.Is(TokenType.Prefix)) yield return new Node(token, NodeType.Prepend);
             else if (token.Is(TokenType.Middle)) yield return new Node(token, NodeType.Depend);
@@ -277,7 +267,7 @@ namespace MiMFa.Engine.JavaScript
         }
         protected override IEnumerable<Node> ParsePrefixToken(Token token, TokenWalker walker)
         {
-            var keywords = ExtractKeywordToken(token, walker);
+            var keywords = ExtractKeywordToken(token, walker, false);
             if (keywords.Count > 0)
             {
                 foreach (var item in keywords)
@@ -288,7 +278,7 @@ namespace MiMFa.Engine.JavaScript
         }
         protected override IEnumerable<Node> ParseMiddleToken(Token token, TokenWalker walker)
         {
-            var keywords = ExtractKeywordToken(token, walker, false);
+            var keywords = ExtractKeywordToken(token, walker, true);
             if (keywords.Count > 0)
             {
                 foreach (var item in keywords)
@@ -299,7 +289,7 @@ namespace MiMFa.Engine.JavaScript
         }
         protected override IEnumerable<Node> ParseSuffixToken(Token token, TokenWalker walker)
         {
-            var keywords = ExtractKeywordToken(token, walker);
+            var keywords = ExtractKeywordToken(token, walker, false);
             if (keywords.Count > 0)
             {
                 foreach (var item in keywords)

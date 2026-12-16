@@ -17,11 +17,37 @@ namespace MiMFa.Engine.DEAL.JS
             return true;
         }
 
+        public override List<Node> ExtractKeywordToken(Token token, TokenWalker walker, bool flexible = false)
+        {
+            // Command roots are registered separately from ordinary JavaScript
+            // keywords. Recognize them even when the next word is separated by
+            // whitespace (for example: "make StRing").
+            var keywords = base.ExtractKeywordToken(token, walker, flexible);
+            if (keywords.Count > 0) return keywords;
+            var before = walker.Peek(-2);
+            if (Engine != null &&
+                (
+                    (
+                        !flexible && before != null && (
+                            before.Is(TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) ||
+                            Engine.Keywords.Has(before.Value) ||
+                            Engine.HasCommand(before.Value)
+                        )
+                    ) || 
+                    Engine.Keywords.Has(token.Value) ||
+                    Engine.HasCommand(token.Value)
+                ))
+                return ParseKeywordToken(token.Update(TokenType.Keyword), walker).ToList();
+
+            return keywords;
+        }
+
         protected override IEnumerable<Node> ParseStatementToken(Token token, TokenWalker walker)
         {
             List<Node> keywords;
             var next = walker.PeekProcedure();
-            switch (token.Value.ToLower())
+            var lv = token.Value.ToLower();
+            switch (lv)
             {
                 case "#":
                 case "##":
@@ -29,7 +55,7 @@ namespace MiMFa.Engine.DEAL.JS
                 case "####":
                 case "#####":
                 case "######":
-                    keywords = ExtractKeywordToken(token, walker);
+                    keywords = ExtractKeywordToken(token, walker, true);
                     if (keywords.Count > 0)
                     {
                         foreach (var item in keywords)
@@ -40,7 +66,8 @@ namespace MiMFa.Engine.DEAL.JS
                     yield break;
 
                 case "command":
-                    keywords = ExtractKeywordToken(token, walker, false);
+                case "def":
+                    keywords = ExtractKeywordToken(token, walker, true);
                     if (keywords.Count > 0)
                     {
                         foreach (var item in keywords)
@@ -49,9 +76,21 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Line);
                     yield break;
-               
+
+                case "async":
+                    keywords = ExtractKeywordToken(token, walker, true);
+                    if (keywords.Count > 0)
+                    {
+                        foreach (var item in keywords)
+                            yield return item;
+                        yield break;
+                    }
+                    if(next.Is("function", "command")) yield return new Node(walker.WalkProcedure(), NodeType.DefineStructure | NodeType.Prepend | NodeType.Line);
+                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend);
+                    yield break;
+
                 case "consider":
-                    keywords = ExtractKeywordToken(token, walker);
+                    keywords = ExtractKeywordToken(token, walker, true);
                     if (keywords.Count > 0)
                     {
                         foreach (var item in keywords)
@@ -65,7 +104,7 @@ namespace MiMFa.Engine.DEAL.JS
                 case "begin":
                 case "doing":
                     if (token.Is("do") && next?.Is("{") == true) break;
-                    keywords = ExtractKeywordToken(token, walker, false);
+                    keywords = ExtractKeywordToken(token, walker, true);
                     if (keywords.Count > 0)
                     {
                         foreach (var item in keywords)
@@ -75,7 +114,7 @@ namespace MiMFa.Engine.DEAL.JS
                     yield return new Node(token, NodeType.BlockStructure | NodeType.Region | NodeType.Line);
                     yield break;
                 case "end":
-                    keywords = ExtractKeywordToken(token, walker, false);
+                    keywords = ExtractKeywordToken(token, walker, true);
                     if (keywords.Count > 0)
                     {
                         foreach (var item in keywords)
@@ -83,6 +122,33 @@ namespace MiMFa.Engine.DEAL.JS
                         yield break;
                     }
                     yield return new Node(token, NodeType.BlockStructure | NodeType.Line);
+                    yield break;
+
+                case "variable":
+                case "constant":
+                    keywords = ExtractKeywordToken(token, walker, false);
+                    if (keywords.Count > 0)
+                    {
+                        foreach (var item in keywords)
+                            yield return item;
+                        yield break;
+                    }
+                    if(lv == "constant") token.Value = "const";
+                    else token.Value = "var";
+                    break;
+
+                case "private":
+                case "protected":
+                case "internal":
+                case "public":
+                    keywords = ExtractKeywordToken(token, walker, false);
+                    if (keywords.Count > 0)
+                    {
+                        foreach (var item in keywords)
+                            yield return item;
+                        yield break;
+                    }
+                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend);
                     yield break;
             }
 
@@ -94,6 +160,7 @@ namespace MiMFa.Engine.DEAL.JS
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
+
             switch (token.Value.ToLower())
             {
                 case "be":
@@ -163,11 +230,19 @@ namespace MiMFa.Engine.DEAL.JS
                         if (next2?.Is("than") == true) walker.MoveToProcedure();
                         walker.MoveToProcedure(); return ParseSymbolToken(token.Clone(TokenType.Middle | TokenType.Symbol, ">"), walker);
                     }
-                    else if (before?.Is(TokenType.StringData) != true && next?.Is("", "empty") == true)
-                    {
-                        walker.MoveToProcedure(); return ParseSymbolToken(token.Clone(TokenType.Middle | TokenType.Symbol, "+ \"\" == \"\"", null), walker);
-                    }
-                    else return ParseSymbolToken(token.Clone(TokenType.Middle | TokenType.Symbol, "=="), walker);
+                    
+                    else if (next?.Is("instance") == true && next2?.Is("of") == true) return ParseEndToken(token.Clone(TokenType.Middle | TokenType.Symbol, " instanceof "), walker.MoveToProcedure(2));
+                    else if (next?.Is("instance") == true) return ParseEndToken(token.Clone(TokenType.Middle | TokenType.Symbol, " instanceof "), walker.MoveToProcedure());
+                    
+                    else if (next?.Is("nan") == true) return ParseEndToken(token.Clone(TokenType.End | TokenType.Symbol, " === NaN"), walker.MoveToProcedure());
+                    else if (next?.Is("infinity") == true) return ParseEndToken(token.Clone(TokenType.End | TokenType.Symbol, " === Infinity"), walker.MoveToProcedure());
+                    else if (next?.Is("-") == true && next2?.Is("infinity") == true) return ParseEndToken(token.Clone(TokenType.End | TokenType.Symbol, " === -Infinity"), walker.MoveToProcedure(2));
+                    else if (next?.Is("null") == true) return ParseEndToken(token.Clone(TokenType.End | TokenType.Symbol, " === null"), walker.MoveToProcedure());
+                    else if (next?.Is("", "empty") == true) 
+                        if(before?.Is(TokenType.StringData) == true) return ParseSymbolToken(token.Clone(TokenType.Middle | TokenType.Symbol, " == \"\"", null), walker.MoveToProcedure());
+                        else return ParseSymbolToken(token.Clone(TokenType.Middle | TokenType.Symbol, "+ \"\" == \"\"", null), walker.MoveToProcedure());
+
+                    else return base.ParseSymbolToken(token.Clone(TokenType.Middle | TokenType.Symbol), walker);
 
                 case "equal":
                     if (Engine.IsDelimiters(next))
@@ -236,6 +311,28 @@ namespace MiMFa.Engine.DEAL.JS
         {
             switch (token.Value.ToLower())
             {
+                case "delete":
+                    if (walker.Current?.Is(",", "from") == true)
+                    {
+                        yield return new Node(token, NodeType.Prepend | NodeType.Line);
+                        yield break;
+                    }
+                    token.Type = TokenType.Statement;
+                    break;
+                case "insert":
+                    if (walker.Current?.Is(",", "in", "into") == true)
+                    {
+                        yield return new Node(token, NodeType.Prepend | NodeType.Line);
+                        yield break;
+                    }
+                    token.Type = TokenType.Keyword;
+                    break;
+                case "update":
+                case "select":
+                case "collect":
+                    yield return new Node(token, NodeType.Prepend | NodeType.Line);
+                    yield break;
+
                 case "will":
                     yield return new Node(token, NodeType.Prepend | NodeType.Line);
                     yield break;
@@ -246,34 +343,23 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override IEnumerable<Node> ParseSuffixToken(Token token, TokenWalker walker)
         {
-            List<Node> keywords;
+            List<Node> keywords = ExtractKeywordToken(token, walker, true);
+            if (keywords.Count > 0)
+            {
+                foreach (var item in keywords)
+                    yield return item;
+                yield break;
+            }
             switch (token.Value.ToLower())
             {
                 case "then":
                 case "otherwise":
                 case "anyway":
-                case "where":
                 case "distinct":
+                case "offset":
                 case "limit":
                 case "order":
-                    keywords = ExtractKeywordToken(token, walker, false);
-                    if (keywords.Count > 0)
-                    {
-                        foreach (var item in keywords)
-                            yield return item;
-                        yield break;
-                    }
-                    yield return new Node(token, NodeType.CallStructure | NodeType.Line);
-                    yield break;
-                case "keys":
-                case "values":
-                    keywords = ExtractKeywordToken(token, walker);
-                    if (keywords.Count > 0)
-                    {
-                        foreach (var item in keywords)
-                            yield return item;
-                        yield break;
-                    }
+                case "where":
                     yield return new Node(token, NodeType.CallStructure | NodeType.Line);
                     yield break;
 

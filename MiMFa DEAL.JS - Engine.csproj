@@ -14,12 +14,25 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="deal\struct\struct.djs" />
+    <Compile Remove="Tests/**/*.cs" />
+    <None Remove="deal\.djs" />
+    <None Remove="deal\data\file.djs" />
+    <None Remove="deal\data\log.djs" />
+    <None Remove="deal\data\object.djs" />
+    <None Remove="deal\data\temporary.djs" />
+    <None Remove="deal\make\object.djs" />
+    <None Remove="deal\query\accept.djs" />
+    <None Remove="deal\query\delete.djs" />
+    <None Remove="deal\query\insert.djs" />
+    <None Remove="deal\query\update.djs" />
+    <None Remove="deal\struct\.djs" />
+    <None Remove="deal\web\basics.js" />
     <None Remove="deal\web\browser.djs" />
+    <None Remove="deal\web\fetch.djs" />
+    <None Remove="deal\web\go.djs" />
+    <None Remove="deal\web\load.djs" />
+    <None Remove="deal\web\~request.djs" />
     <None Remove="Newtonsoft.Json.dll" />
-    <None Remove="deal\collect\.djs" />
-    <None Remove="deal\collect\collect.djs" />
-    <None Remove="deal\collect\select.djs" />
     <None Remove="deal\core\functions.djs" />
     <None Remove="deal\core\global.js" />
     <None Remove="deal\core\identifiers.djs" />
@@ -30,121 +43,145 @@
     <None Remove="deal\data\array.js" />
     <None Remove="deal\data\local.djs" />
     <None Remove="deal\data\math.js" />
-    <None Remove="deal\data\temp.djs" />
     <None Remove="deal\make\.djs" />
     <None Remove="deal\make\collection.djs" />
     <None Remove="deal\make\logical.djs" />
     <None Remove="deal\make\normal.djs" />
     <None Remove="deal\make\number.djs" />
     <None Remove="deal\make\string.djs" />
-    <None Remove="deal\select\.djs" />
-    <None Remove="deal\select\selector.djs" />
-    <None Remove="deal\status\.djs" />
-    <None Remove="deal\status\handler.djs" />
+    <None Remove="deal\query\.djs" />
     <None Remove="deal\web\.djs" />
     <None Remove="deal\web\download.js" />
-    <None Remove="deal\web\fetch.js" />
-    <None Remove="deal\web\request.djs" />
     <None Remove="deal\web\send.js" />
     <None Remove="deal\web\temporary.js" />
-  </ItemGroup>
+</ItemGroup>
 
   <ItemGroup>
-    <Content Include="deal\collect\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\collect\collect.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\data\file.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\collect\select.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\data\log.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\data\object.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\make\object.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\accept.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\update.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\insert.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\delete.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\select.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\functions.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\global.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\identifiers.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\noises.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\operators.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\statements.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\data\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\core\.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\data\array.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\data\local.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\data\math.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\data\temp.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\data\temporary.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\make\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\make\collection.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\make\logical.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\make\normal.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\make\number.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\make\string.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\query\.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\selector.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\query\any.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\status\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\query\one.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\status\handler.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\query\all.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\web\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\web\basics.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\web\browser.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\web\download.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\web\fetch.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\web\go.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\web\request.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\web\load.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\web\fetch.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\web\~request.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\web\send.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\web\temporary.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\struct\struct.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    <Content Include="deal\struct\.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
 
@@ -170,15 +207,6 @@
     <Resource Include="Newtonsoft.Json.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\collect\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="deal\collect\collect.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="deal\collect\select.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
     <Resource Include="deal\core\functions.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
@@ -197,9 +225,9 @@
     <Resource Include="deal\core\statements.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\data\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
+    <Content Include="deal\data\.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Resource Include="deal\data\array.js">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
@@ -209,7 +237,7 @@
     <Resource Include="deal\data\math.js">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\data\temp.djs">
+    <Resource Include="deal\data\temporary.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
     <Resource Include="deal\make\.djs">
@@ -230,16 +258,10 @@
     <Resource Include="deal\make\string.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\select\.djs">
+    <Resource Include="deal\query\.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\select\selector.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="deal\status\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="deal\status\handler.djs">
+    <Resource Include="deal\query\all.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
     <Resource Include="deal\web\.djs">
@@ -248,10 +270,10 @@
     <Resource Include="deal\web\download.js">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\web\fetch.js">
+    <Resource Include="deal\web\fetch.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\web\request.djs">
+    <Resource Include="deal\web\~request.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
     <Resource Include="deal\web\send.js">
@@ -260,7 +282,7 @@
     <Resource Include="deal\web\temporary.js">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\struct\struct.djs">
+    <Resource Include="deal\struct\.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
   </ItemGroup>
@@ -300,6 +322,9 @@
     <None Update="ChainDoc\MatrixDocument.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="deal\core\deal.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="deal\web\~fetch.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -309,11 +334,72 @@
     <None Update="deal\web\transfer.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-
-
-  <ItemGroup>
-    <Folder Include="Net\Commons\" />
-  </ItemGroup>
+    <None Update="test\..djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\expects\..djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\expects\Complex-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\expects\DEAL-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\expects\JavaScript-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\expects\Namespaces.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\expects\Real-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\inputs\..djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\inputs\Complex-Stress-Test.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\inputs\DEAL-Stress-Test.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\inputs\JavaScript-Stress-Test.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\inputs\Namespaces.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\inputs\Real-Stress-Test.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\outputs\..djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\outputs\Complex-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\outputs\DEAL-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\outputs\JavaScript-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\outputs\Real-Stress-Test.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\README.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\runtimes\..djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\runtimes\Named-Mixed-Arguments-Smoke-Test.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="test\runtimes\Browser-Object-Model-Smoke-Test.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+</ItemGroup>
 
 </Project>

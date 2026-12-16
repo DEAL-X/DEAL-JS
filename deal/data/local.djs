@@ -1,78 +1,79 @@
-use deal/make/string;
+use deal/make;
 
 // All resource related commands
-command Local = {};
+command #Local:identifier = {};
 
-#Local.folder:function = function (path = null, recursive = false) {
+command Local.folder (path = null, recursive = false) {
 	if(!path) return null;
 	return application.Engine.Resource.GetFolderContents(path, recursive);
 };
-#Local.file:function = function (path = null, encoding = null) {
+command Local.file (path = null) {
 	if(!path) return null;
-	return application.Engine.Resource.GetFileContents(path, encoding);
+	return application.Engine.Resource.GetFileContents(path);
 };
-#Local.content:function = function (path = null, recursive = false, encoding = null) {
+command Local.content (path = null, recursive = false, encoding = null) {
 	if(!path) return null;
 	return application.Engine.Resource.GetContents(path, recursive, encoding);
 };
-#Local.create:function = function (path = null, object = "") {
+command Local.create (path = null, obj = "") {
 	if(!path) return false;
-	if(!application.Engine.Resource.Exists(path)) application.Engine.Resource.SetFileContents(path, Make.string(object));
+	if(!application.Engine.Resource.Exists(path)) application.Engine.Resource.SetFileText(path, Make.string(obj));
 	return application.Engine.Resource.Exists(path);
 };
-#Local.directory:function = function (path = null) {
+command Local.directory (path = null) {
 	if(!path) return false;
 	application.Engine.Resource.CreateDirectory(path);
 	return application.Engine.Resource.Exists(path);
 };
-#Local.name:function = function (path = null) {
+command Local.name (path = null) {
 	if(!path) return null;
 	let ent = application.Engine.Resource.Entity(path)
 	if(ent.IsFile) return application.Engine.Resource.FileName(path);
 	else if(ent.IsFolder) return application.Engine.Resource.FolderName(path);
 };
-#Local.read:function = function (path = null, recursive = false, encoding = null) {
+command Local.read (path = null, recursive = false, encoding = null) {
 	if(!path) return null;
 	let ent = application.Engine.Resource.Entity(path)
-	if(ent.IsFile) return application.Engine.Resource.GetFileContents(path, encoding);
+	if(ent.IsFile) return application.Engine.Resource.GetFileText(path, encoding);
 	else if(ent.IsFolder) return application.Engine.Resource.GetFolderContents(path, recursive);
 };
-#Local.write:function = function (path = null, object = null) {
+command Local.write (path = null, obj = null) {
 	if(!path) return false;
-	return application.Engine.Resource.SetFileContents(path, Make.string(object));
+	return application.Engine.Resource.SetFileText(path, Make.string(obj));
 };
-#Local.prepend:function = function (path = null, object = null) {
+command Local.prepend (path = null, obj = null) {
 	if(!path) return false;
-	return application.Engine.Resource.PrependFileContents(path, Make.string(object));
+	return application.Engine.Resource.PrependFileText(path, Make.string(obj));
 };
-#Local.append:function = function (path = null, object = null) {
+command Local.append (path = null, obj = null) {
 	if(!path) return false;
-	return application.Engine.Resource.AppendFileContents(path, Make.string(object));
+	return application.Engine.Resource.AppendFileText(path, Make.string(obj));
 };
-#Local.move:function = function (source = null, destination = null, overwrite = false) {
+command Local.move (source = null, destination = null, overwrite = false) {
 	if(!source || !destination) return false;
-	application.Engine.Resource.Move(source, destination, overwrite);
-	return true;
+	return application.Engine.Resource.Move(source, destination, overwrite);
 };
-#Local.copy:function = function (source = null, destination = null, overwrite = false) {
+command Local.copy (source = null, destination = null, overwrite = false) {
 	if(!source || !destination) return false;
-	application.Engine.Resource.Copy(source, destination, overwrite);
-	return true;
+	return application.Engine.Resource.Copy(source, destination, overwrite);
 };
-#Local.rename = function (path = null, newName = null, overwrite = false) {
+command Local.rename = function (path = null, newName = null, overwrite = false) {
 	if(!path || !newName) return false;
-	application.Engine.Resource.Rename(path, newName, overwrite);
-	return true;
+	return application.Engine.Resource.Rename(path, newName, overwrite);
 };
-#Local.delete:function = function (path = null) {
+command Local.delete (path = null) {
 	if(!path) return false;
 	return application.Engine.Resource.Delete(path);
 };
-#Local.entity:function = function (path = null) {
-	if(!path) return null;
-	return application.Engine.Resource.Entity(path);
-};
-#Local.exists:function = function (path = null) {
+command Local.exists (path = null) {
 	if(!path) return false;
 	return application.Engine.Resource.Exists(path);
+};
+command Local.path (path = null) {
+	if(!path) return null;
+	return application.Engine.Resource.Normalize(path);
+};
+command Local.entity (path = null) {
+	if(!path) return null;
+	return application.Engine.Resource.Entity(path);
 };

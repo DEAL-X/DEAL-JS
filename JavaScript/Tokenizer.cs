@@ -15,7 +15,7 @@ namespace MiMFa.Engine.JavaScript
             var current = walker.Current;
             if (current == null) return new Token();
             var next = walker.Peek(1);
-            var word = string.Concat(walker.PeekUntil(ch => Regex.IsMatch(ch.ToString(), "[^\\w0-9_$]", RegexOptions.CultureInvariant)).ToArray());
+            var word = string.Concat(walker.PeekUntil(ch => Regex.IsMatch(ch.ToString(), @"[^\w0-9_$]", RegexOptions.CultureInvariant)).ToArray());
 
             switch (word)
             {
@@ -63,6 +63,9 @@ namespace MiMFa.Engine.JavaScript
 
                 case "implements":
                 case "extends":
+                    walker.Move(word.Length);
+                    walker.MoveToProcedure();
+                    return new Token(TokenType.Statement, word, location);
                 case "interface":
                 case "class":
                 case "enum":
@@ -72,7 +75,7 @@ namespace MiMFa.Engine.JavaScript
                 case "function":
                     walker.Move(word.Length);
                     walker.MoveToProcedure();
-                    return new Token(TokenType.Statement, word, location);
+                    return new Token(TokenType.Start | TokenType.Statement, word, location);
 
                 case "await":
                 case "async":
@@ -99,10 +102,6 @@ namespace MiMFa.Engine.JavaScript
                     walker.MoveToProcedure();
                     return new Token(TokenType.IdentifierKeyword, word, location);
 
-                case "private":
-                case "internal":
-                case "protected":
-                case "public":
                 case "static":
                     walker.Move(word.Length);
                     walker.MoveToProcedure();
@@ -116,16 +115,16 @@ namespace MiMFa.Engine.JavaScript
                 else if (!string.IsNullOrEmpty(next)) return TokenizeRegExPath(walker, location);
             }
 
-            if (Regex.IsMatch(current.ToString(), @"[0-9]") || (Regex.IsMatch(current.ToString(), @"[\-\+]") && Regex.IsMatch(next.ToString(), @"[0-9\.]")))
+            if (Regex.IsMatch(current.ToString(), @"[0-9]") || ((walker.Index == 0 || Regex.IsMatch(walker.Peek(-1).ToString(), @"\s")) && Regex.IsMatch(current.ToString(), @"\-") && Regex.IsMatch(next.ToString(), @"[0-9\.]")))
                 return TokenizeNumber(walker, location);
 
-            if (Regex.IsMatch(current.ToString(), "([^\\W\\d\\s]|[$#])", RegexOptions.CultureInvariant))
+            if (Regex.IsMatch(current.ToString(), @"([^\W\d\s]|[$#])", RegexOptions.CultureInvariant))
                 return TokenizeKeyword(walker, location);
 
             if (current == "\"" || current == "'" || current == "`")
                 return TokenizeString(walker, location);
 
-            if (Regex.IsMatch(current.ToString(), "[^\\w\\d\\s_$]", RegexOptions.CultureInvariant))
+            if (Regex.IsMatch(current.ToString(), @"[^\w\d\s_$]", RegexOptions.CultureInvariant))
                 return TokenizeOperator(walker, location);
 
             return new Token(TokenType.Unknown, walker.Walk().ToString(), location);
@@ -135,21 +134,22 @@ namespace MiMFa.Engine.JavaScript
         {
             var value = "";
             do {
-                value += string.Concat((new string[] { walker.Walk() }).Concat(walker.WalkWhile(ch => Regex.IsMatch(ch.ToString(), "[\\w_$\\.]", RegexOptions.ExplicitCapture))));
+                value += string.Concat((new string[] { walker.Walk() }).Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"[\w_$\.]", RegexOptions.ExplicitCapture))));
                 walker.MoveToProcedure();
-            } while (value.EndsWith("."));
+            } while (value.EndsWith(".") && walker.IsRunning);
             return new Token(TokenType.Keyword, value, location);
         }
 
         protected virtual Token TokenizeNumber(CodeWalker walker, Position location)
         {
-            var value = string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch.ToString(), @"[\-\+_0-9.ebxo]", RegexOptions.IgnoreCase)).ToArray());
-            value += string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch.ToString(), "[0-9.a-f]", RegexOptions.IgnoreCase)).ToArray());
+            var value = string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"[\-\+_0-9.ebxo]", RegexOptions.IgnoreCase)).ToArray());
+            value += string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, "[0-9.a-f]", RegexOptions.IgnoreCase)).ToArray());
             return new Token(TokenType.NumberData, value, location);
         }
 
         protected virtual Token TokenizeRegExPath(CodeWalker walker, Position location)
         {
+            var ind = walker.Index;
             walker.Walk(); // consume '/'
             bool indent = false;
             var escapedch = (this.Engine?.Options?.Escape ?? "\\")[0].ToString();
@@ -157,16 +157,22 @@ namespace MiMFa.Engine.JavaScript
                 switch (ch)
                 {
                     case "[":
+                    case "(":
                         indent = true;
                         break;
                     case "]":
+                    case ")":
                         indent = false;
                         break;
                 }
                 return ch == "/" && !indent && walker.Peek(-1) != escapedch; 
             }).ToArray());
-            walker.Walk(); // consume closing '/'
-            value = "/" + value + "/" + string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch.ToString(), "[gimsuy]", RegexOptions.IgnoreCase)).ToArray());
+            if(walker.Walk() != "/") // consume closing '/'
+            {
+                walker.Index = ind;
+                return new Token(TokenType.Symbol | TokenType.Middle, walker.Walk(), location);
+            }
+            value = "/" + value + "/" + string.Concat(walker.WalkWhile(c => Regex.IsMatch(c, "[gimsuy]", RegexOptions.IgnoreCase)).ToArray());
             return new Token(TokenType.PatternData, value, location);
         }
 
@@ -194,18 +200,29 @@ namespace MiMFa.Engine.JavaScript
                 }
                 else if (ch != null) value += ch;
             }
-            return new Token(quote == "`" && value.Contains("${") ? TokenType.TemplateStringData : TokenType.StringData, value, location);
+            if (quote == "`" && value.Contains("${"))
+            {
+                int dif = 0;
+                foreach (Match match in Regex.Matches(value, @"(?<=\$\{)((\/\/.*)|(\/\*[\w\W]*\*\/')|(""([^""]|(\\""))*"")|('([^']|(\\'))*')|(`([^`]|(\\`))*`)|(\{[^\}]*\})|([^\{\}]))+(?=\})"))
+                {
+                    var c = Engine.Compile(match.Value, null).Content;
+                    value = value.Substring(0, match.Index + dif) + c + value.Substring(match.Index + dif + match.Length);
+                    dif += c.Length - match.Value.Length;
+                }
+                return new Token(TokenType.TemplateStringData, value, location);
+            }
+            else return new Token(TokenType.StringData, value, location);
         }
 
         protected virtual Token TokenizeOperator(CodeWalker walker, Position location)
         {
-            var sign = string.Concat(walker.WalkUntil(ch => Regex.IsMatch(ch.ToString(), "[\\w\\d\\s_$]", RegexOptions.CultureInvariant)).ToArray());
+            var sign = string.Concat(walker.WalkUntil(ch => Regex.IsMatch(ch, @"[\w\d\s_$]", RegexOptions.CultureInvariant)).ToArray());
             while (true)
             {
                 switch (sign)
                 {
                     case "*": case "/": case "**": case "%": case "+": case "-": case "~": case "^": case "=": case "<": case ">": case "<<": case ">>": case ">>>":
-                    case "==": case "!=": case "===": case "!==": case "<=": case ">=": case "&&": case "||": case "&": case "|": case "??":
+                    case "==": case "!=": case "===": case "!==": case "<=": case ">=": case "&&": case "||": case "&": case "|": case "?": case "??":
                     case "+=": case "-=": case "*=": case "/=": case "**=": case "^=": case "%=":
                     case "&&=": case "&=": case "||=": case "|=": case "??=":
                     case "=>":

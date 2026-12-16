@@ -1,7 +1,8 @@
-﻿using MiMFa.Engine.Core;
+﻿using MiMFa.Core.Resources;
+using MiMFa.Engine.Core;
+using MiMFa.Engine.JavaScript;
 using MiMFa.Engine.Model;
 using MiMFa.Engine.Put;
-using MiMFa.Engine.Resource;
 using MiMFa.Engine.Stage;
 using System;
 using System.Collections.Generic;
@@ -11,9 +12,9 @@ namespace MiMFa.Engine.DEAL.JS
 {
     public class Engine : JavaScript.Engine
     {
-        public Dictionary<string, string> ActionCommands { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        public Dictionary<string, string> FunctionCommands { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        public Dictionary<string, string> DefinitionCommands { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public Keywords ActionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
+        public Keywords FunctionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
+        public Keywords DefinitionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -24,7 +25,7 @@ namespace MiMFa.Engine.DEAL.JS
                     new Parser(),
                     new Assembler(),
                     new Generator()
-                }, executeStage, options ?? new Options(), resourceProvider ?? new ResourceProvider())
+                }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider() {DefaultExtension = ".djs" } )
         {
         }
 
@@ -35,89 +36,93 @@ namespace MiMFa.Engine.DEAL.JS
             return base.Compile(input);
         }
 
-        public virtual Node SetActionCommand(string name, Node node)
+        private static object CreateEmptyCallableMetadata(string name)
         {
-            ActionCommands[name.ToLower()] = name + "()";
-            return SetKeyword(name, node);
-        }
-        public virtual Token SetActionCommand(Token token)
-        {
-            ActionCommands[token.Value.ToLower()] = token.Value + "()";
-            return SetKeyword(token);
-        }
-        public virtual Token GetActionCommand(string name)
-        {
-            ActionCommands.TryGetValue(name.ToLower(), out string v);
-            return GetKeyword(v);
-        }
-        public virtual string GetActionCommandName(string name)
-        {
-            ActionCommands.TryGetValue(name.ToLower(), out string label);
-            return label;
+            return new Dictionary<string, object>
+            {
+                ["name"] = name,
+                ["parameters"] = new List<Dictionary<string, object>>()
+            };
         }
 
-        public virtual Node SetFunctionCommand(string name, Node node)
+        public virtual bool SetActionCommand(Node node, object metadata = null)
         {
-            FunctionCommands[name.ToLower()] = name;
-            return SetKeyword(name, node);
+            if (metadata == null) metadata = CreateEmptyCallableMetadata(node.Token.Value);
+            string[] names = node.Token.Value.Split('.');
+            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
+            for (int i = 0; i < names.Length; i++)
+                list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
+            return ActionCommands.Set(node.Token.Type, node.Location, metadata, list.ToArray());
         }
-        public virtual Token SetFunctionCommand(Token token)
+        public virtual Keywords GetActionCommand(params string[] namesHierarchy)
         {
-            FunctionCommands[token.Value.ToLower()] = token.Value;
-            return SetKeyword(token);
-        }
-        public virtual Token GetFunctionCommand(string name)
-        {
-            FunctionCommands.TryGetValue(name.ToLower(), out string v);
-            return GetKeyword(v);
-        }
-        public virtual string GetFunctionCommandName(string name)
-        {
-            FunctionCommands.TryGetValue(name.ToLower(), out string v);
-            return v;
+            return ActionCommands.Get(namesHierarchy.Select(n=>n.ToLower()).ToArray());
         }
 
-        public virtual Node SetDefinitionCommand(string name, Node node)
+        public virtual bool SetFunctionCommand(Node node, object metadata = null)
         {
-            DefinitionCommands[name.ToLower()] = name;
-            return SetKeyword(name, node);
+            if (metadata == null) metadata = CreateEmptyCallableMetadata(node.Token.Value);
+            string[] names = node.Token.Value.Split('.');
+            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
+            for (int i = 0; i < names.Length; i++)
+                list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
+            return FunctionCommands.Set(node.Token.Type, node.Location, metadata, list.ToArray());
         }
-        public virtual Token SetDefinitionCommand(Token token)
+        public virtual Keywords GetFunctionCommand(params string[] namesHierarchy)
         {
-            DefinitionCommands[token.Value.ToLower()] = token.Value;
-            return SetKeyword(token);
-        }
-        public virtual Token GetDefinitionCommand(string name)
-        {
-            DefinitionCommands.TryGetValue(name.ToLower(), out string v);
-            return GetKeyword(v);
-        }
-        public virtual string GetDefinitionCommandName(string name)
-        {
-            DefinitionCommands.TryGetValue(name.ToLower(), out string v);
-            return v;
+            return FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
 
-        public virtual Token GetCommand(string name)
+        public virtual bool SetDefinitionCommand(Node node, object metadata = null)
         {
-            return GetFunctionCommand(name) ?? GetDefinitionCommand(name) ?? GetActionCommand(name);
+            return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location, metadata);
         }
-        public virtual string GetCommandName(string name)
+        public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metadata = null)
         {
-            return GetFunctionCommandName(name) ?? GetDefinitionCommandName(name) ?? GetActionCommandName(name);
+            string[] names = name.Split('.');
+            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
+            for (int i = 0; i < names.Length; i++)
+                list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
+            return DefinitionCommands.Set(type, location, metadata, list.ToArray());
+        }
+        public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy)
+        {
+            return DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
 
-        public virtual string GetFunctionName(string name)
+        public virtual bool HasCommand(params string[] namesHierarchy)
         {
-            if (Keywords.ContainsKey(name) && Keywords[name]?.Is(TokenType.FunctionKeyword) == true)
-                return name;
-            return null;
+            return GetCommand(namesHierarchy) != null;
+        }
+        public virtual Keywords GetCommand(params string[] namesHierarchy)
+        {
+            return GetActionCommand(namesHierarchy)??
+                GetFunctionCommand(namesHierarchy)??
+                GetDefinitionCommand(namesHierarchy);
         }
 
+        public virtual Keywords GetKeywordOrCommand(params string[] namesHierarchy)
+        {
+            return Keywords.Get(namesHierarchy) ??
+                ActionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
+                FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
+                DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
+        public virtual Keywords GetFunctionKeywordOrCommand(params string[] namesHierarchy)
+        {
+            return Keywords.Get(TokenType.FunctionKeyword, namesHierarchy) ??
+                ActionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
+                FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
+        public virtual Keywords GetIdentifierKeywordOrCommand(params string[] namesHierarchy)
+        {
+            return Keywords.Get(TokenType.IdentifierKeyword | TokenType.NamespaceKeyword, namesHierarchy) ??
+                DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
+        }
 
         public virtual bool IsGlobalNeeder(Node node) => node != null && node.Has(n => n.Token.Is("return", "yield", "{", "do", "begin", "end"));
         public virtual bool IsAcceptors(Node node) => IsAcceptors(node?.Token);
-        public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (GetFunctionName(token.Value) ?? GetFunctionCommandName(token.Value) ?? null) != null);
+        public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (Keywords.Get(token.Value, TokenType.FunctionKeyword) ?? GetFunctionCommand(token.Value) ?? null) != null);
 
 
         public virtual Node TrimSeparators(Node node)
@@ -188,8 +193,11 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual Node CreateReturnedBlockNode(Node child)
         {
-            if (child.Is(NodeType.BlockStructure) && child.Token.Is("{")) return child;
-            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), NodeType.BlockStructure | NodeType.Region | NodeType.Line, CreateNode("return", TokenType.Statement, NodeType.Prepend).Add(child));
+            if ((child.Is(NodeType.BlockStructure) && child.Token.Is("{")) || (child.Token.IsEmpty() && child.First.Is(NodeType.BlockStructure) && child.First.Is("{")))
+                return child;
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), 
+                NodeType.BlockStructure | NodeType.Region | NodeType.Line,
+                CreateNode("return", TokenType.Statement, NodeType.Prepend).Add(child));
         }
         public virtual Node CreatePackOrBlockNode(params Node[] children)
         {
@@ -197,27 +205,41 @@ namespace MiMFa.Engine.DEAL.JS
             if (children.Length == 0) return CreatePackNode();
             if (children.Length > 1) return CreateBlockNode(children);
             if (children[0].Is(NodeType.BlockStructure)) return children[0];
-            if (children[0].Is(NodeType.Structure) || IsGlobalNeeder(children[0])) return CreateBlockNode(children[0]);
+            if (children[0].Is(NodeType.Structure) && !children[0].Is(NodeType.CallStructure) || IsGlobalNeeder(children[0])) return CreateBlockNode(children[0]);
             return TrimSeparators(CreatePackNode(children[0]));
         }
-        public virtual Node CreateCallNode(Node node, params Node[] args)
+        public virtual Node CreateArgumentsPackNode(params Node[] children)
         {
-            return CreateNode("", TrimSeparators(node), CreatePackNode(args));
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("(")) return children[0];
+            List<Node> newchildren = children.ToList();
+            children = new Node[0];
+            Node comma = CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append);
+            for (int i = newchildren.Count - 1; i > 0; i--)
+                newchildren.Insert(i, comma.Clone());
+            return new Node(new Token(TokenType.Scope, "("), NodeType.BlockStructure, newchildren.ToArray());
+        }
+        public virtual Node CreateCallNode(Node node, Node pack = null)
+        {
+            return CreateNode("", TrimSeparators(node),  CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
+        }
+        public virtual Node CreateCallNode(string name, Node pack = null)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
         }
         public virtual Node CreateCallFunctionNode(string name, params Node[] args)
         {
-            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreatePackNode(args));
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreateArgumentsPackNode(args));
         }
         public virtual Node CreateDefineIdentifierNode(string name, Node value, string state = "var")
         {
             if (string.IsNullOrEmpty(state)) return new Node(
                 new Token(TokenType.IdentifierKeyword, name), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
-                CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+                value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
              );
             else return new Node(
                 new Token(TokenType.Statement, state), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
                 CreateNode(name, TokenType.IdentifierKeyword, NodeType.Prepend | NodeType.Chunk,
-                    CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+                    value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
                 )
             );
         }
@@ -234,35 +256,11 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual Node CreateCallableNode(Node body, params Node[] args)
         {
-            return CreatePackNode(CreatePackNode(args), CreateNode("=>", TokenType.Middle | TokenType.Symbol, NodeType.Prepend, CreatePackOrBlockNode(body)));
-        }
-        public virtual IEnumerable<Node> CallableNodes(string args, params Node[] body)
-        {
-            yield return CreateOpenPackNode();
-            if(!string.IsNullOrWhiteSpace(args)) yield return CreateNode(args, TokenType.Keyword, NodeType.Chunk);
-            yield return CreateClosePackNode();
-            yield return CreateNode("=>", TokenType.Symbol, NodeType.Chunk);
-            if (body.First().Is(TokenType.Start | TokenType.Scope))
-                foreach (var item in body)
-                    yield return item;
-            else
-            {
-                yield return CreateOpenBlockNode();
-                foreach (var item in body)
-                    yield return item;
-                yield return CreateCloseBlockNode();
-            }
-        }
-        public virtual IEnumerable<Node> CallableDataNodes(params Node[] body)
-        {
-            return CallableNodes("data", body);
-        }
-        public virtual IEnumerable<Node> CallableHandlerNodes(params Node[] body)
-        {
-            var data = new Node[] { CreateNode("handlers", TokenType.FunctionKeyword, NodeType.Chunk), CreateOpenPackNode(), CreateNode("data", TokenType.Keyword, NodeType.Chunk), CreateClosePackNode() };
-            if (body.First().Is(TokenType.Start | TokenType.Scope))
-                body = data.Concat((new Node[] { body.First()}).Concat(body.Skip(1))).ToArray();
-            return CallableDataNodes(body);
+            return CreatePackNode(
+                CreateNode("function", TokenType.Start | TokenType.Statement, NodeType.DefineStructure | NodeType.Prepend),
+                CreatePackNode(args),
+                CreateReturnedBlockNode(body)
+            );
         }
         public virtual Node CreateNamespaceNode(string ns, Node node)
         {
