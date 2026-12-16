@@ -226,10 +226,14 @@ namespace MiMFa.Engine.DEAL.JS
                         case "order":
                         case "distinct":
                         case "limit":
+                        case "offset":
                             ReservesScrubber(word);
                             walker.Move(word.Length);
                             return GetAcceptedToken(TokenType.Suffix, word, location);
 
+                        case "insert":
+                        case "delete":
+                        case "update":
                         case "select":
                         case "collect":
                             ReservesScrubber(word);
