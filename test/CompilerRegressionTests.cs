@@ -33,7 +33,8 @@ foreach (var inputPath in inputs)
     try
     {
         engine.Logs.Clear();
-        var output = engine.Compile(inputPath);
+        engine.Resource.CurrentDirectory = root;
+        var output = engine.Compile(File.ReadAllText(inputPath), null);
         File.WriteAllText(outputPath, output?.Content ?? string.Empty);
 
         if (engine.Errors.Any() || output == null || string.IsNullOrEmpty(output.Content))
