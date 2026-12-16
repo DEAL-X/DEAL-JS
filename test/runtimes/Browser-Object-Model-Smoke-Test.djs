@@ -32,6 +32,8 @@ use deal/web;
         if (window.__dealObjectProxySmokeTest !== true)
             throw new Error("Dynamic window property access failed.");
         delete window.__dealObjectProxySmokeTest;
+
+        log success "This smoke test is done successfully!";
     }
     finally {
         tab.Close();
