@@ -249,6 +249,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             switch (value)
             {
+                case "async":
                 case "await":
                 case "break":
                 case "case":
