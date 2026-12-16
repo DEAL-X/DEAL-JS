@@ -821,7 +821,9 @@ namespace MiMFa.Engine.DEAL.JS
 
             for (int i = 0; i < items.Count; i++)
             {
-                var item = Engine.TrimSeparators(items[i]);
+                // Inspect a clone: TrimSeparators may mutate its node, and the original
+                // argument list must remain untouched when this is an ordinary JS call.
+                var item = Engine.TrimSeparators(items[i]?.Clone());
                 if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment))
                     continue;
                 if (TryGetCompleteNamedArgument(item, out var completeKey, out var completeValue))
