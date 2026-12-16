@@ -2,9 +2,7 @@
 // Run through the DEAL test host after compiling this branch.
 use deal/core;
 
-function sum(a, b = 10, c = 20) {
-    return a + b + c;
-}
+function sum(a, b = 10, c = 20) => a + b + c;
 
 const sumEntry = application.Engine.GetKeywordOrCommand("sum");
 const sumMetadata = sumEntry ? sumEntry.MetaData : null;
@@ -18,51 +16,32 @@ if (!secondParameter ||
     secondParameter.Item("default") !== 10)
     throw new Error("Assembler did not register the function parameter metadata.");
 
-if (sum(2, 1, 4) !== 7)
-    throw new Error("Positional calls must remain unchanged.");
+if (sum(2, 1, 4) !== 7) throw new Error("Positional calls must remain unchanged.");
 
-if (sum(true ? 2 : 3, 1, 4) !== 7)
-    throw new Error("A ternary expression must remain an ordinary positional argument.");
+if (sum(true ? 2 : 3, 1, 4) !== 7) throw new Error("A ternary expression must remain an ordinary positional argument.");
 
-if (sum(a: 2, c: 4) !== 16)
-    throw new Error("Named arguments or metadata lookup failed.");
+if (sum(a: 2, c: 4) !== 16) throw new Error("Named arguments or metadata lookup failed.");
 
-if (sum(2, c: 4) !== 16)
-    throw new Error("Mixed positional/named arguments failed.");
+if (sum(2, c: 4) !== 16) throw new Error("Mixed positional/named arguments failed.");
 
-function echo(value) {
-    return value;
-}
+function echo(value) => value;
 
-if (echo(value: undefined) !== undefined)
-    throw new Error("An explicitly supplied undefined value was not preserved.");
+if (echo(value: undefined) !== undefined) throw new Error("An explicitly supplied undefined value was not preserved.");
 
-function addToReceiver(a, b = 10, c = 20) {
-    return this.value + a + b + c;
-}
+function addToReceiver(a, b = 10, c = 20) => this.value + a + b + c;
 
-const subject = {
-    value: 10,
-    add: addToReceiver
-};
+const subject = { value: 10, add: addToReceiver};
 
-if (subject.add !== addToReceiver)
-    throw new Error("A function-valued object property was invoked instead of preserving its reference.");
+if (subject.add !== addToReceiver) throw new Error("A function-valued object property was invoked instead of preserving its reference.");
 
-if (subject.add(2, c: 4) !== 26)
-    throw new Error("Object method receiver was not preserved.");
+if (subject.add(2, c: 4) !== 26) throw new Error("Object method receiver was not preserved.");
 
 const outer = { inner: subject };
-if (outer.inner.add(2, c: 4) !== 26)
-    throw new Error("A nested object method receiver was not preserved.");
+if (outer.inner.add(2, c: 4) !== 26) throw new Error("A nested object method receiver was not preserved.");
 
 const h = { j: { k: subject } };
-if (h j k add(2, c: 4) !== 26)
-    throw new Error("A whitespace-qualified object method receiver was not preserved.");
+if (h j k add(2, c: 4) !== 26) throw new Error("A whitespace-qualified object method receiver was not preserved.");
 
-command sumCommand(a, b = 5) {
-    return a + b;
-}
+command sumCommand(a, b = 5) => a + b;
 
-if (sumCommand(a: 2) !== 7)
-    throw new Error("Function-command metadata lookup failed.");
+if (sumCommand(a: 2) !== 7) throw new Error("Function-command metadata lookup failed.");
