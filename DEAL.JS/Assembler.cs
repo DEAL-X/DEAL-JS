@@ -796,7 +796,9 @@ namespace MiMFa.Engine.DEAL.JS
                     hasNamed = true;
                     continue;
                 }
-                if (i + 1 < items.Count && TryGetNamedArgumentValue(items[i + 1], out var namedValue))
+                if (IsNamedArgumentKey(item) &&
+                    i + 1 < items.Count &&
+                    TryGetNamedArgumentValue(items[i + 1], out var namedValue))
                 {
                     properties.Add(Engine.CreateNode(item.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon, namedValue.Clone(), comma));
                     hasNamed = true;
