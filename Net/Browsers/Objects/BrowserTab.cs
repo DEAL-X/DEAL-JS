@@ -26,6 +26,10 @@ namespace MiMFa.Net.Browsers.Objects
         public BrowserWindow Window { get; }
         public BrowserWindows Windows { get; }
 
+        public BrowserPage page => Page;
+        public BrowserWindow window => Window;
+
+
         internal BrowserTab(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
         {
             _browser = browser ?? throw new ArgumentNullException(nameof(browser));

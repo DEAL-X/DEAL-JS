@@ -7,7 +7,7 @@ class DEAL {
             throw new TypeError("DEAL.invoke expects a callable function.");
 
         const argumentMap = args == null ? {} : args;
-        const functionName = (fn.name || "").replace(/^bound\s+/, "");
+        const functionName = (fn.name || "").replace(/^bound\\s+/, "");
         const engine = typeof application !== "undefined" && application.Engine
             ? application.Engine
             : null;
@@ -15,29 +15,18 @@ class DEAL {
             ? engine.GetKeywordOrCommand(functionName)
             : null;
         const metadata = entry ? entry.MetaData : null;
-        const readMetadata = (value, key) => {
-            if (value == null) return undefined;
-            const upperKey = key.charAt(0).toUpperCase() + key.slice(1);
-            return value[key] !== undefined ? value[key]
-                : value[upperKey] !== undefined ? value[upperKey]
-                : undefined;
-        };
-        const storedParameters = readMetadata(metadata, "parameters");
-        const parameterCount = storedParameters
-            ? (storedParameters.length !== undefined ? storedParameters.length : storedParameters.Count)
-            : 0;
-        const parameters = [];
-        for (let i = 0; i < parameterCount; i++)
-            parameters.push(storedParameters[i]);
+        const parameters = metadata && metadata.parameters
+            ? Array.from(metadata.parameters)
+            : [];
 
         const values = [];
         const assigned = new Set();
         for (const key of Object.keys(argumentMap)) {
             let index;
-            if (/^(0|[1-9]\d*)$/.test(key)) {
+            if (/^(0|[1-9]\\d*)$/.test(key)) {
                 index = Number(key);
             } else {
-                index = parameters.findIndex(parameter => readMetadata(parameter, "name") === key);
+                index = parameters.findIndex(parameter => parameter.name === key);
                 if (index < 0)
                     throw new Error("Unknown named argument '" + key + "' for function '" + functionName + "'.");
             }
