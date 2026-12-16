@@ -229,14 +229,17 @@ namespace MiMFa.Engine.DEAL.JS
             // Normalize them before token-type dispatch, rather than teaching the
             // tokenizer a growing list of exceptions for individual words.
             var token = walker.Current?.Token;
-            if (token != null && NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true) &&
+            if (token != null &&
                 System.Text.RegularExpressions.Regex.IsMatch(token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
             {
                 var next = walker.PeekProcedure();
                 var before = walker.PeekProcedure(-2);
+                bool inObjectLiteral = NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true);
+                bool isObjectKey = inObjectLiteral && next?.Is(":") == true;
+                bool isObjectValue = inObjectLiteral && before?.Is(":") == true;
                 bool isDeclarationName = before?.Is("let", "const", "var", "function", "class", "catch") == true;
-                if (next?.Is(":") == true ||
-                    ((before?.Is(":") == true || isDeclarationName) && !IsJavaScriptKeyword(token.Value)))
+                if (isObjectKey ||
+                    ((isObjectValue || isDeclarationName) && !IsJavaScriptKeyword(token.Value)))
                     token.Update(TokenType.Keyword);
             }
             return base.AssembleNode(walker);
@@ -277,6 +280,7 @@ namespace MiMFa.Engine.DEAL.JS
                 case "this":
                 case "throw":
                 case "true":
+                case "undefined":
                 case "try":
                 case "typeof":
                 case "var":
