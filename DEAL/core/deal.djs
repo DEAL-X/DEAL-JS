@@ -8,19 +8,30 @@ class DEAL {
 
         const argumentMap = args == null ? {} : args;
         const functionName = (fn.name || "").replace(/^bound\s+/, "");
-        const engine = typeof application !== "undefined" && application.Engine
-            ? application.Engine
-            : null;
-        const entry = engine && functionName
-            ? engine.GetKeywordOrCommand(functionName)
+        const entry = application.Engine && functionName
+            ? application.Engine.GetKeywordOrCommand(functionName)
             : null;
         const metadata = entry ? entry.MetaData : null;
+        // ClearScript exposes .NET Dictionary/List values through ContainsKey
+        // and Item(...), not necessarily through JavaScript bracket indexing.
+        // Keep the property/index fallbacks for ordinary JavaScript values.
         const readMetadata = (value, key) => {
             if (value == null) return undefined;
             const upperKey = key.charAt(0).toUpperCase() + key.slice(1);
+            if (typeof value.ContainsKey === "function") {
+                if (value.ContainsKey(key)) return value.Item(key);
+                if (value.ContainsKey(upperKey)) return value.Item(upperKey);
+                return undefined;
+            }
             return value[key] !== undefined ? value[key]
                 : value[upperKey] !== undefined ? value[upperKey]
                 : undefined;
+        };
+        const readCollectionItem = (collection, index) => {
+            if (collection == null) return undefined;
+            if (typeof collection.Item === "function")
+                return collection.Item(index);
+            return collection[index];
         };
         const storedParameters = readMetadata(metadata, "parameters");
         const parameterCount = storedParameters
@@ -28,7 +39,7 @@ class DEAL {
             : 0;
         const parameters = [];
         for (let i = 0; i < parameterCount; i++)
-            parameters.push(storedParameters[i]);
+            parameters.push(readCollectionItem(storedParameters, i));
 
         const values = [];
         const assigned = new Set();

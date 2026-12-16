@@ -8,11 +8,8 @@ class DEAL {
 
         const argumentMap = args == null ? {} : args;
         const functionName = (fn.name || "").replace(/^bound\s+/, "");
-        const engine = typeof application !== "undefined" && application.Engine
-            ? application.Engine
-            : null;
-        const entry = engine && functionName
-            ? engine.GetKeywordOrCommand(functionName)
+        const entry = application.Engine && functionName
+            ? application.Engine.GetKeywordOrCommand(functionName)
             : null;
         const metadata = entry ? entry.MetaData : null;
         // ClearScript exposes .NET Dictionary/List values through ContainsKey
