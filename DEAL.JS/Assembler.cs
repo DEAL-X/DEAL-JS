@@ -238,9 +238,8 @@ namespace MiMFa.Engine.DEAL.JS
                 bool inObjectLiteral = NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true);
                 bool isObjectKey = inObjectLiteral && next?.Is(":") == true;
                 bool isObjectValue = inObjectLiteral && before?.Is(":") == true;
-                bool isDeclarationName = before?.Is("let", "const", "var", "function", "class", "catch") == true;
                 if (isObjectKey ||
-                    ((isObjectValue || isDeclarationName) && !IsJavaScriptKeyword(token.Value)))
+                    (isObjectValue && !IsJavaScriptKeyword(token.Value)))
                     token.Update(TokenType.Keyword);
             }
             return base.AssembleNode(walker);
