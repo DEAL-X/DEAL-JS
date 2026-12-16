@@ -762,7 +762,7 @@ namespace MiMFa.Engine.DEAL.JS
                 else if (before?.Is(TokenType.ConcatenatorSymbol) == true) return node;
                 else if (next?.Is(TokenType.ConcatenatorSymbol) == true)
                     return node.Update(TokenType.NamespaceKeyword);
-                else if (isBounded && next?.Is(TokenType.Symbol) != true && !isDirect && before?.Is(":") != true)
+                else if (isBounded && next?.Is(TokenType.Symbol) != true && !isDirect && before?.Is(":") != true && before?.Is(TokenType.Symbol) != true)
                     return node.Add(Engine.CreatePackNode(TrimmedSequenceAssembleNode(walker)));
             }
             if (!node.Is("this") && isArgumentStart && !isBounded)
@@ -781,9 +781,14 @@ namespace MiMFa.Engine.DEAL.JS
                 // final member is assembled. Do not leave the outer namespace
                 // nodes in front of that standalone DEAL.invoke expression:
                 // the invocation already contains the complete bound callee.
-                if (qualifiedChild?.Is(NodeType.CallStructure) == true &&
-                    string.Equals(qualifiedChild.Token.Value, "DEAL.invoke", StringComparison.Ordinal))
-                    return qualifiedChild;
+                // The namespace assembler can wrap a rewritten invocation in
+                // intermediate namespace nodes. Find the invocation within that
+                // qualified expression before prefixing it with the namespace.
+                var rewrittenInvocation = qualifiedChild?.Seek(n =>
+                    n.Is(NodeType.CallStructure) &&
+                    string.Equals(n.Token?.Value, "DEAL.invoke", StringComparison.Ordinal));
+                if (rewrittenInvocation != null)
+                    return rewrittenInvocation;
 
                 node.Update(TokenType.NamespaceKeyword, NodeType.CallStructure).AddRange(
                     Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
