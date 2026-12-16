@@ -950,17 +950,6 @@ namespace MiMFa.Engine.DEAL.JS
         }
         private object CreateFunctionMetadata(string name, Node parameterList)
         {
-            string DescribeParameterNode(Node current)
-            {
-                if (current == null) return "<null>";
-                var tokenType = current.Token == null ? "<no-token>" : current.Token.Type.ToString();
-                var tokenValue = current.Token == null ? "" : current.Token.Value;
-                tokenValue = (tokenValue ?? "").Replace("\\", "\\\\").Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t");
-                return "(" + tokenType + ":" + tokenValue + (current.Count > 0
-                    ? " [" + string.Join(" ", current.Children.Select(DescribeParameterNode)) + "]"
-                    : "") + ")";
-            }
-            var parameterTree = DescribeParameterNode(parameterList);
             var parameters = new List<Dictionary<string, object>>();
             if (parameterList != null)
             {
@@ -970,24 +959,26 @@ namespace MiMFa.Engine.DEAL.JS
                 foreach (var item in items)
                 {
                     if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
-                    var nameNode = item.Count == 0
+
+                    // An identifier can itself own separator nodes in this AST.
+                    // Do not require Count == 0: for example, the first parameter
+                    // may be represented as IdentifierKeyword("a") -> comma.
+                    var nameNode = item.Token != null &&
+                        System.Text.RegularExpressions.Regex.IsMatch(
+                            item.Token.Value,
+                            @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$")
                         ? item
                         : item.Seek(n =>
-                            n.Count == 0 &&
                             n.Token != null &&
                             System.Text.RegularExpressions.Regex.IsMatch(
                                 n.Token.Value,
-                                @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$"
-                            ));
+                                @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$"));
 
-                    if (nameNode == null ||
-                        nameNode.Token == null ||
-                        !System.Text.RegularExpressions.Regex.IsMatch(
-                            nameNode.Token.Value,
-                            @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$"))
+                    if (nameNode == null || nameNode.Token == null)
                         continue;
+
                     var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
-                    var assignment = item.Seek(n => n.Token.Is("="));
+                    var assignment = item.Seek(n => n.Token != null && n.Token.Is("="));
                     if (assignment != null && assignment.LastLeaf != null)
                     {
                         var value = assignment.LastLeaf.Token.Value;
@@ -1008,8 +999,7 @@ namespace MiMFa.Engine.DEAL.JS
             return new Dictionary<string, object>
             {
                 ["name"] = name,
-                ["parameters"] = parameters,
-                ["parameterTree"] = parameterTree
+                ["parameters"] = parameters
             };
         }
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
