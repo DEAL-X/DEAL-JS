@@ -219,12 +219,63 @@ namespace MiMFa.Engine.DEAL.JS
         private static void DeriveKeys(string password, byte[] salt, int iterations,
             out byte[] encryptionKey, out byte[] authenticationKey)
         {
-            using (var derive = new Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256))
+            var material = Pbkdf2Sha256(password, salt, iterations, DerivedKeySize);
+            encryptionKey = Slice(material, 0, 32);
+            authenticationKey = Slice(material, 32, 32);
+            Array.Clear(material, 0, material.Length);
+        }
+
+        // PBKDF2-HMAC-SHA256 implemented directly because netstandard2.0
+        // does not expose the HashAlgorithmName Rfc2898DeriveBytes overload.
+        private static byte[] Pbkdf2Sha256(string password, byte[] salt, int iterations, int outputLength)
+        {
+            var passwordBytes = Encoding.UTF8.GetBytes(password);
+            var output = new byte[outputLength];
+            try
             {
-                var material = derive.GetBytes(DerivedKeySize);
-                encryptionKey = Slice(material, 0, 32);
-                authenticationKey = Slice(material, 32, 32);
-                Array.Clear(material, 0, material.Length);
+                using (var hmac = new HMACSHA256(passwordBytes))
+                {
+                    var blockCount = (outputLength + 31) / 32;
+                    var outputOffset = 0;
+                    for (var block = 1; block <= blockCount; block++)
+                    {
+                        var blockInput = new byte[salt.Length + 4];
+                        Buffer.BlockCopy(salt, 0, blockInput, 0, salt.Length);
+                        blockInput[salt.Length] = (byte)(block >> 24);
+                        blockInput[salt.Length + 1] = (byte)(block >> 16);
+                        blockInput[salt.Length + 2] = (byte)(block >> 8);
+                        blockInput[salt.Length + 3] = (byte)block;
+
+                        var u = hmac.ComputeHash(blockInput);
+                        var aggregate = (byte[])u.Clone();
+                        Array.Clear(blockInput, 0, blockInput.Length);
+
+                        for (var iteration = 1; iteration < iterations; iteration++)
+                        {
+                            var next = hmac.ComputeHash(u);
+                            Array.Clear(u, 0, u.Length);
+                            u = next;
+                            for (var index = 0; index < aggregate.Length; index++)
+                                aggregate[index] ^= u[index];
+                        }
+
+                        var count = Math.Min(aggregate.Length, outputLength - outputOffset);
+                        Buffer.BlockCopy(aggregate, 0, output, outputOffset, count);
+                        outputOffset += count;
+                        Array.Clear(u, 0, u.Length);
+                        Array.Clear(aggregate, 0, aggregate.Length);
+                    }
+                }
+                return output;
+            }
+            catch
+            {
+                Array.Clear(output, 0, output.Length);
+                throw;
+            }
+            finally
+            {
+                Array.Clear(passwordBytes, 0, passwordBytes.Length);
             }
         }
 
