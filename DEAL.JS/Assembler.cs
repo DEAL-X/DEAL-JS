@@ -803,43 +803,37 @@ namespace MiMFa.Engine.DEAL.JS
                 return callee?.Add(argumentList);
 
             var items = argumentList.Children.ToList();
-            // Build an ordinary JavaScript object literal. Each property uses
-            // the same DefineStructure node shape as a parsed { name: value }.
             var properties = new List<Node>();
             var positionalIndex = 0;
             var hasNamed = false;
+            var colon = Engine.CreateNode(":", NodeType.Append | NodeType.Chunk, TokenType.Symbol);
+            var comma = Engine.CreateNode(",", NodeType.Append | NodeType.Chunk, TokenType.DelimiterSymbol);
 
             for (int i = 0; i < items.Count; i++)
             {
-                var item = items[i];
+                var item = Engine.TrimSeparators(items[i]);
                 if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment))
                     continue;
-
-                // The JavaScript scope assembler groups each comma-separated
-                // argument into a Chunk. A named argument therefore appears
-                // as [name, dependent(: value), ...] inside that Chunk.
                 if (TryGetCompleteNamedArgument(item, out var completeKey, out var completeValue))
                 {
-                    properties.Add(Engine.CreateNode(completeKey.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, completeValue.Clone()));
+                    properties.Add(Engine.CreateNode(completeKey.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon, completeValue.Clone(), comma));
                     hasNamed = true;
                     continue;
                 }
-
-                // Retain compatibility with ASTs that expose the key and
-                // dependent ':' node as adjacent argument-list children.
                 if (i + 1 < items.Count && TryGetNamedArgumentValue(items[i + 1], out var namedValue))
                 {
-                    properties.Add(Engine.CreateNode(item.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, namedValue.Clone()));
+                    properties.Add(Engine.CreateNode(item.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon, namedValue.Clone(), comma));
                     hasNamed = true;
                     i++;
                     continue;
                 }
-
                 properties.Add(Engine.CreateNode(
                     positionalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     TokenType.NumberData,
                     NodeType.DefineStructure,
-                    item.Clone()));
+                    colon,
+                    item.Clone(), comma));
+
                 positionalIndex++;
             }
 
@@ -859,14 +853,9 @@ namespace MiMFa.Engine.DEAL.JS
                 receiver = Engine.CreateNode("this", TokenType.Keyword);
             }
 
-            var objectChildren = new List<Node>();
-            for (int i = 0; i < properties.Count; i++)
-            {
-                if (i > 0)
-                    objectChildren.Add(Engine.CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append));
-                objectChildren.Add(properties[i]);
-            }
-            var argumentObject = Engine.CreateBlockNode(objectChildren.ToArray());
+            if (properties.Count > 0) properties[properties.Count - 1] = Engine.TrimSeparators(properties[properties.Count - 1]);
+
+            var argumentObject = Engine.CreateBlockNode(properties.ToArray());
             return receiver == null
                 ? Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject)
                 : Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver);

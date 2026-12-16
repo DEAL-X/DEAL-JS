@@ -214,7 +214,7 @@ namespace MiMFa.Engine.DEAL.JS
             List<Node> newchildren = children.ToList();
             children = new Node[0];
             Node comma = CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append);
-            for (int i = newchildren.Count - 2; i > 0; i--)
+            for (int i = newchildren.Count - 1; i > 0; i--)
                 newchildren.Insert(i, comma.Clone());
             return new Node(new Token(TokenType.Scope, "("), NodeType.BlockStructure, newchildren.ToArray());
         }
