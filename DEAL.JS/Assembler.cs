@@ -234,8 +234,9 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 var next = walker.PeekProcedure();
                 var before = walker.PeekProcedure(-2);
+                bool isDeclarationName = before?.Is("let", "const", "var", "function", "class", "catch") == true;
                 if (next?.Is(":") == true ||
-                    (before?.Is(":") == true && !IsJavaScriptKeyword(token.Value)))
+                    ((before?.Is(":") == true || isDeclarationName) && !IsJavaScriptKeyword(token.Value)))
                     token.Update(TokenType.Keyword);
             }
             return base.AssembleNode(walker);
