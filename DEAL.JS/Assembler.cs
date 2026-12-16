@@ -747,7 +747,7 @@ namespace MiMFa.Engine.DEAL.JS
                     n.Is(NodeType.CallStructure) &&
                     string.Equals(n.Token?.Value, "DEAL.invoke", StringComparison.Ordinal));
                 if (rewrittenInvocation != null)
-                    return ExtractRewrittenInvocationExpression(qualifiedChild) ?? rewrittenInvocation;
+                    return ExtractRewrittenInvocationExpression(qualifiedChild) ?? qualifiedChild;
 
                 node.Update(TokenType.NamespaceKeyword, NodeType.CallStructure).AddRange(
                     Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
