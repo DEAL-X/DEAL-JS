@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
+    <Compile Remove="test/**/*.cs" />
     <None Remove="deal\.djs" />
     <None Remove="deal\data\file.djs" />
     <None Remove="deal\data\log.djs" />
