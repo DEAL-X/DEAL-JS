@@ -76,6 +76,24 @@ foreach (var inputPath in inputs)
 
 try
 {
+    const string declarationSource = @"function createMcpSender() {
+    const requestFetch = function (url) { return url; };
+    return function send() { return requestFetch(""https://example.com/mcp""); };
+}";
+    var declarationOutput = engine.Compile(declarationSource, null)?.Content ?? string.Empty;
+    if (!declarationOutput.Contains("requestFetch", StringComparison.Ordinal))
+        throw new InvalidOperationException("The compiler did not preserve a local identifier declared after const.");
+    Console.WriteLine("JavaScript declaration identifier regression test: PASS");
+}
+catch (Exception error)
+{
+    failed++;
+    Console.Error.WriteLine("JavaScript declaration identifier regression test: FAIL");
+    Console.Error.WriteLine(error);
+}
+
+try
+{
     FileCryptographyRegression.Run();
 }
 catch (Exception error)
