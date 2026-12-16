@@ -2,11 +2,13 @@
 use deal/web;
 
 {
-    Load "about:blank";
+    browser.Load("about:blank");
 
     try {
+        const document = browser.Tab.Window.document;
         document.body.innerHTML = '<main><h1>DEAL.JS</h1><a href="https://example.com/">Example</a></main>';
 
+        const window = browser.Tab.Window;
         if (window.window.document.title !== document.title || window.document.defaultView.document.title !== document.title)
             throw new Error("Nested WindowProxy access failed.");
 
@@ -36,6 +38,6 @@ use deal/web;
         log success "This smoke test is done successfully!";
     }
     finally {
-        tab.Close();
+        browser.Tab.Close();
     }
 }

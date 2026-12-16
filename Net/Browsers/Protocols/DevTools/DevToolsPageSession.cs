@@ -85,7 +85,11 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             _connection.EventReceived += handler;
             try
             {
-                var navigation = await _connection.SendAsync("Page.navigate", new JObject { ["url"] = url }).ConfigureAwait(false);
+                var navigation = await _connection.SendAsync("Page.navigate", new JObject
+                {
+                    ["url"] = url,
+                    ["wait"] = "complete"
+                }).ConfigureAwait(false);
                 if (navigation["errorText"] != null)
                     throw new InvalidOperationException(navigation["errorText"].Value<string>());
                 if (timeoutMilliseconds <= 0) timeoutMilliseconds = 60000;
@@ -332,7 +336,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
         {
             return RunNavigationCommandAsync(async () =>
             {
-                await _connection.SendAsync("Page.reload", new JObject { ["ignoreCache"] = false }).ConfigureAwait(false);
+                await _connection.SendAsync("Page.reload", new JObject { ["ignoreCache"] = false, ["wait"] = "complete" }).ConfigureAwait(false);
                 return true;
             });
         }

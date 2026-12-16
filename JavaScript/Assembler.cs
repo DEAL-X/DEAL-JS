@@ -144,7 +144,7 @@ namespace MiMFa.Engine.JavaScript
 
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
-            Node newnode = null;
+            Node newnode;
             switch (node.Token.Value)
             {
                 case "get":

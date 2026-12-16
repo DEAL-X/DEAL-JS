@@ -33,7 +33,7 @@ namespace MiMFa.Net.Transfers
         public ResourceProvider Resource { get; set; }
 
         public bool IsAlive { get; private set; } = false;
-        //public bool IsFetched => if data is fetched successfully;
+        public bool Fetched { get; private set; } = false;
 
         public Transfer()
         {
@@ -171,6 +171,8 @@ namespace MiMFa.Net.Transfers
             if (!IsAlive || _client == null)
                 throw new ObjectDisposedException(nameof(Transfer));
 
+            Fetched = false;
+
             id = id ?? Guid.NewGuid().ToString("N");
 
             if (string.IsNullOrWhiteSpace(url))
@@ -184,7 +186,11 @@ namespace MiMFa.Net.Transfers
             if (!Uri.TryCreate(url, UriKind.Absolute, out var requestUri))
                 throw new ArgumentException("The request address could not be resolved to an absolute URL.");
             if (requestUri.IsFile)
-                return await ReadLocalFileAsync(method, requestUri, id).ConfigureAwait(false);
+            {
+                var result = await ReadLocalFileAsync(method, requestUri, id).ConfigureAwait(false);
+                Fetched = true;
+                return result;
+            }
             if (requestUri.Scheme != Uri.UriSchemeHttp && requestUri.Scheme != Uri.UriSchemeHttps)
                 throw new ArgumentException("Only HTTP, HTTPS, and local file addresses are supported.");
 
@@ -284,7 +290,7 @@ namespace MiMFa.Net.Transfers
                             response.RequestMessage?.RequestUri?.ToString()
                             ?? url;
 
-                        return JObject.FromObject(new
+                        var result = JObject.FromObject(new
                         {
                             id = id,
                             type = "basic",
@@ -304,8 +310,10 @@ namespace MiMFa.Net.Transfers
 
                             headers = responseHeaders
                         });
-                    }
+                    Fetched = true;
+                    return result;
                 }
+            }
             }
             finally
             {

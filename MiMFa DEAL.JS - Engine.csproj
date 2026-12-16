@@ -11,6 +11,7 @@
     <ApplicationIcon />
     <OutputType>Library</OutputType>
     <StartupObject></StartupObject>
+    <AssemblyName>MiMFa.DEAL.JS-Engine</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

@@ -44,14 +44,14 @@
           "lib/netstandard2.0/Newtonsoft.Json.dll": {}
         }
       },
-      "MiMFa DEAL - Engine/1.0.0": {
+      "MiMFa.DEAL.Engine/1.0.0": {
         "type": "project",
         "framework": ".NETStandard,Version=v2.0",
         "compile": {
-          "bin/placeholder/MiMFa DEAL - Engine.dll": {}
+          "bin/placeholder/MiMFa.DEAL.Engine.dll": {}
         },
         "runtime": {
-          "bin/placeholder/MiMFa DEAL - Engine.dll": {}
+          "bin/placeholder/MiMFa.DEAL.Engine.dll": {}
         }
       }
     }
@@ -300,7 +300,7 @@
         "packageIcon.png"
       ]
     },
-    "MiMFa DEAL - Engine/1.0.0": {
+    "MiMFa.DEAL.Engine/1.0.0": {
       "type": "project",
       "path": "../MiMFa DEAL - Engine/MiMFa DEAL - Engine.csproj",
       "msbuildProject": "../MiMFa DEAL - Engine/MiMFa DEAL - Engine.csproj"
@@ -308,7 +308,7 @@
   },
   "projectFileDependencyGroups": {
     ".NETStandard,Version=v2.0": [
-      "MiMFa DEAL - Engine >= 1.0.0",
+      "MiMFa.DEAL.Engine >= 1.0.0",
       "Microsoft.CSharp >= 4.7.0",
       "NETStandard.Library >= 2.0.3",
       "Newtonsoft.Json >= 13.0.4"
@@ -323,7 +323,7 @@
     "version": "1.0.0",
     "restore": {
       "projectUniqueName": "D:\\Product\\Technology\\MiMFa DEAL\\MiMFa DEAL.JS - Engine\\MiMFa DEAL.JS - Engine.csproj",
-      "projectName": "MiMFa DEAL.JS - Engine",
+      "projectName": "MiMFa.DEAL.JS-Engine",
       "projectPath": "D:\\Product\\Technology\\MiMFa DEAL\\MiMFa DEAL.JS - Engine\\MiMFa DEAL.JS - Engine.csproj",
       "packagesPath": "C:\\Users\\MiMFa\\.nuget\\packages\\",
       "outputPath": "D:\\Product\\Technology\\MiMFa DEAL\\MiMFa DEAL.JS - Engine\\obj\\",
