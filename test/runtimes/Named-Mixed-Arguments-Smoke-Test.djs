@@ -8,9 +8,14 @@ function sum(a, b = 10, c = 20) {
 
 const sumEntry = application.Engine.GetKeywordOrCommand("sum");
 const sumMetadata = sumEntry ? sumEntry.MetaData : null;
-const sumParameters = sumMetadata ? (sumMetadata["parameters"] || sumMetadata.parameters) : null;
-const sumParameterCount = sumParameters ? (sumParameters.length !== undefined ? sumParameters.length : sumParameters.Count) : 0;
-if (!sumParameters || sumParameterCount !== 3 || sumParameters[1]["name"] !== "b" || sumParameters[1]["default"] !== 10)
+const hasParameters = sumMetadata ? sumMetadata.ContainsKey("parameters") : false;
+const sumParameters = hasParameters ? sumMetadata.Item("parameters") : null;
+const sumParameterCount = sumParameters ? sumParameters.Count : 0;
+const secondParameter = sumParameterCount > 1 ? sumParameters.Item(1) : null;
+if (!secondParameter ||
+    sumParameterCount !== 3 ||
+    secondParameter.Item("name") !== "b" ||
+    secondParameter.Item("default") !== 10)
     throw new Error("Assembler did not register the function parameter metadata.");
 
 if (sum(2, 1, 4) !== 7)
