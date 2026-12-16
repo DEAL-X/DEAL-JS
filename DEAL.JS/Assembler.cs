@@ -966,14 +966,14 @@ namespace MiMFa.Engine.DEAL.JS
                             n.Token != null &&
                             System.Text.RegularExpressions.Regex.IsMatch(
                                 n.Token.Value,
-                                @"^\\*?[A-Za-z_$][A-Za-z0-9_$]*$"
+                                @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$"
                             ));
 
                     if (nameNode == null ||
                         nameNode.Token == null ||
                         !System.Text.RegularExpressions.Regex.IsMatch(
                             nameNode.Token.Value,
-                            @"^\\*?[A-Za-z_$][A-Za-z0-9_$]*$"))
+                            @"^\*?[A-Za-z_$][A-Za-z0-9_$]*$"))
                         continue;
                     var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
                     var assignment = item.Seek(n => n.Token.Is("="));
