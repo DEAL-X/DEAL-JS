@@ -229,7 +229,7 @@ namespace MiMFa.Engine.DEAL.JS
             // Normalize them before token-type dispatch, rather than teaching the
             // tokenizer a growing list of exceptions for individual words.
             var token = walker.Current?.Token;
-            if (token != null && Inwrap() &&
+            if (token != null && NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true) &&
                 System.Text.RegularExpressions.Regex.IsMatch(token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
             {
                 var next = walker.PeekProcedure();
