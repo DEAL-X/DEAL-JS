@@ -893,13 +893,14 @@ The selected browser loads local files through `file://` and applies its normal 
 ```deal
 Use deal/core;
 Use deal/web;
-Use ./Libraries/Selectors;
+Use deal/query;
+Use https://example.com/lib.djs;
 
 // The dependency is already loaded, so this does not process it again.
-Use ./Libraries/Selectors;
+Use deal/query;
 
 // Force the same dependency to be processed again.
-Reuse ./Libraries/Selectors;
+Reuse deal/query;
 Reuse https://example.com/lib.djs;
 ```
 

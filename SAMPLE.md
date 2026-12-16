@@ -21,9 +21,10 @@ DEAL instructions compile deterministically to JavaScript. Ordinary JavaScript m
 ```deal
 Use deal/core;
 Use deal/web;
-Use ./Libraries/Selectors;
+Use deal/query;
+Use https://example.com/modules/selectors.djs;
 
-Reuse ./Libraries/Selectors;
+Reuse deal/query;
 Reuse https://example.com/modules/selectors.djs;
 ```
 
@@ -235,7 +236,7 @@ After `browser.tab.close()` closes the current tab, the provider waits for the b
 
 ## 9. Built-in collection instructions
 
-`select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/select` selector library.
+`select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/query` selector library.
 
 ```deal
 Use deal/core;

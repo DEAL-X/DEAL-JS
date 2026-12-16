@@ -860,7 +860,6 @@ namespace MiMFa.Engine.DEAL.JS
                 ? Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject)
                 : Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver);
         }
-
         private bool TryGetNamedArgumentValue(Node node, out Node value)
         {
             value = null;
@@ -880,7 +879,6 @@ namespace MiMFa.Engine.DEAL.JS
 
             return false;
         }
-
         private bool TryGetCompleteNamedArgument(Node node, out Node key, out Node value)
         {
             key = null;
@@ -911,7 +909,6 @@ namespace MiMFa.Engine.DEAL.JS
 
             return false;
         }
-
         private string GetMemberReceiverName(Node callee, NodeWalker walker)
         {
             if (callee == null) return null;
@@ -949,7 +946,6 @@ namespace MiMFa.Engine.DEAL.JS
 
             return string.Join(".", parts);
         }
-
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
         {
             if (keyword == null || string.IsNullOrWhiteSpace(name)) return null;
@@ -1014,6 +1010,12 @@ namespace MiMFa.Engine.DEAL.JS
                 return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             switch (node.Token.Value.ToLower())
             {
+                case "insert": // [TODO]
+                    break;
+                case "delete": // [TODO]
+                    break;
+                case "update": // [TODO]
+                    break;
                 case "select":
                     if (next == null) return new Node();
                     if (next.Is(TokenType.Keyword) && Engine.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null)
@@ -1060,7 +1062,7 @@ namespace MiMFa.Engine.DEAL.JS
                                     child.Value.ToLower().Contains("resolve") ||
                                     child.Value.ToLower().Contains("reject") ?
                                         child :
-                                        Engine.CreateCallFunctionNode("resolve", child),
+                                        Engine.CreateCallNode("resolve", child),
                                         Engine.CreateNode("resolve, reject", NodeType.Chunk)
                                 );
                         return node.Update(NodeType.CallStructure).Add(child);
@@ -1141,8 +1143,6 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [7,5,1,3,6,5,9,1] where > 5
                     case "where":
                         MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
                         var wconds = TrimmedSequenceAssembleNode(walker);
                         var arg = Engine.CreateNode(MainArgumentName, TokenType.IdentifierKeyword);
                         if (wconds.Is(NodeType.Append))
@@ -1221,23 +1221,30 @@ namespace MiMFa.Engine.DEAL.JS
                             )
                         );
 
-                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] limit 1,1
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}, {a:11,b:254, c:132}] offset 1, 2 // To get two result from the 1st offset
+                    case "offset":
+                        MoveToStartProcedure(ref walker);
+                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}map(d=>d).splice");
+                        var noffset = TrimmedSequenceAssembleNode(walker);
+                        return node.Update(NodeType.CallStructure).Add(
+                            Engine.CreatePackNode(
+                                noffset.Count > 1 ? noffset.Children.ToArray() : new[] { noffset }
+                            )
+                        );
+
+                    // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}, {a:11,b:254, c:132}] limit 2, 1 // To get two result from the 1st offset
                     case "limit":
                         MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
                         node.Token.Update(TokenType.FunctionKeyword, $"{dot}map(d=>d).splice");
                         var nlimit = TrimmedSequenceAssembleNode(walker);
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
-                                nlimit.Count > 1 ? nlimit.Children.ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), Engine.CreateNode(",", NodeType.Append, TokenType.DelimiterSymbol), nlimit }
+                                nlimit.Count > 1 ? nlimit.Children.Reverse().ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), Engine.CreateNode(",", NodeType.Append, TokenType.DelimiterSymbol), nlimit }
                             )
                         );
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}]  order by a, b
                     case "order":
                         MoveToStartProcedure(ref walker);
-                        next = walker.PeekProcedure();
-                        next2 = walker.PeekProcedure(1);
                         var norders = TrimmedSequenceAssembleNode(walker);
                         var orderItems = norders.Is(NodeType.BlockStructure) || (norders.Token.IsEmpty() && norders.Count > 0) ?
                             norders.Children.Where(c => !c.Is(TokenType.Symbol)) :
@@ -1271,8 +1278,7 @@ namespace MiMFa.Engine.DEAL.JS
                         {
                             var keyExprA = KeyAccess(item, MainArgumentName, out bool desc);
                             var keyExprB = KeyAccess(item, AlternativeArgumentName, out desc);
-                            var comparator = $"function () {{ return {(desc ? keyExprA : keyExprB)}.localeCompare({(desc ? keyExprB : keyExprA)}{otherArgs}); }}";
-                            var comparatorNode = Engine.CreateNode(comparator, NodeType.Chunk, TokenType.Unknown);
+                            var comparatorNode = Engine.CreateNode($"function () {{ return {(desc ? keyExprA : keyExprB)}.localeCompare({(desc ? keyExprB : keyExprA)}{otherArgs}); }}", NodeType.Chunk, TokenType.Unknown);
                             childrenOrder.Add(Engine.CreateCallFunctionNode($"{dot}sort", comparatorNode));
                         }
 

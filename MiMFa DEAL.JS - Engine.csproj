@@ -21,7 +21,10 @@
     <None Remove="deal\data\object.djs" />
     <None Remove="deal\data\temporary.djs" />
     <None Remove="deal\make\object.djs" />
-    <None Remove="deal\select\accept.djs" />
+    <None Remove="deal\query\accept.djs" />
+    <None Remove="deal\query\delete.djs" />
+    <None Remove="deal\query\insert.djs" />
+    <None Remove="deal\query\update.djs" />
     <None Remove="deal\struct\.djs" />
     <None Remove="deal\web\basics.js" />
     <None Remove="deal\web\browser.djs" />
@@ -30,7 +33,6 @@
     <None Remove="deal\web\load.djs" />
     <None Remove="deal\web\~request.djs" />
     <None Remove="Newtonsoft.Json.dll" />
-    <None Remove="deal\core\deal.djs" />
     <None Remove="deal\core\functions.djs" />
     <None Remove="deal\core\global.js" />
     <None Remove="deal\core\identifiers.djs" />
@@ -47,7 +49,7 @@
     <None Remove="deal\make\normal.djs" />
     <None Remove="deal\make\number.djs" />
     <None Remove="deal\make\string.djs" />
-    <None Remove="deal\select\.djs" />
+    <None Remove="deal\query\.djs" />
     <None Remove="deal\web\.djs" />
     <None Remove="deal\web\download.js" />
     <None Remove="deal\web\send.js" />
@@ -70,10 +72,19 @@
     <Content Include="deal\make\object.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\accept.djs">
+    <Content Include="deal\query\accept.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\select.djs">
+    <Content Include="deal\query\update.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\insert.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\delete.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="deal\query\select.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\core\functions.djs">
@@ -127,16 +138,16 @@
     <Content Include="deal\make\string.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\.djs">
+    <Content Include="deal\query\.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\any.djs">
+    <Content Include="deal\query\any.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\one.djs">
+    <Content Include="deal\query\one.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="deal\select\all.djs">
+    <Content Include="deal\query\all.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\web\.djs">
@@ -247,10 +258,10 @@
     <Resource Include="deal\make\string.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\select\.djs">
+    <Resource Include="deal\query\.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\select\all.djs">
+    <Resource Include="deal\query\all.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
     <Resource Include="deal\web\.djs">
@@ -309,6 +320,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="ChainDoc\MatrixDocument.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="deal\core\deal.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="deal\web\~fetch.js">

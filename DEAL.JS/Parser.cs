@@ -311,6 +311,23 @@ namespace MiMFa.Engine.DEAL.JS
         {
             switch (token.Value.ToLower())
             {
+                case "delete":
+                    if (walker.Current?.Is(",", "from") == true)
+                    {
+                        yield return new Node(token, NodeType.Prepend | NodeType.Line);
+                        yield break;
+                    }
+                    token.Type = TokenType.Statement;
+                    break;
+                case "insert":
+                    if (walker.Current?.Is(",", "in", "into") == true)
+                    {
+                        yield return new Node(token, NodeType.Prepend | NodeType.Line);
+                        yield break;
+                    }
+                    token.Type = TokenType.Keyword;
+                    break;
+                case "update":
                 case "select":
                 case "collect":
                     yield return new Node(token, NodeType.Prepend | NodeType.Line);
@@ -339,6 +356,7 @@ namespace MiMFa.Engine.DEAL.JS
                 case "otherwise":
                 case "anyway":
                 case "distinct":
+                case "offset":
                 case "limit":
                 case "order":
                 case "where":
