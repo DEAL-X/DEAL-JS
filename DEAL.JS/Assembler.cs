@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using MiMFa.Engine.JavaScript;
@@ -220,48 +221,6 @@ namespace MiMFa.Engine.DEAL.JS
                         }
                 }
             }
-        }
-
-        private object CreateFunctionMetadata(string name, Node parameterList)
-        {
-            var parameters = new List<Dictionary<string, object>>();
-            if (parameterList != null)
-            {
-                var items = parameterList.Is(NodeType.BlockStructure) && parameterList.Token.Is("(")
-                    ? parameterList.Children
-                    : new[] { parameterList };
-                foreach (var item in items)
-                {
-                    if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
-                    var nameNode = item.Count == 0 && item.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword)
-                        ? item
-                        : item.Seek(n => n.Count == 0 && n.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword));
-                    if (nameNode == null) nameNode = item.Seek(n => n.Count == 0);
-                    if (nameNode == null || string.IsNullOrWhiteSpace(nameNode.Token.Value)) continue;
-                    var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
-                    var assignment = item.Seek(n => n.Token.Is("="));
-                    if (assignment != null && assignment.LastLeaf != null)
-                    {
-                        var value = assignment.LastLeaf.Token.Value;
-                        if (assignment.LastLeaf.Is(TokenType.StringData))
-                            parameter["default"] = value.Trim('"', '\'');
-                        else if (bool.TryParse(value, out var booleanValue))
-                            parameter["default"] = booleanValue;
-                        else if (value == "null")
-                            parameter["default"] = null;
-                        else if (double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numberValue))
-                            parameter["default"] = numberValue;
-                        else
-                            parameter["default"] = value;
-                    }
-                    parameters.Add(parameter);
-                }
-            }
-            return new Dictionary<string, object>
-            {
-                ["name"] = name,
-                ["parameters"] = parameters
-            };
         }
 
         protected override Node AssembleNode(NodeWalker walker)
@@ -988,6 +947,47 @@ namespace MiMFa.Engine.DEAL.JS
             }
 
             return string.Join(".", parts);
+        }
+        private object CreateFunctionMetadata(string name, Node parameterList)
+        {
+            var parameters = new List<Dictionary<string, object>>();
+            if (parameterList != null)
+            {
+                var items = parameterList.Is(NodeType.BlockStructure) && parameterList.Token.Is("(")
+                    ? parameterList.Children
+                    : new[] { parameterList };
+                foreach (var item in items)
+                {
+                    if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
+                    var nameNode = item.Count == 0 && item.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword)
+                        ? item
+                        : item.Seek(n => n.Count == 0 && n.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword));
+                    if (nameNode == null) nameNode = item.Seek(n => n.Count == 0);
+                    if (nameNode == null || string.IsNullOrWhiteSpace(nameNode.Token.Value)) continue;
+                    var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
+                    var assignment = item.Seek(n => n.Token.Is("="));
+                    if (assignment != null && assignment.LastLeaf != null)
+                    {
+                        var value = assignment.LastLeaf.Token.Value;
+                        if (assignment.LastLeaf.Is(TokenType.StringData))
+                            parameter["default"] = value.Trim('"', '\'');
+                        else if (bool.TryParse(value, out var booleanValue))
+                            parameter["default"] = booleanValue;
+                        else if (value == "null")
+                            parameter["default"] = null;
+                        else if (double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numberValue))
+                            parameter["default"] = numberValue;
+                        else
+                            parameter["default"] = value;
+                    }
+                    parameters.Add(parameter);
+                }
+            }
+            return new Dictionary<string, object>
+            {
+                ["name"] = name,
+                ["parameters"] = parameters
+            };
         }
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
         {
