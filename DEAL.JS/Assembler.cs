@@ -291,7 +291,6 @@ namespace MiMFa.Engine.DEAL.JS
                 case "private":
                 case "protected":
                 case "public":
-                case "null":
                     return true;
                 default:
                     return false;
