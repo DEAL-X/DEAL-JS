@@ -55,6 +55,8 @@ const configuration = {
     },
     ["dynamic" + "Property"]: "dynamic value"
 };
+let limit = 12;
+const keywordProperties = { command: "The test code", function: "Function as a key", number: limit };
 // ------------------------------------------------------------
 // Object destructuring
 // ------------------------------------------------------------
