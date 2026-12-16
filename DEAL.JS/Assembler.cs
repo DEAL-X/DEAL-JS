@@ -836,6 +836,21 @@ namespace MiMFa.Engine.DEAL.JS
                 ? Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject)
                 : Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver);
         }
+        private bool IsNamedArgumentKey(Node node)
+        {
+            return node?.Token != null &&
+                System.Text.RegularExpressions.Regex.IsMatch(
+                    node.Token.Value ?? "",
+                    @"^[A-Za-z_$][A-Za-z0-9_$]*$");
+        }
+
+        private bool ContainsTernaryOperator(Node node)
+        {
+            if (node == null) return false;
+            if (node.Is("?")) return true;
+            return node.Children != null && node.Children.Any(ContainsTernaryOperator);
+        }
+
         private bool TryGetNamedArgumentValue(Node node, out Node value)
         {
             value = null;
@@ -859,26 +874,31 @@ namespace MiMFa.Engine.DEAL.JS
         {
             key = null;
             value = null;
-            if (node == null) return false;
-
-            if (!node.Is(NodeType.Chunk) || node.Count < 2)
+            if (node == null || !node.Is(NodeType.Chunk) || node.Count < 2)
                 return false;
 
             for (int i = 1; i < node.Count; i++)
             {
-                // A top-level '?' before this ':' identifies a ternary
-                // expression, not a named argument. A ternary nested inside
-                // the named value remains below the ':' node and is allowed.
+                var candidateKey = node.Child(i - 1);
+                // A named-argument key must be a plain identifier. In
+                // particular, the expression before a ternary ':' (such as
+                // the number 2 in "true ? 2 : 3") is never a valid key.
+                if (!IsNamedArgumentKey(candidateKey))
+                    continue;
+
+                // Only inspect the expression prefix. A ternary inside the
+                // value of a real named argument is valid and must not hide it.
                 bool isTernaryColon = false;
                 for (int j = 0; j < i; j++)
-                    if (node.Child(j).Is("?"))
+                    if (ContainsTernaryOperator(node.Child(j)))
                     {
                         isTernaryColon = true;
                         break;
                     }
+
                 if (!isTernaryColon && TryGetNamedArgumentValue(node.Child(i), out value))
                 {
-                    key = node.Child(i - 1);
+                    key = candidateKey;
                     return true;
                 }
             }
