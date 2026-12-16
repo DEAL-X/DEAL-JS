@@ -74,6 +74,17 @@ foreach (var inputPath in inputs)
     }
 }
 
+try
+{
+    FileCryptographyRegression.Run();
+}
+catch (Exception error)
+{
+    failed++;
+    Console.Error.WriteLine("File encryption regression tests: FAIL");
+    Console.Error.WriteLine(error);
+}
+
 Console.WriteLine();
 Console.WriteLine($"Compiler regression tests: {inputs.Length - failed}/{inputs.Length} passed.");
 return failed == 0 ? 0 : 1;
