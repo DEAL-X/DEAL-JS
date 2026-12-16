@@ -51,6 +51,10 @@ const outer = { inner: subject };
 if (outer.inner.add(2, c: 4) !== 26)
     throw new Error("A nested object method receiver was not preserved.");
 
+const h = { j: { k: subject } };
+if (h j k add(2, c: 4) !== 26)
+    throw new Error("A whitespace-qualified object method receiver was not preserved.");
+
 command sumCommand(a, b = 5) {
     return a + b;
 }
