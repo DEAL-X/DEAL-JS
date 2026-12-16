@@ -918,26 +918,38 @@ namespace MiMFa.Engine.DEAL.JS
                 return name.Substring(0, dot);
 
             // The token immediately before the callee may be either a dot
-            // (h.j.k.f) or another identifier (h j k f). DEAL accepts both
-            // forms as a qualified member call. Walk backwards without
-            // consuming the input walker and normalize the receiver to dots.
+            // (h.j.k.f) or another identifier (h j k f). Normalize both
+            // forms to a dotted receiver path.
             var parts = new List<string>();
-            var offset = 2;
-            var previous = walker?.PeekProcedure(-offset);
-            if (previous == null || !previous.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
-                return null;
+            var previousToken = walker?.PeekProcedure(-2);
+            int offset;
 
-            parts.Insert(0, previous.Token.Value);
-            offset++;
+            if (previousToken?.Is(TokenType.ConcatenatorSymbol) == true || previousToken?.Is(".") == true)
+            {
+                var previousName = walker.PeekProcedure(-3);
+                if (previousName == null || !previousName.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                    return null;
+                parts.Insert(0, previousName.Token.Value);
+                offset = 4;
+            }
+            else if (previousToken != null &&
+                previousToken.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+            {
+                parts.Insert(0, previousToken.Token.Value);
+                offset = 3;
+            }
+            else
+                return null;
 
             while (true)
             {
-                var separator = walker.PeekProcedure(-offset);
-                var nameNode = walker.PeekProcedure(-(offset + 1));
-                bool dotted = separator?.Is(TokenType.ConcatenatorSymbol) == true || separator?.Is(".") == true;
-                bool spaced = separator == null && nameNode != null;
-                if (dotted)
+                var candidate = walker.PeekProcedure(-offset);
+                if (candidate == null)
+                    break;
+
+                if (candidate.Is(TokenType.ConcatenatorSymbol) || candidate.Is("."))
                 {
+                    var nameNode = walker.PeekProcedure(-(offset + 1));
                     if (nameNode == null || !nameNode.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
                         break;
                     parts.Insert(0, nameNode.Token.Value);
@@ -945,16 +957,17 @@ namespace MiMFa.Engine.DEAL.JS
                     continue;
                 }
 
-                // In the whitespace-qualified form there is no separator
-                // token between adjacent identifiers. Only extend through a
-                // directly adjacent identifier; punctuation terminates the
+                // Whitespace-separated namespace components have no explicit
+                // separator token, so consecutive identifier tokens form the
                 // receiver chain.
-                if (separator != null || nameNode == null ||
-                    !nameNode.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
-                    break;
+                if (candidate.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
+                {
+                    parts.Insert(0, candidate.Token.Value);
+                    offset++;
+                    continue;
+                }
 
-                parts.Insert(0, nameNode.Token.Value);
-                offset++;
+                break;
             }
 
             return string.Join(".", parts);
