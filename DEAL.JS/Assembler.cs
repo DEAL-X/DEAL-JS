@@ -803,7 +803,9 @@ namespace MiMFa.Engine.DEAL.JS
                 return callee?.Add(argumentList);
 
             var items = argumentList.Children.ToList();
-            var properties = new List<KeyValuePair<Node, Node>>();
+            // Build an ordinary JavaScript object literal. Each property uses
+            // the same DefineStructure node shape as a parsed { name: value }.
+            var properties = new List<Node>();
             var positionalIndex = 0;
             var hasNamed = false;
 
@@ -818,7 +820,7 @@ namespace MiMFa.Engine.DEAL.JS
                 // as [name, dependent(: value), ...] inside that Chunk.
                 if (TryGetCompleteNamedArgument(item, out var completeKey, out var completeValue))
                 {
-                    properties.Add(new KeyValuePair<Node, Node>(completeKey.Clone(), completeValue.Clone()));
+                    properties.Add(Engine.CreateNode(completeKey.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, completeValue.Clone()));
                     hasNamed = true;
                     continue;
                 }
@@ -827,14 +829,16 @@ namespace MiMFa.Engine.DEAL.JS
                 // dependent ':' node as adjacent argument-list children.
                 if (i + 1 < items.Count && TryGetNamedArgumentValue(items[i + 1], out var namedValue))
                 {
-                    properties.Add(new KeyValuePair<Node, Node>(item.Clone(), namedValue.Clone()));
+                    properties.Add(Engine.CreateNode(item.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, namedValue.Clone()));
                     hasNamed = true;
                     i++;
                     continue;
                 }
 
-                properties.Add(new KeyValuePair<Node, Node>(
-                    Engine.CreateNode(positionalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture), TokenType.StringData),
+                properties.Add(Engine.CreateNode(
+                    positionalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    TokenType.NumberData,
+                    NodeType.DefineStructure,
                     item.Clone()));
                 positionalIndex++;
             }
@@ -855,7 +859,14 @@ namespace MiMFa.Engine.DEAL.JS
                 receiver = Engine.CreateNode("this", TokenType.Keyword);
             }
 
-            var argumentObject = Engine.CreateBlockNode(properties.ToArray());
+            var objectChildren = new List<Node>();
+            for (int i = 0; i < properties.Count; i++)
+            {
+                if (i > 0)
+                    objectChildren.Add(Engine.CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append));
+                objectChildren.Add(properties[i]);
+            }
+            var argumentObject = Engine.CreateBlockNode(objectChildren.ToArray());
             return receiver == null
                 ? Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject)
                 : Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver);
