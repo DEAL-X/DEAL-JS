@@ -959,11 +959,22 @@ namespace MiMFa.Engine.DEAL.JS
                 foreach (var item in items)
                 {
                     if (item == null || item.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol)) continue;
-                    var nameNode = item.Count == 0 && item.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword)
+                    var nameNode = item.Count == 0
                         ? item
-                        : item.Seek(n => n.Count == 0 && n.Is(TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.Keyword));
-                    if (nameNode == null) nameNode = item.Seek(n => n.Count == 0);
-                    if (nameNode == null || string.IsNullOrWhiteSpace(nameNode.Token.Value)) continue;
+                        : item.Seek(n =>
+                            n.Count == 0 &&
+                            n.Token != null &&
+                            System.Text.RegularExpressions.Regex.IsMatch(
+                                n.Token.Value,
+                                @"^\\*?[A-Za-z_$][A-Za-z0-9_$]*$"
+                            ));
+
+                    if (nameNode == null ||
+                        nameNode.Token == null ||
+                        !System.Text.RegularExpressions.Regex.IsMatch(
+                            nameNode.Token.Value,
+                            @"^\\*?[A-Za-z_$][A-Za-z0-9_$]*$"))
+                        continue;
                     var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
                     var assignment = item.Seek(n => n.Token.Is("="));
                     if (assignment != null && assignment.LastLeaf != null)
