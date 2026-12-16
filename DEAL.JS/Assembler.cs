@@ -747,7 +747,7 @@ namespace MiMFa.Engine.DEAL.JS
                     n.Is(NodeType.CallStructure) &&
                     string.Equals(n.Token?.Value, "DEAL.invoke", StringComparison.Ordinal));
                 if (rewrittenInvocation != null)
-                    return rewrittenInvocation;
+                    return ExtractRewrittenInvocationExpression(qualifiedChild) ?? rewrittenInvocation;
 
                 node.Update(TokenType.NamespaceKeyword, NodeType.CallStructure).AddRange(
                     Engine.IsComplementors(next) ? null : Engine.CreateDotNode(),
@@ -771,6 +771,36 @@ namespace MiMFa.Engine.DEAL.JS
         /// list contains a top-level named argument. Positional calls retain
         /// their original AST and generated JavaScript.
         /// </summary>
+        /// <summary>
+        /// Removes namespace wrappers before a rewritten DEAL.invoke node while
+        /// retaining any expression nodes that follow that invocation (for
+        /// example, a comparison operator and its right-hand operand).
+        /// </summary>
+        private Node ExtractRewrittenInvocationExpression(Node node)
+        {
+            if (node == null) return null;
+            if (node.Is(NodeType.CallStructure) &&
+                string.Equals(node.Token?.Value, "DEAL.invoke", StringComparison.Ordinal))
+                return node.Clone();
+
+            for (int i = 0; i < node.Count; i++)
+            {
+                var extracted = ExtractRewrittenInvocationExpression(node.Child(i));
+                if (extracted == null) continue;
+
+                var expression = new List<Node> { extracted };
+                for (int j = i + 1; j < node.Count; j++)
+                    if (node.Child(j) != null)
+                        expression.Add(node.Child(j).Clone());
+
+                return expression.Count == 1
+                    ? extracted
+                    : new Node(null, NodeType.Chunk, Location, expression.ToArray());
+            }
+
+            return null;
+        }
+
         private Node AssembleFunctionInvocation(Node callee, Node argumentList, string receiverName)
         {
             if (callee == null || argumentList == null || !argumentList.Is(NodeType.BlockStructure) || !argumentList.Token.Is("("))
