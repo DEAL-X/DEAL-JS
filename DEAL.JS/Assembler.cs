@@ -950,6 +950,17 @@ namespace MiMFa.Engine.DEAL.JS
         }
         private object CreateFunctionMetadata(string name, Node parameterList)
         {
+            string DescribeParameterNode(Node current)
+            {
+                if (current == null) return "<null>";
+                var tokenType = current.Token == null ? "<no-token>" : current.Token.Type.ToString();
+                var tokenValue = current.Token == null ? "" : current.Token.Value;
+                tokenValue = (tokenValue ?? "").Replace("\\", "\\\\").Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t");
+                return "(" + tokenType + ":" + tokenValue + (current.Count > 0
+                    ? " [" + string.Join(" ", current.Children.Select(DescribeParameterNode)) + "]"
+                    : "") + ")";
+            }
+            var parameterTree = DescribeParameterNode(parameterList);
             var parameters = new List<Dictionary<string, object>>();
             if (parameterList != null)
             {
@@ -997,7 +1008,8 @@ namespace MiMFa.Engine.DEAL.JS
             return new Dictionary<string, object>
             {
                 ["name"] = name,
-                ["parameters"] = parameters
+                ["parameters"] = parameters,
+                ["parameterTree"] = parameterTree
             };
         }
         private Keywords FindHierarchicalKeyword(Keywords keyword, string name, bool ignoreCase, NodeWalker walker, ref int consumed)
