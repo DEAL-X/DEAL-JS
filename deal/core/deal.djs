@@ -7,7 +7,7 @@ class DEAL {
             throw new TypeError("DEAL.invoke expects a callable function.");
 
         const argumentMap = args == null ? {} : args;
-        const functionName = (fn.name || "").replace(/^bound\\s+/, "");
+        const functionName = (fn.name || "").replace(/^bound\s+/, "");
         const engine = typeof application !== "undefined" && application.Engine
             ? application.Engine
             : null;
@@ -23,7 +23,7 @@ class DEAL {
         const assigned = new Set();
         for (const key of Object.keys(argumentMap)) {
             let index;
-            if (/^(0|[1-9]\\d*)$/.test(key)) {
+            if (/^(0|[1-9]\d*)$/.test(key)) {
                 index = Number(key);
             } else {
                 index = parameters.findIndex(parameter => parameter.name === key);
