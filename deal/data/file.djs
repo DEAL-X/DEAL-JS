@@ -8,7 +8,7 @@ command File (path = null, encoding = null, sequential = true) {
 	function _cryptography() {
 		if (typeof host === "undefined" || host == null || typeof host.type !== "function")
 			throw new Error("Encrypted File operations require ClearScript ExtendedHostFunctions exposed as 'host'.");
-		return host.type("MiMFa.Engine.DEAL.JS.FileCryptography");
+		return Core.MiMFa.Core.Cryptographies.FileCryptograph;
 	}
 
 	function _parseLine(line) {
@@ -23,7 +23,7 @@ command File (path = null, encoding = null, sequential = true) {
 		encoding: encoding,
 		sequential: sequential,
 		// Encryption settings are opt-in; ordinary read/write operations remain unchanged.
-		key: null,
+		key: Core?.System?.Environment?.MachineName,
 		method: "AES-256-CBC-HMAC-SHA256",
 		get path () {
 			return path ?? Temporary.path();
@@ -122,20 +122,19 @@ command File (path = null, encoding = null, sequential = true) {
 		"write": function (obj = null) {
 			return application.Engine.Resource.SetFileText(this.path, Make.string(obj), this.encoding);
 		},
-		// Explicit authenticated-encryption helpers. The key is never written into the file.
-		"encrypt": function (obj = "") {
-			return _cryptography().Encrypt(Make.string(obj), this.key, this.method);
+		"encrypt": function () {
+			return this.encryptWrite(this.read());
 		},
-		"decrypt": function (ciphertext) {
-			return _cryptography().Decrypt(Make.string(ciphertext), this.key, this.method);
+		"decrypt": function () {
+			return this.write(this.decryptRead());
 		},
-		"readEncrypted": function () {
+		"encryptWrite": function (obj = "") {
+			return this.write(_cryptography().Encrypt(Make.string(obj), this.key, this.method));
+		},
+		"decryptRead": function () {
 			const ciphertext = this.read();
 			if (ciphertext == null || ciphertext === "") return ciphertext;
-			return this.decrypt(ciphertext);
-		},
-		"writeEncrypted": function (obj = "") {
-			return this.write(this.encrypt(obj));
+			return _cryptography().Decrypt(Make.string(ciphertext), this.key, this.method);
 		},
 		"prepend": function (obj = null) {
 			if(this.sequential) return application.Engine.Resource.PrependFileLine(this.path, Make.string(obj), this.encoding);

@@ -4,16 +4,16 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace MiMFa.Engine.DEAL.JS
+namespace MiMFa.Core.Cryptographies
 {
     /// <summary>
     /// Authenticated file encryption for DEAL data files. Uses AES-256-CBC with
     /// encrypt-then-MAC (HMAC-SHA256) and PBKDF2-SHA256 key derivation.
     /// </summary>
-    public static class FileCryptography
+    public static class FileCryptograph
     {
         public const string DefaultMethod = "AES-256-CBC-HMAC-SHA256";
-        private const string EnvelopePrefix = "DEALENC1:";
+        private const string EnvelopePrefix = "DEAL-FC:";
         private const int SaltSize = 16;
         private const int IvSize = 16;
         private const int MacSize = 32;

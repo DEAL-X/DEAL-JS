@@ -4,26 +4,26 @@ The `File` object keeps its existing plaintext `read()` and `write()` behavior f
 
 - `key`: secret used for key derivation; it is never embedded in the encrypted file.
 - `method`: currently `AES-256-CBC-HMAC-SHA256`.
-- `encrypt(value)` / `decrypt(envelope)`: convert text to and from an authenticated envelope.
-- `writeEncrypted(value)` / `readEncrypted()`: write and read encrypted text.
+- `encrypt()` / `decrypt()`: encrypt/decrypt whole of file text to and from cypher.
+- `encryptWrite(value)` / `decryptRead()`: write and read encrypted text.
 
 Example in the ClearScript DEAL Console:
 
 ```deal
 use deal/data/file;
 
-const cryptography = host.type("MiMFa.Engine.DEAL.JS.FileCryptography");
+const cryptography = host.type("MiMFa.Core.Cryptographies.FileCryptograph");
 const settings = File(cryptography.GetUserSettingsPath("Agent"));
 settings.key = cryptography.GetOrCreateUserKey("Agent");
 settings.method = cryptography.DefaultMethod;
 
-settings.writeEncrypted(JSON.stringify({
+settings.encryptWrite(JSON.stringify({
     model: "gpt-4.1-mini",
     endpoint: "",
     system: "You are a helpful assistant."
 }, null, 2));
 
-const restored = JSON.parse(settings.readEncrypted());
+const restored = JSON.parse(settings.decryptRead());
 ```
 
 ## Format and key protection
