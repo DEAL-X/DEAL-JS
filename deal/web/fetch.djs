@@ -51,7 +51,6 @@ function completeFetch(context, responseJson) {
 }
 
 function throwFetchError(context, error) {
-    application.Engine.Transfer.Fetched = false;
     if (!context) throw error;
     const request = context.request;
     if (request.signal && request.signal.aborted) throw request.signal.reason || abortError();
