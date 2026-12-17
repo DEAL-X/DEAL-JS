@@ -225,7 +225,82 @@ namespace MiMFa.Engine.DEAL.JS
 
         protected override Node AssembleNode(NodeWalker walker)
         {
+            // DEAL words are contextual: inside a JavaScript object literal they
+            // may be ordinary IdentifierName property keys or property values.
+            // Normalize them before token-type dispatch, rather than teaching the
+            // tokenizer a growing list of exceptions for individual words.
+            var token = walker.Current?.Token;
+            if (token != null &&
+                System.Text.RegularExpressions.Regex.IsMatch(token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
+            {
+                var next = walker.PeekProcedure();
+                var before = walker.PeekProcedure(-2);
+                bool inObjectLiteral = NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true);
+                bool isObjectKey = inObjectLiteral && next?.Is(":") == true;
+                bool isObjectValue = inObjectLiteral && before?.Is(":") == true;
+                if (isObjectKey ||
+                    (isObjectValue && !IsJavaScriptKeyword(token.Value)))
+                    token.Update(TokenType.Keyword);
+            }
             return base.AssembleNode(walker);
+        }
+
+        private static bool IsJavaScriptKeyword(string value)
+        {
+            switch (value)
+            {
+                case "async":
+                case "await":
+                case "break":
+                case "case":
+                case "catch":
+                case "class":
+                case "const":
+                case "continue":
+                case "debugger":
+                case "default":
+                case "delete":
+                case "do":
+                case "else":
+                case "enum":
+                case "export":
+                case "extends":
+                case "false":
+                case "finally":
+                case "for":
+                case "function":
+                case "if":
+                case "import":
+                case "in":
+                case "instanceof":
+                case "new":
+                case "null":
+                case "return":
+                case "super":
+                case "switch":
+                case "this":
+                case "throw":
+                case "true":
+                case "undefined":
+                case "try":
+                case "typeof":
+                case "var":
+                case "void":
+                case "while":
+                case "with":
+                case "yield":
+                case "let":
+                case "static":
+                case "implements":
+                case "interface":
+                case "package":
+                case "private":
+                case "protected":
+                case "public":
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)

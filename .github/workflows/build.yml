@@ -1,13 +1,17 @@
-name: Build DEAL.JS Engine
+name: Build and test DEAL.JS Engine
 
 on:
   push:
     branches:
       - main
+      - development
       - feature/library-completion
+    paths-ignore:
+      - "test/outputs/**"
   pull_request:
     branches:
       - main
+      - development
       - feature/library-completion
   workflow_dispatch:
 
@@ -15,9 +19,10 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build on Windows
+  build-and-test:
+    name: Build and compile regression tests
     runs-on: windows-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout DEAL.JS
@@ -36,24 +41,28 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+          architecture: x64
 
       - name: Display .NET SDK
         run: dotnet --info
 
       - name: Restore dependencies
-        run: dotnet restore "DEAL-JS/MiMFa DEAL.JS - Engine.csproj"
+        working-directory: DEAL-JS
+        run: dotnet restore "MiMFa DEAL.JS - Engine.csproj"
 
       - name: Build DEAL.JS Engine
-        run: dotnet build "DEAL-JS/MiMFa DEAL.JS - Engine.csproj" --configuration Release --no-restore
+        working-directory: DEAL-JS
+        run: dotnet build "MiMFa DEAL.JS - Engine.csproj" --configuration Release --no-restore
 
-      - name: Run compiler regression tests when the test project is present
-        shell: pwsh
-        run: |
-          $testProject = "DEAL-JS/Tests/CompilerRegressionTests.csproj"
-          if (Test-Path $testProject) {
-            dotnet run --project $testProject --configuration Release
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          else {
-            Write-Host "No compiler regression test project exists on this branch; the Console sample-compatibility workflow provides runtime coverage."
-          }
+      - name: Compile every input and compare with expected output
+        working-directory: DEAL-JS
+        run: dotnet run --project "test/CompilerRegressionTests.csproj" --configuration Release -- "${{ github.workspace }}/DEAL-JS"
+
+      - name: Upload generated compiler outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deal-js-test-outputs
+          path: DEAL-JS/test/outputs/*.js
+          if-no-files-found: warn
+          retention-days: 14
