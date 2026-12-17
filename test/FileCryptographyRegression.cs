@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using MiMFa.Engine.DEAL.JS;
+using MiMFa.Core.Cryptographies;
 
-internal static class FileCryptographyRegression
+internal static class FileCryptographRegression
 {
     public static void Run()
     {
@@ -10,7 +10,7 @@ internal static class FileCryptographyRegression
         const string original = "{\"model\":\"gpt-4.1-mini\",\"system\":\"hello\"}";
 
         var encrypted = FileCryptography.Encrypt(original, secret, FileCryptography.DefaultMethod);
-        if (!encrypted.StartsWith("DEALENC1:", StringComparison.Ordinal))
+        if (!encrypted.StartsWith("DEAL-FC:", StringComparison.Ordinal))
             throw new InvalidOperationException("Encrypted file envelope version marker is missing.");
 
         var decrypted = FileCryptography.Decrypt(encrypted, secret, FileCryptography.DefaultMethod);
