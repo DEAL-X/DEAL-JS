@@ -885,8 +885,8 @@ namespace MiMFa.Engine.DEAL.JS
             var properties = new List<Node>();
             var positionalIndex = 0;
             var hasNamed = false;
-            var colon = Engine.CreateNode(":", NodeType.Append | NodeType.Chunk, TokenType.Symbol);
-            var comma = Engine.CreateNode(",", NodeType.Append | NodeType.Chunk, TokenType.DelimiterSymbol);
+            var colon = Engine.CreateNode(":", NodeType.Append, TokenType.Symbol);
+            var comma = Engine.CreateNode(",", NodeType.Append, TokenType.DelimiterSymbol);
 
             for (int i = 0; i < items.Count; i++)
             {
@@ -897,7 +897,7 @@ namespace MiMFa.Engine.DEAL.JS
                     continue;
                 if (TryGetCompleteNamedArgument(item, out var completeKey, out var completeValue))
                 {
-                    properties.Add(Engine.CreateNode(completeKey.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon, completeValue.Clone(), comma));
+                    properties.Add(Engine.CreateNode(completeKey.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon.Clone(), completeValue.Clone(), comma.Clone()));
                     hasNamed = true;
                     continue;
                 }
@@ -905,7 +905,7 @@ namespace MiMFa.Engine.DEAL.JS
                     i + 1 < items.Count &&
                     TryGetNamedArgumentValue(items[i + 1], out var namedValue))
                 {
-                    properties.Add(Engine.CreateNode(item.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon, namedValue.Clone(), comma));
+                    properties.Add(Engine.CreateNode(item.Token.Value, TokenType.IdentifierKeyword, NodeType.DefineStructure, colon.Clone(), namedValue.Clone(), comma.Clone()));
                     hasNamed = true;
                     i++;
                     continue;
@@ -914,8 +914,8 @@ namespace MiMFa.Engine.DEAL.JS
                     positionalIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     TokenType.NumberData,
                     NodeType.DefineStructure,
-                    colon,
-                    item.Clone(), comma));
+                    colon.Clone(),
+                    item.Clone(), comma.Clone()));
 
                 positionalIndex++;
             }

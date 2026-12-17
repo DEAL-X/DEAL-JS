@@ -3,11 +3,13 @@ Use console/handler;
 
 Handler.folder(
     application.Engine.Resource.Normalize("./"),
-    "DEAL.JS Test Cases",
-    true,
-    true,
-    true,
-    "File",
-    false,
-    true
+    title: "DEAL.JS Runtime Test Items",
+    unit: "Test",
+    alwaysPrint: true,
+    allowExecute: true,
+    allowCompile: true,
+    allowPrint: true,
+    allowClear: false,
+    allowRepeat: true,
+    allowAll: true
 );
