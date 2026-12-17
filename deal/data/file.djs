@@ -5,6 +5,12 @@ use deal/query/accept;
 // All resource related commands
 command File (path = null, encoding = null, sequential = true) {
 
+	function _cryptography() {
+		if (typeof host === "undefined" || host == null || typeof host.type !== "function")
+			throw new Error("Encrypted File operations require ClearScript ExtendedHostFunctions exposed as 'host'.");
+		return host.type("MiMFa.Engine.DEAL.JS.FileCryptography");
+	}
+
 	function _parseLine(line) {
 		try {
 			const value = JSON.parse(line);
@@ -16,6 +22,9 @@ command File (path = null, encoding = null, sequential = true) {
 	return {
 		encoding: encoding,
 		sequential: sequential,
+		// Encryption settings are opt-in; ordinary read/write operations remain unchanged.
+		key: null,
+		method: "AES-256-CBC-HMAC-SHA256",
 		get path () {
 			return path ?? Temporary.path();
 		},
@@ -112,6 +121,21 @@ command File (path = null, encoding = null, sequential = true) {
 		},
 		"write": function (obj = null) {
 			return application.Engine.Resource.SetFileText(this.path, Make.string(obj), this.encoding);
+		},
+		// Explicit authenticated-encryption helpers. The key is never written into the file.
+		"encrypt": function (obj = "") {
+			return _cryptography().Encrypt(Make.string(obj), this.key, this.method);
+		},
+		"decrypt": function (ciphertext) {
+			return _cryptography().Decrypt(Make.string(ciphertext), this.key, this.method);
+		},
+		"readEncrypted": function () {
+			const ciphertext = this.read();
+			if (ciphertext == null || ciphertext === "") return ciphertext;
+			return this.decrypt(ciphertext);
+		},
+		"writeEncrypted": function (obj = "") {
+			return this.write(this.encrypt(obj));
 		},
 		"prepend": function (obj = null) {
 			if(this.sequential) return application.Engine.Resource.PrependFileLine(this.path, Make.string(obj), this.encoding);
