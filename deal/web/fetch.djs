@@ -9,7 +9,6 @@ function getTransport() {
 }
 
 function prepareFetch(input, init) {
-    application.Engine.Transfer.Fetched = false;
     const source = input instanceof Request ? input : null;
     const request = new Request(input, init);
     if (source && source._hasBody) source.bodyUsed = true;
@@ -48,12 +47,10 @@ function completeFetch(context, responseJson) {
     const noBody = request.method === "HEAD" || [204, 205, 304].includes(Number(result.status));
     const body = noBody ? null : Make.bytesFromBase64(result.data || "");
     const response = new Response(body, result);
-    application.Engine.Transfer.Fetched = true;
     return response;
 }
 
 function throwFetchError(context, error) {
-    application.Engine.Transfer.Fetched = false;
     if (!context) throw error;
     const request = context.request;
     if (request.signal && request.signal.aborted) throw request.signal.reason || abortError();
