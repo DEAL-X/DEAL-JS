@@ -440,7 +440,8 @@ namespace MiMFa.Engine.DEAL.JS
 
             int num = 0;
             bool isRemote = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress != null;
-            if (!isRemote && !Path.HasExtension(file))
+            bool isDefaultEntry = string.Equals(Path.GetFileName(file), Engine.Resource.DefaultFullName, StringComparison.OrdinalIgnoreCase);
+            if (!isRemote && !Path.HasExtension(file) && !isDefaultEntry)
             {
                 num = UseFile(file + ".js", force);
                 if (num > 0) return num;
@@ -458,8 +459,7 @@ namespace MiMFa.Engine.DEAL.JS
                 // Load the containing directory's entry module when one exists. Do not
                 // recursively enumerate the same parent folder for every file; that
                 // caused unbounded UseFile -> UseFolder -> UseFile recursion.
-                if (!isRemote &&
-                    !string.Equals(Path.GetFileName(file), Engine.Resource.DefaultFullName, StringComparison.OrdinalIgnoreCase))
+                if (!isRemote && !isDefaultEntry)
                 {
                     var parentEntry = Path.Combine(Engine.Resource.ParentDirectory(file), Engine.Resource.DefaultFullName);
                     if (Engine.Resource.Exists(parentEntry) && !Engine.HasDependency(parentEntry))
