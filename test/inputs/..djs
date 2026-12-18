@@ -1,4 +1,4 @@
-Use deal/core;
+Use /deal/core;
 Use console/handler;
 
 Handler.folder(
