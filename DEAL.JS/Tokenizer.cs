@@ -51,26 +51,26 @@ namespace MiMFa.Engine.DEAL.JS
             }
             walker.MoveToProcedure();
             if (this.SwitchToken != null)
+                if (Regex.IsMatch(walker.Current, @"[{}\[\]()""'\`;:,]", RegexOptions.CultureInvariant))
                 {
                     this.SwitchToken = null;
                     this.SwitchPath = false;
                 }
-                    this.SwitchToken = null;
                 else
                 {
-                    var isPathAddress = this.SwitchPath;
-                    this.SwitchPath = false;
                     var type = this.SwitchToken.Value;
+                    var isPathAddress = this.SwitchPath;
                     this.SwitchToken = null;
+                    this.SwitchPath = false;
                     var next = walker.Peek(1);
-                    var strict = (walker.Current == "@" && (next == "\"" || next == "'" || next == "`"));
+                    var strict = (walker.Current == "@" && (next == "\"" || next == "'" || next == "\`"));
                     if ((type & TokenType.StringData) != 0)
-                        if (strict || walker.Current == "\"" || walker.Current == "'" || walker.Current == "`")
+                        if (strict || walker.Current == "\"" || walker.Current == "'" || walker.Current == "\`")
                         {
                             var token = TokenizeString(walker, walker.Position, strict);
                             return GetAcceptedToken(type, token.Value, token.Position);
+                        }
                         else if (!isPathAddress && walker.Current == "/" && next != "/" && next != "*")
-                        else if (walker.Current == "/" && next != "/" && next != "*")
                         {
                             var p = walker.Walk() + string.Join("", walker.WalkUntil(c => Regex.IsMatch(c, "/", RegexOptions.CultureInvariant) && (walker.Peek(-1) != "\\" || walker.Peek(-2) == "\\")));
                             p += walker.Walk() + string.Join("", walker.WalkWhile(c => Regex.IsMatch(c, "[gimsuy]", RegexOptions.IgnoreCase)));
