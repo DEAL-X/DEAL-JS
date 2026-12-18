@@ -464,6 +464,10 @@ namespace MiMFa.Engine.DEAL.JS
                     var parentEntry = Path.Combine(Engine.Resource.ParentDirectory(file), Engine.Resource.DefaultFullName);
                     if (Engine.Resource.Exists(parentEntry) && !Engine.HasDependency(parentEntry))
                         num += UseFile(parentEntry, force);
+
+                    // The parent entry may already import this file. Check again before
+                    // executing it so directory initialization cannot redeclare its symbols.
+                    if (Engine.HasDependency(file)) return num > 0 ? num : 1;
                 }
 
                 int count = Engine.Dependencies.Count;
