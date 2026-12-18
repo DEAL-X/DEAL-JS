@@ -10,7 +10,7 @@ The `File` object keeps its existing plaintext `read()` and `write()` behavior f
 Example in the ClearScript DEAL Console:
 
 ```deal
-use deal/data/file;
+use /deal/data/file;
 
 const cryptography = host.type("MiMFa.Core.Cryptographies.FileCryptograph");
 const settings = File(cryptography.GetUserSettingsPath("Agent"));
