@@ -1,5 +1,5 @@
 // Object helpers for DEAL.JS.
-// Load explicitly with: Use deal/data/object;
+// Load explicitly with: Use /deal/data/object;
 //
 // Inspection:
 //   object.keys, object.values, object.entries
