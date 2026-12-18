@@ -117,7 +117,7 @@ namespace MiMFa.Core.Resources
         private static bool IsHostAddress(string value)
         {
             if (string.IsNullOrWhiteSpace(value) ||
-                value.IndexOfAny(new[] { '/', '\\', '?', '#', ' ', '\\r', '\\n', '\\t' }) >= 0)
+                value.IndexOfAny(new[] { '?', '#', ' ', '\r', '\n', '\t' }) >= 0)
                 return false;
 
             // Require at least one dot and a plausible DNS suffix. A plain
