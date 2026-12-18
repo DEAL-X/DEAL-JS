@@ -27,6 +27,8 @@ try
 {
     RunResourceAddressRegressionTests();
     Console.WriteLine("Universal resource address regression tests: PASS");
+    RunNestedUseResolutionTests();
+    Console.WriteLine("Nested source-relative USE regression tests: PASS");
     engine.Resource.ApplicationRootDirectory = root;
     engine.Resource.CurrentDirectory = root;
     var rootImportOutput = engine.Compile("use /deal/core;", null)?.Content ?? string.Empty;
@@ -208,6 +210,53 @@ static void RunResourceAddressRegressionTests()
         Directory.CreateDirectory(Path.GetDirectoryName(externalFile)!);
         File.WriteAllText(externalFile, "test");
         AssertAddress(Path.GetFullPath(externalFile), resource.Normalize(new Uri(externalFile).AbsoluteUri), "explicit file URI");
+    }
+    finally
+    {
+        Directory.SetCurrentDirectory(originalDirectory);
+        try { Directory.Delete(sandbox, true); } catch { }
+    }
+}
+
+static void RunNestedUseResolutionTests()
+{
+    string originalDirectory = Directory.GetCurrentDirectory();
+    string sandbox = Path.Combine(Path.GetTempPath(), "deal-nested-use-tests-" + Guid.NewGuid().ToString("N"));
+    string appRoot = Path.Combine(sandbox, "application");
+    string processDirectory = Path.Combine(sandbox, "process");
+    string scriptsDirectory = Path.Combine(appRoot, "scripts");
+    string parentDirectory = Path.Combine(scriptsDirectory, "modules", "parent");
+    string sharedDirectory = Path.Combine(scriptsDirectory, "modules", "shared");
+    Directory.CreateDirectory(parentDirectory);
+    Directory.CreateDirectory(sharedDirectory);
+    Directory.CreateDirectory(processDirectory);
+
+    string mainFile = Path.Combine(scriptsDirectory, "main.djs");
+    string parentEntry = Path.Combine(parentDirectory, ".djs");
+    string sharedEntry = Path.Combine(sharedDirectory, ".djs");
+    File.WriteAllText(mainFile, "use ./modules/parent;");
+    File.WriteAllText(parentEntry, "use ../shared;");
+    File.WriteAllText(sharedEntry, "command nestedResourceMarker = \"loaded\";");
+
+    try
+    {
+        Directory.SetCurrentDirectory(processDirectory);
+        using var nestedEngine = new Engine();
+        nestedEngine.Resource.ApplicationRootDirectory = appRoot;
+        nestedEngine.Resource.CurrentDirectory = processDirectory;
+
+        var output = nestedEngine.Compile(File.ReadAllText(mainFile), mainFile);
+        if (output == null || output.Errors.Count > 0 || nestedEngine.Errors.Any())
+            throw new InvalidOperationException("Nested source-relative USE compilation failed: " +
+                string.Join(" | ", (output?.Errors ?? new List<string>()).Concat(nestedEngine.Errors.Select(error => error.ToString()))));
+
+        bool parentLoaded = nestedEngine.Dependencies.Any(path =>
+            path.Replace('\\', '/').EndsWith("/modules/parent/.djs", StringComparison.OrdinalIgnoreCase));
+        bool sharedLoaded = nestedEngine.Dependencies.Any(path =>
+            path.Replace('\\', '/').EndsWith("/modules/shared/.djs", StringComparison.OrdinalIgnoreCase));
+        if (!parentLoaded || !sharedLoaded)
+            throw new InvalidOperationException("Nested USE did not preserve the source-file base. Dependencies: " +
+                string.Join(", ", nestedEngine.Dependencies));
     }
     finally
     {
