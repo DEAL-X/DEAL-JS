@@ -423,12 +423,12 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     select Path, Name from local folder path
     select Name, Price from products
     ```
-    The assembler translates the instruction into a call to the core `Select.select` helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. The instruction does not need to be registered as a function keyword or imported from `deal/select`.
+    The assembler translates the instruction into a call to the core `Select.select` helper. Quoted selectors, arrays, object mappings, and selector functions remain supported. The instruction does not need to be registered as a function keyword or imported from `deal/query/select`.
 * To collect values into one object. `collect` is also a built-in **Start instruction**:
     ```deal
     collect({ Name: "Ada" }, { Language: "ALGOL" })
     ```
-    It is assembled as a call to the core `Select.collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. It does not need to be registered as a function keyword or imported from `deal/select`.
+    It is assembled as a call to the core `Select.collect` helper, which merges object properties, expands arrays, and assigns positional values to `COLUMN1`, `COLUMN2`, etc. It does not need to be registered as a function keyword or imported from `deal/query/select`.
 * To limit a collections
     ```ts
     array Limit number, count
@@ -449,7 +449,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```ts
     array distinct by key1, key2
     ```
-    It keeps the first record for each combination of key values, using a generated `findIndex` comparison. The optional `select all`, `select any`, and `select one` extensions remain available from `deal/select`.
+    It keeps the first record for each combination of key values, using a generated `findIndex` comparison. The optional `select all`, `select any`, and `select one` extensions remain available from `deal/query/select`.
 
 ---
 
