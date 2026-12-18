@@ -1,4 +1,4 @@
-use deal/core;
+use /deal/core;
 use console;
 use console/handler;
 
