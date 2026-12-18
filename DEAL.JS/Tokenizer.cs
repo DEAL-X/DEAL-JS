@@ -9,6 +9,7 @@ using MiMFa.Engine.Walker;
 using System.Collections.Generic;
 using MiMFa.Engine.Put;
 using System.IO;
+using MiMFa.Core.Resources;
 
 namespace MiMFa.Engine.DEAL.JS
 {
