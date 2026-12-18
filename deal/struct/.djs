@@ -1,4 +1,4 @@
-﻿use deal/core;
+﻿use /deal/core;
 
 //Html Tag Creator Function
 command Struct = function (content = null, tagName = "div", attributes = {}) {
