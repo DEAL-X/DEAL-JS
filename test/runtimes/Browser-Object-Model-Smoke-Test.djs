@@ -1,5 +1,5 @@
 // Run in a ClearScript host with a configured browser provider.
-use deal/web;
+use /deal/web;
 
 {
     browser.Load("about:blank");
