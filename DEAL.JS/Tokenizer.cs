@@ -454,7 +454,7 @@ namespace MiMFa.Engine.DEAL.JS
             try
             {
                 if (!force && Engine.HasDependency(file)) return 1;
-                if (!Engine.Resource.Exists(file)) return 0;
+                if (!Engine.Resource.Exists(file) || !Engine.Resource.Entity(file).IsFile) return 0;
 
                 // Load the containing directory's entry module when one exists. Do not
                 // recursively enumerate the same parent folder for every file; that
