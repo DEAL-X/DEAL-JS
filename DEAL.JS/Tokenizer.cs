@@ -353,7 +353,7 @@ namespace MiMFa.Engine.DEAL.JS
             return GetAcceptedToken(Regex.IsMatch(value, @"\$\{[\w\W]+\}") ? TokenType.TemplateStringData : TokenType.StringData, value, location);
         }
 
-        protected virtual int UsePath(string path, bool force = false)
+        protected virtual int UsePath(string path, bool force = false, bool remoteSource = false)
         {
             if (string.IsNullOrWhiteSpace(path)) return 0;
             path = Uri.UnescapeDataString(path);
@@ -364,9 +364,20 @@ namespace MiMFa.Engine.DEAL.JS
                 return UseUrl(resolved, force);
             else if (address != null && address.IsFile) path = address.LocalPath;
             var val = resolved;
-            if (!string.IsNullOrEmpty(val) && (val.EndsWith(Path.DirectorySeparatorChar.ToString()) || val.EndsWith(Path.AltDirectorySeparatorChar.ToString()))) return UseFolder(val, force);
-            int num;
-            return (num = UseFile(val, force)) > 0 ? num : UseFolder(val, force);
+            var provider = Engine.Resource as UniversalResourceProvider;
+            var previousRemoteAddress = provider?.CurrentRemoteAddress;
+            if (provider != null && !remoteSource) provider.CurrentRemoteAddress = null;
+            try
+            {
+                if (!string.IsNullOrEmpty(val) && (val.EndsWith(Path.DirectorySeparatorChar.ToString()) || val.EndsWith(Path.AltDirectorySeparatorChar.ToString())))
+                    return UseFolder(val, force);
+                int num;
+                return (num = UseFile(val, force)) > 0 ? num : UseFolder(val, force);
+            }
+            finally
+            {
+                if (provider != null && !remoteSource) provider.CurrentRemoteAddress = previousRemoteAddress;
+            }
         }
         protected virtual int UseUrl(string url, bool force = false)
         {
@@ -391,7 +402,7 @@ namespace MiMFa.Engine.DEAL.JS
             var provider = Engine.Resource as UniversalResourceProvider;
             var previousRemoteAddress = provider?.CurrentRemoteAddress;
             if (provider != null) provider.CurrentRemoteAddress = resolvedUrl;
-            try { return UsePath(path, force); }
+            try { return UsePath(path, force, true); }
             finally { if (provider != null) provider.CurrentRemoteAddress = previousRemoteAddress; }
         }
         protected virtual int UseFolder(string folder, bool force = false)
