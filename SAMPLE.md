@@ -292,7 +292,7 @@ Consider summary be collect({ Category: "people" }, { Count: people.length });
 
 Bare identifiers before `from` are compiled as property-name strings. `AS` assigns an output key while retaining the original property as the source field (for example, `select Name as Person, Language as Dialect from people`). The expression after `from` remains the source argument. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
 
-`distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/select`.
+`distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/query/select`.
 
 ## 10. Sample directory and learning order
 
