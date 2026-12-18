@@ -29,9 +29,9 @@ Use `/test` for the application-root test helper and `/deal/...` for built-in DE
 
 The Console sample compatibility test also executes `Sample/tutorials/16-Synchronous-Response-Body.djs` to verify synchronous `Response.json()`/`text()`, the Promise-returning `textAsync()` counterpart, and consumed-body errors.
 
-The optional `deal/select` module retains its `Select` namespace for `select all`, `select any`, and `select one`; the base `select` and `collect` instructions are handled directly by the compiler.
+The optional `deal/query/select` module retains its `Select` namespace for `select all`, `select any`, and `select one`; the base `select` and `collect` instructions are handled directly by the compiler.
 
-It also executes `Sample/tutorials/05-Selection-and-Collections.djs` and `Sample/practicals/Collection-Processing.djs` to cover SELECT and COLLECT as built-in Start instructions (without importing `deal/select`), unquoted property names, nested SELECT expressions, COLLECT object construction, plain DISTINCT value de-duplication, and multi-key DISTINCT BY including a repeated key combination.
+It also executes `Sample/tutorials/05-Selection-and-Collections.djs` and `Sample/practicals/Collection-Processing.djs` to cover SELECT and COLLECT as built-in Start instructions (without importing `deal/query/select`), unquoted property names, nested SELECT expressions, COLLECT object construction, plain DISTINCT value de-duplication, and multi-key DISTINCT BY including a repeated key combination.
 
 The collection-query regression samples `Sample/tutorials/17-Collection-Queries.djs` and `Sample/practicals/Collection-Query-Paging.djs` execute local scenarios for WHERE filtering, multi-key ORDER BY, LIMIT offset/count paging, and composition with SELECT/COLLECT. They intentionally avoid live article or scraped data.
 
