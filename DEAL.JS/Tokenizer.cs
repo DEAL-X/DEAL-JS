@@ -351,7 +351,8 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (string.IsNullOrWhiteSpace(path)) return 0;
             path = Uri.UnescapeDataString(path);
-            var resolved = Engine.Resource.Normalize(path) ?? path;
+            var remoteBase = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress;
+            var resolved = Engine.Resource.Normalize(path, remoteBase) ?? path;
             if (Uri.TryCreate(resolved, UriKind.Absolute, out var address) &&
                 (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps))
                 return UseUrl(resolved, force);
@@ -378,7 +379,11 @@ namespace MiMFa.Engine.DEAL.JS
                 var content = System.Text.Encoding.UTF8.GetString(encoded);
                 Engine.Resource.SetFileText(path, content);
             }
-            return UsePath(path, force);
+            var provider = Engine.Resource as UniversalResourceProvider;
+            var previousRemoteAddress = provider?.CurrentRemoteAddress;
+            if (provider != null) provider.CurrentRemoteAddress = resolvedUrl;
+            try { return UsePath(path, force); }
+            finally { if (provider != null) provider.CurrentRemoteAddress = previousRemoteAddress; }
         }
         protected virtual int UseFolder(string folder, bool force = false)
         {
@@ -389,7 +394,7 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 if (Engine.Resource.Exists(folder))
                 {
-                    results = UseFile(folder + Path.DirectorySeparatorChar + Engine.Resource.DefaultName, force);
+                    results = UseFile(folder + Path.DirectorySeparatorChar + Engine.Resource.DefaultFullName, force);
                     if (results > 0) return results;
                     else
                     {
