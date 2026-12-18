@@ -22,6 +22,13 @@ if (sum(true ? 2 : 3, 1, 4) !== 7) throw new Error("A ternary expression must re
 
 if (sum(a: 2, c: 4) !== 16) throw new Error("Named arguments or metadata lookup failed.");
 
+// ClearScript can expose host callables without a usable Function.name.
+// Passing the compiler-known callable name must still resolve its signature.
+const unnamedSum = function (a, b = 10, c = 20) { return a + b + c; };
+Object.defineProperty(unnamedSum, "name", { value: "" });
+if (DEAL.invoke(unnamedSum, { a: 2, c: 4 }, undefined, "sum") !== 16)
+    throw new Error("Explicit callable metadata name was not used when Function.name was empty.");
+
 if (sum(2, c: 4) !== 16) throw new Error("Mixed positional/named arguments failed.");
 
 function echo(value) => value;

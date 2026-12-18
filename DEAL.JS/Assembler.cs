@@ -924,14 +924,17 @@ namespace MiMFa.Engine.DEAL.JS
                 return callee.Add(argumentList);
 
             Node callable;
-            Node receiver = null;
+            Node receiver;
+            string metadataName;
             if (!string.IsNullOrEmpty(receiverName))
             {
-                var memberName = callee.Token.Value.Contains(".") ? callee.Token.Value : receiverName + "." + callee.Token.Value;
-                callable = Engine.CreateCallFunctionNode(memberName + ".bind", Engine.CreateNode(receiverName, TokenType.IdentifierKeyword));
+                metadataName = callee.Token.Value.Contains(".") ? callee.Token.Value : receiverName + "." + callee.Token.Value;
+                callable = Engine.CreateCallFunctionNode(metadataName + ".bind", Engine.CreateNode(receiverName, TokenType.IdentifierKeyword));
+                receiver = Engine.CreateNode("undefined", TokenType.Keyword);
             }
             else
             {
+                metadataName = callee.Token.Value;
                 callable = callee.Clone();
                 receiver = Engine.CreateNode("this", TokenType.Keyword);
             }
@@ -939,9 +942,8 @@ namespace MiMFa.Engine.DEAL.JS
             if (properties.Count > 0) properties[properties.Count - 1] = Engine.TrimSeparators(properties[properties.Count - 1]);
 
             var argumentObject = Engine.CreateBlockNode(properties.ToArray());
-            return receiver == null
-                ? Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject)
-                : Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver);
+            var metadataNameNode = Engine.CreateNode(metadataName, TokenType.StringData);
+            return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
         private bool IsNamedArgumentKey(Node node)
         {
