@@ -358,7 +358,7 @@ namespace MiMFa.Engine.DEAL.JS
                 return UseUrl(resolved, force);
             else if (address != null && address.IsFile) path = address.LocalPath;
             var val = resolved;
-            if (!string.IsNullOrEmpty(val) && val.EndsWith(@"\")) return UseFolder(val, force);
+            if (!string.IsNullOrEmpty(val) && (val.EndsWith(Path.DirectorySeparatorChar.ToString()) || val.EndsWith(Path.AltDirectorySeparatorChar.ToString()))) return UseFolder(val, force);
             int num;
             return (num = UseFile(val, force)) > 0 ? num : UseFolder(val, force);
         }
