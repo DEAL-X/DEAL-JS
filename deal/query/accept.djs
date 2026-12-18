@@ -1,4 +1,4 @@
-use deal/core;
+use /deal/core;
 
 command Accept (value, query) {
 	if(query === undefined) return value !== undefined;
