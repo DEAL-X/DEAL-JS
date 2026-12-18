@@ -411,53 +411,69 @@ namespace MiMFa.Engine.DEAL.JS
         protected virtual int UseFolder(string folder, bool force = false)
         {
             if (string.IsNullOrWhiteSpace(folder) || folder.Split(Path.DirectorySeparatorChar).Last().StartsWith("~")) return 0;
-            folder = Regex.Replace(folder, @"[/\\]$", "");
+            folder = Regex.Replace(folder, @"[/\\\\]$", "");
             int results = 0;
             try
             {
                 if (Engine.Resource.Exists(folder))
                 {
-                    results = UseFile(folder + Path.DirectorySeparatorChar + Engine.Resource.DefaultFullName, force);
+                    results = UseFile(Path.Combine(folder, Engine.Resource.DefaultFullName), force);
                     if (results > 0) return results;
-                    else
+
+                    foreach (var address in Engine.Resource.GetFolderContents(folder))
                     {
-                        foreach (var adrs in Engine.Resource.GetFolderContents(folder))
-                        {
-                            if (adrs.IsFile) results += UseFile(adrs.Path, force);
-                            else if (adrs.IsFolder) results += UseFolder(adrs.Path, force);
-                        }
+                        if (address.IsFile) results += UseFile(address.Path, force);
+                        else if (address.IsFolder) results += UseFolder(address.Path, force);
                     }
                 }
             }
-            catch { }
+            catch (Exception error)
+            {
+                Engine.OnLogged(error.Message, LogStatus.Error);
+            }
             return results;
         }
+
         protected virtual int UseFile(string file, bool force = false)
         {
-            if (string.IsNullOrWhiteSpace(file) || file.Split(System.IO.Path.DirectorySeparatorChar).Last().StartsWith("~")) return 0;
-            int num = 0;
-                    if ((Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress == null && !Regex.IsMatch(file, @"[/\\]\.(deal|djs|js)$", RegexOptions.IgnoreCase))
-                return (num = UseFile(file + ".js", force)) > 0? num : (num = UseFile(file + ".djs", force)) > 0? num : UseFile(file + ".deal", force);
+            if (string.IsNullOrWhiteSpace(file) || Path.GetFileName(file).StartsWith("~")) return 0;
+
+            bool isRemote = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress != null;
+            if (!isRemote && !Path.HasExtension(file))
+                return UseFile(file + ".js", force) is int js && js > 0 ? js :
+                       UseFile(file + ".djs", force) is int djs && djs > 0 ? djs :
+                       UseFile(file + ".deal", force);
+
             file = Path.IsPathRooted(file) ? Path.GetFullPath(file) : Engine.Resource.Normalize(file);
             try
             {
                 if (!force && Engine.HasDependency(file)) return 1;
-                if (Engine.Resource.Exists(file))
-                {
-                    if ((Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress == null && !Regex.IsMatch(file, @"[/\\]\.(deal|djs|js)$", RegexOptions.IgnoreCase))
-                        num += UseFile(Engine.Resource.ParentDirectory(file).TrimEnd('/', '\\') + Path.DirectorySeparatorChar);
-                    int c = Engine.Dependencies.Count;
-                    Engine.UseDependency(
-                        new Input(Engine.Resource.GetFileText(file, System.Text.Encoding.UTF8), file),
-                        force
-                    );
-                    return num + Engine.Dependencies.Count - c;
-                }
-            }
-            catch { }
-            return num;
-        }
+                if (!Engine.Resource.Exists(file)) return 0;
 
+                // Load the containing directory's entry module when one exists. Do not
+                // recursively enumerate the same parent folder for every file; that
+                // caused unbounded UseFile -> UseFolder -> UseFile recursion.
+                if (!isRemote &&
+                    !string.Equals(Path.GetFileName(file), Engine.Resource.DefaultFullName, StringComparison.OrdinalIgnoreCase))
+                {
+                    var parentEntry = Path.Combine(Engine.Resource.ParentDirectory(file), Engine.Resource.DefaultFullName);
+                    if (Engine.Resource.Exists(parentEntry) && !Engine.HasDependency(parentEntry))
+                        num += UseFile(parentEntry, force);
+                }
+
+                int count = Engine.Dependencies.Count;
+                Engine.UseDependency(
+                    new Input(Engine.Resource.GetFileText(file, System.Text.Encoding.UTF8), file),
+                    force
+                );
+                return num + Engine.Dependencies.Count - count;
+            }
+            catch (Exception error)
+            {
+                Engine.OnLogged(error.Message, LogStatus.Error);
+                return num;
+            }
+        }
 
         protected virtual TokenType? TokenTypeFromName(string name)
         {
