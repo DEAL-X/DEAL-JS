@@ -25,14 +25,17 @@ Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) i
 
 DEAL resource paths have explicit, shared meanings across module loading, local file access, browser navigation, and Fetch:
 
-- `/path`: relative to `ApplicationRootDirectory`.
-- `path`: relative to the process working directory.
-- `./path` and `../path`: relative to the requesting source file's directory.
+- `/path`: relative to `ApplicationRootDirectory` for local resources; relative to the origin root when an HTTP(S) base URL is active.
+- `path`: relative to the process working directory. It remains local even when a remote source is active.
+- `./path` and `../path`: relative to the requesting source file's directory for local sources, or relative to the current remote resource when an HTTP(S) base is active.
 - `~/path`: relative to the user's home directory.
 - Drive-qualified and UNC paths: absolute local paths.
-- Absolute HTTP(S) URLs: remote resources; `//host/path` is protocol-relative.
+- `file:///path`: explicit absolute local file URI, including POSIX absolute paths.
+- Absolute HTTP(S) URLs: remote resources; `//host/path` is protocol-relative and inherits the active remote scheme.
 
-Use application-root-qualified module imports such as `Use /deal/core;` and `Use /deal/web;`. Use `./` and `../` for source-relative dependencies. Configure the host's `ApplicationRootDirectory` once; the Engine manages `CurrentDirectory` while processing source files. See the [quick-start guide](SAMPLE.md) for examples.
+Use application-root-qualified module imports such as `Use /deal/core;` and `Use /deal/web;` when the modules belong to the configured application resource root. Use unprefixed paths only when the process working directory is the intended base. Use `./` and `../` for source-relative dependencies. Configure the host's `ApplicationRootDirectory` once; the Engine manages `CurrentDirectory` while processing local source files.
+
+With an HTTP(S) base URL, query-only and fragment-only references are resolved by standard .NET `Uri` rules, and escaped URL path segments remain escaped. The local and remote meanings of a leading slash are selected by the base context; do not add a slash mechanically. See the [quick-start guide](SAMPLE.md) and [Engine specification](https://github.com/DEAL-X/Engine/blob/development/docs/RESOURCE-ADDRESS-RESOLUTION.md) for examples and migration guidance.
 
 ## Main principles
 DEAL does not attempt to turn unrestricted natural language into executable programs. Instead, it defines a constrained and extensible grammatical language whose declarative instructions have deterministic JavaScript translations, while allowing ordinary JavaScript to remain embedded in the same source.
@@ -875,7 +878,7 @@ When `browser.Tab.Close()` closes the current tab, the provider waits for the cl
 
 #### Address resolution and local files
 
-The shared `Router` normalizes incomplete web addresses and resolves local paths. Browser navigation, Fetch, the legacy `Send` request helper, and remote `USE`/`REUSE` module resolution use the same provider.
+The `UniversalResourceProvider` delegates local filesystem addresses to the Engine's `ResourceProvider` and resolves HTTP(S) addresses with .NET `System.Uri`. Browser navigation, Fetch, the legacy `Send` request helper, and remote `USE`/`REUSE` module resolution use this shared provider. The original remote source URL is retained while a downloaded module is compiled, so nested remote imports resolve against that URL rather than the temporary cache filename.
 
 ```javascript
 browser.Load("./SAMPLE.md");
