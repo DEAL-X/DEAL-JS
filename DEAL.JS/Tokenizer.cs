@@ -20,6 +20,7 @@ namespace MiMFa.Engine.DEAL.JS
         public Dictionary<string, string> CaseAcceptors { get; set; } = new Dictionary<string, string>();
 
         protected TokenType? SwitchToken { get; set; }
+        protected bool SwitchPath { get; set; } = false;
         protected bool SwitchNamespace { get; set; } = false;
         protected bool SwitchParent { get; set; } = false;
 
@@ -50,10 +51,15 @@ namespace MiMFa.Engine.DEAL.JS
             }
             walker.MoveToProcedure();
             if (this.SwitchToken != null)
-                if (Regex.IsMatch(walker.Current, @"[{}\[\]()""'`;:,]", RegexOptions.CultureInvariant))
+                {
+                    this.SwitchToken = null;
+                    this.SwitchPath = false;
+                }
                     this.SwitchToken = null;
                 else
                 {
+                    var isPathAddress = this.SwitchPath;
+                    this.SwitchPath = false;
                     var type = this.SwitchToken.Value;
                     this.SwitchToken = null;
                     var next = walker.Peek(1);
@@ -63,7 +69,7 @@ namespace MiMFa.Engine.DEAL.JS
                         {
                             var token = TokenizeString(walker, walker.Position, strict);
                             return GetAcceptedToken(type, token.Value, token.Position);
-                        }
+                        else if (!isPathAddress && walker.Current == "/" && next != "/" && next != "*")
                         else if (walker.Current == "/" && next != "/" && next != "*")
                         {
                             var p = walker.Walk() + string.Join("", walker.WalkUntil(c => Regex.IsMatch(c, "/", RegexOptions.CultureInvariant) && (walker.Peek(-1) != "\\" || walker.Peek(-2) == "\\")));
@@ -107,7 +113,7 @@ namespace MiMFa.Engine.DEAL.JS
                     case "use":
                         bool force = lword == "reuse";
                         walker.Move(word.Length);
-                        walker.MoveToProcedure();
+                        SwitchPath = true;
                         SwitchToken = TokenType.StringData;
                         var src = TokenizeCode(walker)?.Value;
                         if (!string.IsNullOrEmpty(src))
