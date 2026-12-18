@@ -44,6 +44,7 @@ All local and remote resource APIs use the same address rules. In particular, a 
 | `C:\\lib\\file` or `\\\\server\\share\\file` | Absolute local path |
 | `https://example.com/lib/file` | Absolute remote URL |
 | `//example.com/lib/file` | Protocol-relative remote URL; inherits the HTTP(S) scheme from its base, or defaults to HTTPS |
+| `/assets/core.js` with a remote base | Origin-root-relative remote URL |
 
 Use the explicit application-root form for built-in DEAL modules:
 
@@ -57,7 +58,7 @@ Use ./helpers;
 Use ../shared/config;
 ```
 
-A plain address such as `lib/file` is intentionally not source-relative and does not become remote merely because a remote page is active. For remote sibling modules, use `./` or `../` while the source URL is available as the base. A single leading slash is not a web origin-relative path; use an absolute URL or a protocol-relative `//host/path` address for that purpose.
+A plain address such as `lib/file` is intentionally not source-relative and does not become remote merely because a remote page is active. For remote sibling modules, use `./` or `../` while the source URL is available as the base. A leading slash is context-sensitive: with a local filesystem context it is application-root-relative; with an HTTP(S) base URL it resolves from that URL's origin root. Query-only and fragment-only references follow standard URI rules, and percent-escaped URL path segments are preserved. For a POSIX absolute local path, use a `file:///...` URI so it cannot be confused with the application-root marker.
 
 The .NET host should set `engine.Resource.ApplicationRootDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
