@@ -191,6 +191,12 @@ static void RunResourceAddressRegressionTests()
             resource.Normalize("~/deal/core"), "user-home-relative address");
         AssertAddress(Path.Combine(processDirectory, "~someone", "deal", "core"),
             resource.Normalize("~someone/deal/core"), "named tilde paths are not home-expanded");
+        string drivePath = @"C:\Projects\DEAL";
+        string uncPath = @"\\server\share\project";
+        AssertAddress(OperatingSystem.IsWindows() ? Path.GetFullPath(drivePath) : drivePath,
+            resource.Normalize(drivePath), "Windows drive path is preserved");
+        AssertAddress(OperatingSystem.IsWindows() ? Path.GetFullPath(uncPath) : uncPath,
+            resource.Normalize(uncPath), "Windows UNC path is preserved");
         AssertAddress(Path.Combine(sourceDirectory, "folder with spaces", "Δοκιμή.txt"),
             resource.Normalize("./folder with spaces/Δοκιμή.txt", sourceFile),
             "spaces and Unicode in local paths");
