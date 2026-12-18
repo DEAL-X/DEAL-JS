@@ -180,6 +180,8 @@ static void RunResourceAddressRegressionTests()
         AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file", sourceFile), "explicit source-file base");
         AssertAddress(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "deal", "core"),
             resource.Normalize("~/deal/core"), "user-home-relative address");
+        AssertAddress(Path.Combine(processDirectory, "~someone", "deal", "core"),
+            resource.Normalize("~someone/deal/core"), "named tilde paths are not home-expanded");
         AssertAddress(Path.Combine(sourceDirectory, "folder with spaces", "Δοκιμή.txt"),
             resource.Normalize("./folder with spaces/Δοκιμή.txt", sourceFile),
             "spaces and Unicode in local paths");
@@ -206,7 +208,7 @@ static void RunResourceAddressRegressionTests()
             resource.Normalize("example.com/lib/file"),
             "host-like remote address");
 
-        var externalFile = Path.Combine(sandbox, "external", "asset.txt");
+        var externalFile = Path.Combine(sandbox, "external space", "資料.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(externalFile)!);
         File.WriteAllText(externalFile, "test");
         AssertAddress(Path.GetFullPath(externalFile), resource.Normalize(new Uri(externalFile).AbsoluteUri), "explicit file URI");
