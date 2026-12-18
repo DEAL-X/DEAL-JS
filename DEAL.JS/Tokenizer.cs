@@ -357,9 +357,11 @@ namespace MiMFa.Engine.DEAL.JS
         protected virtual int UsePath(string path, bool force = false, bool remoteSource = false)
         {
             if (string.IsNullOrWhiteSpace(path)) return 0;
-            path = Uri.UnescapeDataString(path);
             var remoteBase = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress;
-            var resolved = Engine.Resource.Normalize(path, remoteBase) ?? path;
+            // Keep the calling source identity for local ./ and ../ imports. Remote
+            // modules use their active URL as the base; plain names remain CWD-relative.
+            var baseAddress = remoteBase ?? Engine.Input?.Source;
+            var resolved = Engine.Resource.Normalize(path, baseAddress) ?? path;
             if (Uri.TryCreate(resolved, UriKind.Absolute, out var address) &&
                 (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps))
                 return UseUrl(resolved, force);
