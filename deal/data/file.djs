@@ -1,5 +1,5 @@
-use deal/make;
-use deal/query/accept;
+use /deal/make;
+use /deal/query/accept;
 
 
 // All resource related commands
