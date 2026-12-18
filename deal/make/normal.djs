@@ -1,4 +1,4 @@
-use deal/make/string;
+use /deal/make/string;
 
 // The normalization method could contain:
 //     * one of NFC, NFD, NFKC, NFKD, or N for the normalization form
