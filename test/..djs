@@ -1,5 +1,4 @@
 use /deal/core;
-use console;
 use console/handler;
 
 command Test = function(name, fromExt = ".djs", toExt = ".js", openResultsApp = 'notepad'){
