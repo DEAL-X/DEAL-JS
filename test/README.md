@@ -8,13 +8,16 @@
 ## How to use
 
 ```deal
-use console;
-use test;
+use /test;
 
 test "Test-File-Name-Without-Extension";
 ```
 
 The test helper compiles an input from Test/inputs/, writes the result to Test/outputs/, and can open the generated file for inspection. Use Test.compare(name) to compare it with the matching file in Test/expects/.
+
+## Resource path conventions
+
+Use `/test` for the application-root test helper and `/deal/...` for built-in DEAL modules. Keep `./` and `../` for dependencies relative to the current test source file. See the repository quick-start guide for the complete local/remote address table.
 
 ## Runtime smoke tests
 
