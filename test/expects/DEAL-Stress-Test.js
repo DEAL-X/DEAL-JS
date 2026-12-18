@@ -9,11 +9,11 @@
 // ------------------------------------------------------------
 // Load libraries
 // ------------------------------------------------------------
-// Used 5 libraries from "deal/core"
-// Used "deal/data/local.djs" library
-// Used "deal/data/resource" library
-// Could not find the "deal/data/notExist" library
-// Used 14 libraries from "deal"
+// Used 5 libraries from "/deal/core"
+// Used "/deal/data/local.djs" library
+// Used "/deal/data/resource" library
+// Could not find the "/deal/data/notExist" library
+// Used 14 libraries from "/deal"
 // Used 4 libraries from "scraper"
 // ------------------------------------------------------------
 // Define reserves and noise words
