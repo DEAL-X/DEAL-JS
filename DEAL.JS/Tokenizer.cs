@@ -357,7 +357,7 @@ namespace MiMFa.Engine.DEAL.JS
                 (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps))
                 return UseUrl(resolved, force);
             else if (address != null && address.IsFile) path = address.LocalPath;
-            var val = Engine.Resource.Normalize(path);
+            var val = resolved;
             if (!string.IsNullOrEmpty(val) && val.EndsWith(@"\")) return UseFolder(val, force);
             int num;
             return (num = UseFile(val, force)) > 0 ? num : UseFolder(val, force);
@@ -365,12 +365,15 @@ namespace MiMFa.Engine.DEAL.JS
         protected virtual int UseUrl(string url, bool force = false)
         {
             if (!Engine.Transfer.IsAlive) Engine.Transfer.Initial();
-            Engine.Resource.CreateDirectory(Engine.Resource.TempDirectory);
             var resolvedUrl = Engine.Resource?.Normalize(url) ?? url;
             var uri = new Uri(resolvedUrl, UriKind.Absolute);
             var extension = System.IO.Path.GetExtension(uri.AbsolutePath);
             if (!Regex.IsMatch(extension, @"^\.(deal|djs|js)$", RegexOptions.IgnoreCase)) extension = ".djs";
-            var path = Engine.Resource.Normalize(Engine.Resource.TempDirectory + resolvedUrl.GetHashCode() + extension);
+            var tempDirectory = Path.GetFullPath(Engine.Resource.TempDirectory);
+            var tempDirectoryUri = new Uri(tempDirectory.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar).AbsoluteUri;
+            Engine.Resource.CreateDirectory(tempDirectoryUri);
+            var cachePath = Path.GetFullPath(Path.Combine(tempDirectory, resolvedUrl.GetHashCode() + extension));
+            var path = new Uri(cachePath).AbsoluteUri;
             if (!Engine.Resource.Exists(path))
             {
                 var resp = Engine.Transfer.Get(resolvedUrl);
@@ -415,7 +418,7 @@ namespace MiMFa.Engine.DEAL.JS
             int num = 0;
             if (!Regex.IsMatch(file, @"\.(deal|djs|js)$", RegexOptions.IgnoreCase))
                 return (num = UseFile(file + ".js", force)) > 0? num : (num = UseFile(file + ".djs", force)) > 0? num : UseFile(file + ".deal", force);
-            file = Engine.Resource.Normalize(file);
+            file = Path.IsPathRooted(file) ? Path.GetFullPath(file) : Engine.Resource.Normalize(file);
             try
             {
                 if (!force && Engine.HasDependency(file)) return 1;
