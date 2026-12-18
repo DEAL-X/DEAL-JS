@@ -1,4 +1,5 @@
 using MiMFa.Engine.DEAL.JS;
+using MiMFa.Core.Resources;
 
 var root = Path.GetFullPath(args.Length > 0 ? args[0] : Directory.GetCurrentDirectory());
 var inputDirectory = Path.Combine(root, "test", "inputs");
@@ -19,6 +20,17 @@ if (inputs.Length == 0)
 }
 
 using var engine = new Engine();
+try
+{
+    RunResourceAddressRegressionTests();
+    Console.WriteLine("Universal resource address regression tests: PASS");
+}
+catch (Exception error)
+{
+    failed++;
+    Console.Error.WriteLine("Universal resource address regression tests: FAIL");
+    Console.Error.WriteLine(error);
+}
 engine.Resource.CurrentDirectory = root;
 
 var failed = 0;
@@ -109,3 +121,65 @@ return failed == 0 ? 0 : 1;
 
 static string Normalize(string value) =>
     value.Replace("\r\n", "\n").Replace("\r", "\n").TrimEnd();
+
+
+static void RunResourceAddressRegressionTests()
+{
+    var originalDirectory = Directory.GetCurrentDirectory();
+    var sandbox = Path.Combine(Path.GetTempPath(), "deal-universal-address-tests-" + Guid.NewGuid().ToString("N"));
+    var appRoot = Path.Combine(sandbox, "application");
+    var processDirectory = Path.Combine(sandbox, "process");
+    var sourceDirectory = Path.Combine(appRoot, "scripts", "nested");
+    Directory.CreateDirectory(sourceDirectory);
+    Directory.CreateDirectory(processDirectory);
+
+    try
+    {
+        Directory.SetCurrentDirectory(processDirectory);
+        var sourceFile = Path.Combine(sourceDirectory, "main.djs");
+        File.WriteAllText(sourceFile, "// source");
+
+        var resource = new UniversalResourceProvider
+        {
+            ApplicationRootDirectory = appRoot,
+            CurrentDirectory = sourceDirectory + Path.DirectorySeparatorChar,
+            RootAddress = "https://example.com/app/"
+        };
+
+        AssertAddress(Path.Combine(appRoot, "deal", "core"), resource.Normalize("/deal/core"), "application-root address");
+        AssertAddress(Path.Combine(processDirectory, "lib", "file"), resource.Normalize("lib/file"), "plain process-relative address");
+        AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file"), "source-relative address");
+        AssertAddress(Path.Combine(appRoot, "scripts", "lib", "file"), resource.Normalize("../lib/file"), "parent-relative address");
+        AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file", sourceFile), "explicit source-file base");
+        AssertAddress(Path.Combine(processDirectory, "lib", "file"), resource.Normalize("lib/file", "https://example.com/app/page.html"), "plain paths remain local with remote base");
+
+        AssertAddress("https://example.com/app/modules/dep.djs",
+            resource.Normalize("./modules/dep.djs", "https://example.com/app/main.djs"),
+            "remote dot-relative address");
+        AssertAddress("https://example.com/shared/dep.djs",
+            resource.Normalize("../shared/dep.djs", "https://example.com/app/modules/main.djs"),
+            "remote parent-relative address");
+        AssertAddress("https://cdn.example.com/lib/file.js",
+            resource.Normalize("//cdn.example.com/lib/file.js", "https://example.com/app/main.djs"),
+            "protocol-relative URL");
+        AssertAddress("https://example.com/lib/file",
+            resource.Normalize("example.com/lib/file"),
+            "host-like remote address");
+
+        var externalFile = Path.Combine(sandbox, "external", "asset.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(externalFile)!);
+        File.WriteAllText(externalFile, "test");
+        AssertAddress(Path.GetFullPath(externalFile), resource.Normalize(new Uri(externalFile).AbsoluteUri), "explicit file URI");
+    }
+    finally
+    {
+        Directory.SetCurrentDirectory(originalDirectory);
+        try { Directory.Delete(sandbox, true); } catch { }
+    }
+}
+
+static void AssertAddress(string expected, string actual, string scenario)
+{
+    if (!string.Equals(expected, actual, StringComparison.Ordinal))
+        throw new InvalidOperationException($"{scenario}: expected '{expected}', received '{actual}'.");
+}
