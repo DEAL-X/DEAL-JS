@@ -27,6 +27,7 @@
     <None Remove="deal\query\delete.djs" />
     <None Remove="deal\query\insert.djs" />
     <None Remove="deal\query\update.djs" />
+    <None Remove="deal\query\select.djs" />
     <None Remove="deal\struct\.djs" />
     <None Remove="deal\web\basics.js" />
     <None Remove="deal\web\browser.djs" />
@@ -146,6 +147,9 @@
     <Content Include="deal\query\all.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="deal\query\select.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="deal\web\.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -259,6 +263,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
     <Resource Include="deal\query\all.djs">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="deal\query\select.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
     <Resource Include="deal\web\.djs">
