@@ -21,6 +21,19 @@ DEAL.JS does not attempt to translate unrestricted natural language directly int
 Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) include runtime [tests](Samples/tests/) and [tutorials](Samples/tutorials/). DEAL source is the primary format throughout.
 
 
+## Resource address conventions
+
+DEAL resource paths have explicit, shared meanings across module loading, local file access, browser navigation, and Fetch:
+
+- `/path`: relative to `ApplicationRootDirectory`.
+- `path`: relative to the process working directory.
+- `./path` and `../path`: relative to the requesting source file's directory.
+- `~/path`: relative to the user's home directory.
+- Drive-qualified and UNC paths: absolute local paths.
+- Absolute HTTP(S) URLs: remote resources; `//host/path` is protocol-relative.
+
+Use application-root-qualified module imports such as `Use /deal/core;` and `Use /deal/web;`. Use `./` and `../` for source-relative dependencies. Configure the host's `ApplicationRootDirectory` once; the Engine manages `CurrentDirectory` while processing source files. See the [quick-start guide](SAMPLE.md) for examples.
+
 ## Main principles
 DEAL does not attempt to turn unrestricted natural language into executable programs. Instead, it defines a constrained and extensible grammatical language whose declarative instructions have deterministic JavaScript translations, while allowing ordinary JavaScript to remain embedded in the same source.
 DEAL follows **five** main principles:
@@ -29,7 +42,7 @@ DEAL follows **five** main principles:
     * While retaining the precision required for deterministic compilation.
     * DEAL codes are readable as a simple Markdown document.
     ```md
-    Use deal;
+    Use /deal;
 
     # FillList
     Begin,
@@ -132,7 +145,7 @@ DEAL follows **five** main principles:
     * Modules can also provide alternative vocabularies for different natural languages (Spanish, German, ...).
     * For example:
     ```ts
-    Use deal;
+    Use /deal;
     use Scraper; // All libraries needed to scrape the web
     Use Spanish; // Contains all Spanish alternative reserved words.
     // ...
@@ -141,7 +154,7 @@ DEAL follows **five** main principles:
     ```
     * Then it will be exactly equal to the DEAL instructions below:
     ```ts
-    use deal;
+    use /deal;
     use Scraper; // All libraries needed to scrape the web
     use Spanish; // Contains all Spanish alternative reserved words.
     // ...
@@ -878,16 +891,16 @@ The selected browser loads local files through `file://` and applies its normal 
 `USE` and `REUSE` are compile-time dependency-loading instructions:
 
 ```deal
-Use deal/core;
-Use deal/web;
-Use deal/query;
+Use /deal/core;
+Use /deal/web;
+Use /deal/query;
 Use https://example.com/lib.djs;
 
 // The dependency is already loaded, so this does not process it again.
-Use deal/query;
+Use /deal/query;
 
 // Force the same dependency to be processed again.
-Reuse deal/query;
+Reuse /deal/query;
 Reuse https://example.com/lib.djs;
 ```
 
@@ -916,7 +929,7 @@ An explicit CLR dictionary conversion remains available for APIs that specifical
 engine.AddHostObject("host", new ExtendedHostFunctions());
 ```
 
-Use `Use deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
+Use `Use /deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
 ## DEAL.JS learning path and samples
 
 The sample collection is organized as a progressive course rather than a single browser-only example:
@@ -931,7 +944,7 @@ The sample collection is organized as a progressive course rather than a single 
 DEAL includes concise collection instructions for filtering, ordering, paging, projection, aggregation, and duplicate removal. These examples use records with ordinary JavaScript object properties:
 
 ```deal
-Use deal/core;
+Use /deal/core;
 
 Consider records be [
     { a: 2, b: 22, c: 230 },
