@@ -5,7 +5,7 @@ This guide introduces DEAL.JS through executable DEAL source. The browser API fo
 ## 1. Your first DEAL program
 
 ```deal
-Use deal/core;
+Use /deal/core;
 
 Consider vals be [1, 2, 3];
 For each value of vals,
@@ -19,24 +19,55 @@ DEAL instructions compile deterministically to JavaScript. Ordinary JavaScript m
 `Use` loads a module into the compiler. `Reuse` explicitly processes it again:
 
 ```deal
-Use deal/core;
-Use deal/web;
-Use deal/query;
+Use /deal/core;
+Use /deal/web;
+Use /deal/query;
 Use https://example.com/modules/selectors.djs;
 
-Reuse deal/query;
+Reuse /deal/query;
 Reuse https://example.com/modules/selectors.djs;
 ```
 
 Both statements use the shared resource and path resolution. `Use` skips a dependency already registered by the compiler; `Reuse` processes it again. Reuse does not independently guarantee a fresh remote download.
+
+## 2.1 Resource address conventions
+
+All local and remote resource APIs use the same address rules. In particular, a leading single slash is the explicit application-root marker:
+
+| Address | Meaning |
+|---|---|
+| `/deal/core` | Application-root-relative module or resource |
+| `lib/file` | Process working-directory-relative local path |
+| `./lib/file` | Relative to the directory of the source file making the request |
+| `../lib/file` | Relative to the parent of the source file's directory |
+| `~/lib/file` | Relative to the current user's home directory |
+| `C:\\lib\\file` or `\\\\server\\share\\file` | Absolute local path |
+| `https://example.com/lib/file` | Absolute remote URL |
+| `//example.com/lib/file` | Protocol-relative remote URL; inherits the HTTP(S) scheme from its base, or defaults to HTTPS |
+
+Use the explicit application-root form for built-in DEAL modules:
+
+```deal
+Use /deal/core;
+Use /deal/web;
+Use /deal/query;
+
+// Relative imports remain relative to this source file.
+Use ./helpers;
+Use ../shared/config;
+```
+
+A plain address such as `lib/file` is intentionally not source-relative and does not become remote merely because a remote page is active. For remote sibling modules, use `./` or `../` while the source URL is available as the base. A single leading slash is not a web origin-relative path; use an absolute URL or a protocol-relative `//host/path` address for that purpose.
+
+The .NET host should set `engine.Resource.ApplicationRootDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
 ## 3. Navigate at browser and tab scope; access the native window
 
 Navigation operations are available on `browser` and `browser.tab`. The `browser.tab.window` member is reserved for the page's live native JavaScript `window` object, so navigation and tab lifecycle operations stay on `browser.tab`. The timeout defaults to the selected driver's setting.
 
 ```deal
-Use deal/core;
-Use deal/web;
+Use /deal/core;
+Use /deal/web;
 
 // Browser scope: Load opens a new tab; Go/Navigate use the active tab.
 Consider openedPage be browser.load("https://example.com", 60000);
@@ -239,7 +270,7 @@ After `browser.tab.close()` closes the current tab, the provider waits for the b
 `select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/query` selector library.
 
 ```deal
-Use deal/core;
+Use /deal/core;
 
 Consider people be [
     { Name: "Ada", Language: "Analytical Engine" },
@@ -279,7 +310,7 @@ Then complete the [product-catalog practical](Samples/practicals/01-Product-Cata
 Collection-query syntax includes `where` (filter), `order by` (multi-key sort), and `limit offset, count` (paging). For example:
 
 ```deal
-Use deal/core;
+Use /deal/core;
 Consider vals be [7, 5, 1, 3, 6, 5, 9, 1];
 Consider largeValues be vals where > 5;
 Print largeValues; // [7, 6, 9]
@@ -309,4 +340,4 @@ An explicit CLR dictionary conversion remains available for APIs that specifical
 engine.AddHostObject("host", new ExtendedHostFunctions());
 ```
 
-Use `Use deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
+Use `Use /deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
