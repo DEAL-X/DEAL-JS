@@ -1,5 +1,5 @@
-use deal/core;
-use deal/make/logical;
+use /deal/core;
+use /deal/make/logical;
 
 command #browser:identifier = application.Engine.Browser;
 
