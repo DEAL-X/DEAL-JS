@@ -438,11 +438,16 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (string.IsNullOrWhiteSpace(file) || Path.GetFileName(file).StartsWith("~")) return 0;
 
+            int num = 0;
             bool isRemote = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress != null;
             if (!isRemote && !Path.HasExtension(file))
-                return UseFile(file + ".js", force) is int js && js > 0 ? js :
-                       UseFile(file + ".djs", force) is int djs && djs > 0 ? djs :
-                       UseFile(file + ".deal", force);
+            {
+                num = UseFile(file + ".js", force);
+                if (num > 0) return num;
+                num = UseFile(file + ".djs", force);
+                if (num > 0) return num;
+                return UseFile(file + ".deal", force);
+            }
 
             file = Path.IsPathRooted(file) ? Path.GetFullPath(file) : Engine.Resource.Normalize(file);
             try
