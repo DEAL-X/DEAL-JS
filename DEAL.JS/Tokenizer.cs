@@ -433,7 +433,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (string.IsNullOrWhiteSpace(file) || file.Split(System.IO.Path.DirectorySeparatorChar).Last().StartsWith("~")) return 0;
             int num = 0;
-                    if ((Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress == null && !Regex.IsMatch(file, @"[/\\]\\.(deal|djs|js)$", RegexOptions.IgnoreCase))
+                    if ((Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress == null && !Regex.IsMatch(file, @"[/\\]\.(deal|djs|js)$", RegexOptions.IgnoreCase))
                 return (num = UseFile(file + ".js", force)) > 0? num : (num = UseFile(file + ".djs", force)) > 0? num : UseFile(file + ".deal", force);
             file = Path.IsPathRooted(file) ? Path.GetFullPath(file) : Engine.Resource.Normalize(file);
             try
@@ -441,7 +441,7 @@ namespace MiMFa.Engine.DEAL.JS
                 if (!force && Engine.HasDependency(file)) return 1;
                 if (Engine.Resource.Exists(file))
                 {
-                    if ((Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress == null && !Regex.IsMatch(file, @"[/\\]\\.(deal|djs|js)$", RegexOptions.IgnoreCase))
+                    if ((Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress == null && !Regex.IsMatch(file, @"[/\\]\.(deal|djs|js)$", RegexOptions.IgnoreCase))
                         num += UseFile(Engine.Resource.ParentDirectory(file).TrimEnd('/', '\\') + Path.DirectorySeparatorChar);
                     int c = Engine.Dependencies.Count;
                     Engine.UseDependency(
