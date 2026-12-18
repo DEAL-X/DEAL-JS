@@ -1,6 +1,6 @@
 // Named and mixed argument runtime/compiler smoke test.
 // Run through the DEAL test host after compiling this branch.
-use deal/core;
+use /deal/core;
 
 function sum(a, b = 10, c = 20) => a + b + c;
 
