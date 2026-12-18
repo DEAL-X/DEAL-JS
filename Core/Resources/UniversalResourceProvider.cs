@@ -31,7 +31,7 @@ namespace MiMFa.Core.Resources
                 Uri.TryCreate(path, UriKind.Absolute, out var absolute))
             {
                 if (absolute.IsFile)
-                    return base.Normalize(absolute.LocalPath, basePath);
+                    return Path.GetFullPath(absolute.LocalPath);
                 return NormalizeUri(absolute);
             }
 
