@@ -2,14 +2,14 @@
 // The Assembler stores each declared callable's signature in the Engine's
 // existing Keywords/Commands MetaData entry. No parallel metadata registry is used.
 class DEAL {
-    static invoke(fn, args = [], receiver = undefined) {
+    static invoke(fn, args = [], receiver = undefined, functionNameHint = undefined) {
         if (typeof fn !== "function")
             throw new TypeError("DEAL.invoke expects a callable function.");
 
         const argumentMap = args == null ? {} : args;
-        const functionName = (fn.name || "").replace(/^bound\s+/, "");
+        const functionName = (functionNameHint || fn.name || "").replace(/^bound\s+/, "");
         const entry = application.Engine && functionName
-            ? application.Engine.GetKeywordOrCommand(functionName)
+            ? application.Engine.GetKeywordOrCommand(...functionName.split("."))
             : null;
         const metadata = entry ? entry.MetaData : null;
         // ClearScript exposes .NET Dictionary/List values through ContainsKey
