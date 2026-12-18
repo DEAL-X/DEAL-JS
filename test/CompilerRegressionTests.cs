@@ -174,6 +174,17 @@ static void RunResourceAddressRegressionTests()
         AssertAddress("https://example.com/app/main.djs#section",
             resource.Normalize("#section", "https://example.com/app/main.djs"),
             "remote fragment-only reference");
+        bool malformedWebUriRejected = false;
+        try { resource.Normalize("https://[invalid"); }
+        catch (UriFormatException) { malformedWebUriRejected = true; }
+        if (!malformedWebUriRejected)
+            throw new InvalidOperationException("Malformed HTTP(S) addresses must be rejected explicitly.");
+
+        bool malformedFileUriRejected = false;
+        try { resource.Normalize("file://[invalid"); }
+        catch (UriFormatException) { malformedFileUriRejected = true; }
+        if (!malformedFileUriRejected)
+            throw new InvalidOperationException("Malformed file URIs must be rejected explicitly.");
         AssertAddress("https://example.com/app/assets/a%20b%2Fc.js",
             resource.Normalize("./assets/a%20b%2Fc.js", "https://example.com/app/main.djs"),
             "remote escaped path segments remain escaped");
