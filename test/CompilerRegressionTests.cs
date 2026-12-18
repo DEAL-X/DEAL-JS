@@ -154,10 +154,41 @@ static void RunResourceAddressRegressionTests()
         };
 
         AssertAddress(Path.Combine(appRoot, "deal", "core"), resource.Normalize("/deal/core"), "application-root address");
+        AssertAddress("https://example.com/deal/core",
+            resource.Normalize("/deal/core", "https://example.com/app/main.djs"),
+            "remote origin-root-relative address");
+        AssertAddress("https://example.com/app/main.djs?mode=full",
+            resource.Normalize("?mode=full", "https://example.com/app/main.djs"),
+            "remote query-only reference");
+        AssertAddress("https://example.com/app/main.djs#section",
+            resource.Normalize("#section", "https://example.com/app/main.djs"),
+            "remote fragment-only reference");
+        AssertAddress("https://example.com/app/assets/a%20b%2Fc.js",
+            resource.Normalize("./assets/a%20b%2Fc.js", "https://example.com/app/main.djs"),
+            "remote escaped path segments remain escaped");
+        AssertAddress("https://example.com/absolute/path",
+            resource.Normalize("https://example.com/absolute/path"),
+            "absolute HTTPS address");
+        AssertAddress("http://example.org/absolute/path",
+            resource.Normalize("http://example.org/absolute/path"),
+            "absolute HTTP address");
         AssertAddress(Path.Combine(processDirectory, "lib", "file"), resource.Normalize("lib/file"), "plain process-relative address");
         AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file"), "source-relative address");
         AssertAddress(Path.Combine(appRoot, "scripts", "lib", "file"), resource.Normalize("../lib/file"), "parent-relative address");
         AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file", sourceFile), "explicit source-file base");
+        AssertAddress(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "deal", "core"),
+            resource.Normalize("~/deal/core"), "user-home-relative address");
+        AssertAddress(Path.Combine(sourceDirectory, "folder with spaces", "Δοκιμή.txt"),
+            resource.Normalize("./folder with spaces/Δοκιμή.txt", sourceFile),
+            "spaces and Unicode in local paths");
+        AssertAddress(Path.Combine(sourceDirectory, "lib", "file"),
+            resource.Normalize("./nested/../lib//file", sourceFile),
+            "local dot segments and repeated separators");
+        Directory.SetCurrentDirectory(Path.Combine(sandbox, "application"));
+        AssertAddress(Path.Combine(sourceDirectory, "lib", "file"),
+            resource.Normalize("./lib/file", sourceFile),
+            "source-relative address is independent of later working-directory changes");
+        Directory.SetCurrentDirectory(processDirectory);
         AssertAddress(Path.Combine(processDirectory, "lib", "file"), resource.Normalize("lib/file", "https://example.com/app/page.html"), "plain paths remain local with remote base");
 
         AssertAddress("https://example.com/app/modules/dep.djs",
