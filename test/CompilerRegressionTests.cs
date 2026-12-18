@@ -113,7 +113,7 @@ catch (Exception error)
 
 try
 {
-    FileCryptographyRegression.Run();
+    FileCryptographRegression.Run();
 }
 catch (Exception error)
 {
