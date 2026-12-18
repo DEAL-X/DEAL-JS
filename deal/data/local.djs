@@ -1,4 +1,4 @@
-use deal/make;
+use /deal/make;
 
 // All resource related commands
 command #Local:identifier = {};
