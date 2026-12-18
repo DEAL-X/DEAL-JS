@@ -51,7 +51,7 @@ namespace MiMFa.Engine.DEAL.JS
             }
             walker.MoveToProcedure();
             if (this.SwitchToken != null)
-                if (Regex.IsMatch(walker.Current, @"[{}\[\]()""'\`;:,]", RegexOptions.CultureInvariant))
+                if (Regex.IsMatch(walker.Current, @"[{}\[\]()""'`;:,]", RegexOptions.CultureInvariant))
                 {
                     this.SwitchToken = null;
                     this.SwitchPath = false;
@@ -63,9 +63,9 @@ namespace MiMFa.Engine.DEAL.JS
                     this.SwitchToken = null;
                     this.SwitchPath = false;
                     var next = walker.Peek(1);
-                    var strict = (walker.Current == "@" && (next == "\"" || next == "'" || next == "\`"));
+                    var strict = (walker.Current == "@" && (next == "\"" || next == "'" || next == "`"));
                     if ((type & TokenType.StringData) != 0)
-                        if (strict || walker.Current == "\"" || walker.Current == "'" || walker.Current == "\`")
+                        if (strict || walker.Current == "\"" || walker.Current == "'" || walker.Current == "`")
                         {
                             var token = TokenizeString(walker, walker.Position, strict);
                             return GetAcceptedToken(type, token.Value, token.Position);
