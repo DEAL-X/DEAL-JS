@@ -47,7 +47,8 @@ catch (Exception error)
 
 if (addressOnly)
 {
-    Console.WriteLine($"Resource address regression tests: {failed == 0 ? "PASS" : "FAIL"}");
+    string addressTestStatus = failed == 0 ? "PASS" : "FAIL";
+    Console.WriteLine($"Resource address regression tests: {addressTestStatus}");
     return failed == 0 ? 0 : 1;
 }
 
