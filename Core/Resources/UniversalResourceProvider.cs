@@ -12,6 +12,9 @@ namespace MiMFa.Core.Resources
     {
         public string RootAddress { get; set; }
 
+        /// <summary>The remote URL currently being compiled, used to resolve nested remote USE statements.</summary>
+        public string CurrentRemoteAddress { get; set; }
+
         public override string Normalize(string path, string basePath = null)
         {
             if (string.IsNullOrWhiteSpace(path)) return path;
@@ -24,9 +27,8 @@ namespace MiMFa.Core.Resources
                 return base.Normalize(path, basePath);
 
             // Explicit absolute URI schemes always win over local path heuristics.
-            if (Uri.TryCreate(path, UriKind.Absolute, out var absolute) &&
-                !string.IsNullOrEmpty(absolute.Scheme) &&
-                absolute.Scheme.Length > 1)
+            if (Regex.IsMatch(path, @"^[a-z][a-z0-9+.-]*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) &&
+                Uri.TryCreate(path, UriKind.Absolute, out var absolute))
             {
                 if (absolute.IsFile)
                     return base.Normalize(absolute.LocalPath, basePath);
@@ -63,8 +65,8 @@ namespace MiMFa.Core.Resources
             // remote base; otherwise they remain ordinary local relative names.
             if ((path.StartsWith("?", StringComparison.Ordinal) ||
                  path.StartsWith("#", StringComparison.Ordinal)) &&
-                TryGetWebBase(basePath, out remoteBase))
-                return NormalizeUri(new Uri(remoteBase, path));
+                TryGetWebBase(basePath, out var queryBase))
+                return NormalizeUri(new Uri(queryBase, path));
 
             // Host-like addresses (example.com/path, www.example.com) are web
             // addresses. Plain names such as "lib/file" deliberately remain
@@ -121,7 +123,7 @@ namespace MiMFa.Core.Resources
             // Require at least one dot and a plausible DNS suffix. A plain
             // relative resource name must not be mistaken for a hostname.
             return Regex.IsMatch(value,
-                @"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}(?::[0-9]{1,5})?$",
+                @"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?::[0-9]{1,5})?(?:/.*)?$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
