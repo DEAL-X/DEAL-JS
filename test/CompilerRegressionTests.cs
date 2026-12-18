@@ -20,6 +20,9 @@ if (inputs.Length == 0)
 }
 
 using var engine = new Engine();
+engine.Resource.CurrentDirectory = root;
+
+var failed = 0;
 try
 {
     RunResourceAddressRegressionTests();
@@ -31,9 +34,7 @@ catch (Exception error)
     Console.Error.WriteLine("Universal resource address regression tests: FAIL");
     Console.Error.WriteLine(error);
 }
-engine.Resource.CurrentDirectory = root;
 
-var failed = 0;
 foreach (var inputPath in inputs)
 {
     var name = Path.GetFileNameWithoutExtension(inputPath);
