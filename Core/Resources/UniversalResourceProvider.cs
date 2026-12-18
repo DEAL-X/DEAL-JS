@@ -24,13 +24,16 @@ namespace MiMFa.Core.Resources
             if (IsDriveAbsolute(path) || IsBackslashUnc(path))
                 return base.Normalize(path, basePath);
 
-            // An explicit URI is authoritative. Keep URI escaping intact; decoding the
-            // complete address before URI resolution can change path-segment boundaries.
-            if (Regex.IsMatch(path, @"^[a-z][a-z0-9+.-]*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) &&
-                Uri.TryCreate(path, UriKind.Absolute, out var absolute))
+            // An explicit URI is authoritative. Reject malformed or unsupported schemes
+            // instead of silently reinterpreting them as local filesystem paths.
+            if (Regex.IsMatch(path, @"^[a-z][a-z0-9+.-]*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
+                if (!Uri.TryCreate(path, UriKind.Absolute, out var absolute))
+                    throw new UriFormatException($"Invalid resource URI: {path}");
                 if (absolute.IsFile)
                     return Path.GetFullPath(absolute.LocalPath);
+                if (absolute.Scheme != Uri.UriSchemeHttp && absolute.Scheme != Uri.UriSchemeHttps)
+                    throw new NotSupportedException($"Unsupported resource URI scheme '{absolute.Scheme}'.");
                 return NormalizeUri(absolute);
             }
 
@@ -44,9 +47,9 @@ namespace MiMFa.Core.Resources
             if (path.StartsWith("//", StringComparison.Ordinal))
             {
                 var scheme = GetWebScheme(remoteBase) ?? GetWebScheme(RootAddress) ?? Uri.UriSchemeHttps;
-                if (Uri.TryCreate(scheme + ":" + path, UriKind.Absolute, out var protocolRelative))
-                    return NormalizeUri(protocolRelative);
-                return path;
+                if (!Uri.TryCreate(scheme + ":" + path, UriKind.Absolute, out var protocolRelative))
+                    throw new UriFormatException($"Invalid scheme-relative resource URI: {path}");
+                return NormalizeUri(protocolRelative);
             }
 
             // A leading slash is context-sensitive: application-root-relative locally,
@@ -80,8 +83,9 @@ namespace MiMFa.Core.Resources
             if (IsHostAddress(path))
             {
                 var scheme = GetWebScheme(remoteBase) ?? GetWebScheme(RootAddress) ?? Uri.UriSchemeHttps;
-                if (Uri.TryCreate(scheme + "://" + path, UriKind.Absolute, out var hostAddress))
-                    return NormalizeUri(hostAddress);
+                if (!Uri.TryCreate(scheme + "://" + path, UriKind.Absolute, out var hostAddress))
+                    throw new UriFormatException($"Invalid remote resource address: {path}");
+                return NormalizeUri(hostAddress);
             }
 
             return base.Normalize(path, basePath);
@@ -152,17 +156,26 @@ namespace MiMFa.Core.Resources
         private static bool TryGetWebBase(string basePath, out Uri uri)
         {
             uri = null;
-            return !string.IsNullOrWhiteSpace(basePath) &&
-                   Uri.TryCreate(basePath, UriKind.Absolute, out uri) &&
-                   (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+            if (string.IsNullOrWhiteSpace(basePath)) return false;
+
+            bool explicitWebAddress = basePath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                                      basePath.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+            if (!explicitWebAddress) return false;
+            if (!Uri.TryCreate(basePath, UriKind.Absolute, out uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                throw new UriFormatException($"Invalid HTTP(S) base address: {basePath}");
+            return true;
         }
 
         private static bool TryGetFileBase(string basePath, out Uri uri)
         {
             uri = null;
-            return !string.IsNullOrWhiteSpace(basePath) &&
-                   Uri.TryCreate(basePath, UriKind.Absolute, out uri) &&
-                   uri.IsFile;
+            if (string.IsNullOrWhiteSpace(basePath) ||
+                !basePath.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (!Uri.TryCreate(basePath, UriKind.Absolute, out uri) || !uri.IsFile)
+                throw new UriFormatException($"Invalid local file base URI: {basePath}");
+            return true;
         }
     }
 }
