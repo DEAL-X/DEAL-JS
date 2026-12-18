@@ -31,6 +31,14 @@ The compiler regression executable also checks the shared address contract:
 
 The Engine local-path suite runs on Linux and Windows. This repository's compiler suite runs the provider-level and nested-import checks in addition to the existing compiler fixtures.
 
+Run only the resource-address and nested-import checks with:
+
+```sh
+dotnet run --project test/CompilerRegressionTests.csproj --configuration Release -- . --resource-address-only
+```
+
+Run the complete compiler fixture suite by omitting `--resource-address-only`.
+
 ## Runtime smoke tests
 
 - Browser-Driver-Smoke-Test.js — run separately with ChromeDriver, EdgeDriver, and FirefoxDriver. It covers tab creation, navigation, activation, closing, and current-tab resolution without relying on an external website.
