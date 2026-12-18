@@ -51,12 +51,12 @@ namespace MiMFa.Core.Resources
 
             // A leading slash is context-sensitive: application-root-relative locally,
             // but origin-root-relative when a remote base URL is active.
+            if (path.StartsWith("/", StringComparison.Ordinal) && IsApplicationRootAddress(path) &&
+                !string.IsNullOrEmpty(remoteBase))
+                return NormalizeUri(new Uri(new Uri(remoteBase, UriKind.Absolute), path));
+
             if (IsApplicationRootAddress(path))
-            {
-                if (!string.IsNullOrEmpty(remoteBase))
-                    return NormalizeUri(new Uri(new Uri(remoteBase, UriKind.Absolute), path));
                 return base.Normalize(path, basePath);
-            }
 
             // Dot-relative addresses are source-file-relative locally and URI-relative
             // when the current source is remote.
@@ -91,7 +91,6 @@ namespace MiMFa.Core.Resources
         {
             if (TryGetWebBase(basePath, out var explicitBase)) return explicitBase.AbsoluteUri;
             if (TryGetWebBase(CurrentRemoteAddress, out var currentBase)) return currentBase.AbsoluteUri;
-            if (TryGetWebBase(RootAddress, out var rootBase)) return rootBase.AbsoluteUri;
             return null;
         }
 
