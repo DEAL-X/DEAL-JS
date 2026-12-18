@@ -182,7 +182,7 @@ namespace MiMFa.Net.Transfers
             if ((method == "GET" || method == "HEAD") && (data != null || bodyBase64 != null))
                 throw new InvalidOperationException("GET and HEAD requests cannot contain a body.");
 
-            if (Resource != null) url = Resource.Normalize(url);
+            if (Resource != null) url = Resource.Normalize(url, baseAddress);
             if (!Uri.TryCreate(url, UriKind.Absolute, out var requestUri))
                 throw new ArgumentException("The request address could not be resolved to an absolute URL.");
             if (requestUri.IsFile)
