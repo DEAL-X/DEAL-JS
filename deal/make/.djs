@@ -1,3 +1,3 @@
-use deal/core;
+use /deal/core;
 
 command #Make:identifier = {};
