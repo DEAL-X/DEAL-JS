@@ -11,11 +11,11 @@
 // ------------------------------------------------------------
 // Use libraries
 // ------------------------------------------------------------
-Use deal/core;
-Use deal/data/local.djs;
-Use deal/data/resource;
-Use deal/data/notExist;
-Use deal;
+Use /deal/core;
+Use /deal/data/local.djs;
+Use /deal/data/resource;
+Use /deal/data/notExist;
+Use /deal;
 
 // ------------------------------------------------------------
 // Reserve and noise words
