@@ -196,7 +196,7 @@ static void RunResourceAddressRegressionTests()
         AssertAddress("https://example.com/app/modules/dep.djs",
             resource.Normalize("./modules/dep.djs", "https://example.com/app/main.djs"),
             "remote dot-relative address");
-        AssertAddress("https://example.com/shared/dep.djs",
+        AssertAddress("https://example.com/app/shared/dep.djs",
             resource.Normalize("../shared/dep.djs", "https://example.com/app/modules/main.djs"),
             "remote parent-relative address");
         AssertAddress("https://cdn.example.com/lib/file.js",
