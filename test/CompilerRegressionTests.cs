@@ -27,6 +27,12 @@ try
 {
     RunResourceAddressRegressionTests();
     Console.WriteLine("Universal resource address regression tests: PASS");
+    engine.Resource.ApplicationRootDirectory = root;
+    engine.Resource.CurrentDirectory = root;
+    var rootImportOutput = engine.Compile("use /deal/core;", null)?.Content ?? string.Empty;
+    if (!rootImportOutput.Contains("Used", StringComparison.Ordinal))
+        throw new InvalidOperationException("The compiler did not load a slash-prefixed application-root module address.");
+    Console.WriteLine("Slash-prefixed USE regression test: PASS");
 }
 catch (Exception error)
 {
