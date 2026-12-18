@@ -19,12 +19,13 @@ Handler.files(
         "test/Expects",
         "test/Runtimes"
     ],
-    "DEAL.JS Test Categories",
-    true,
-    false,
-    false,
-    "Tests Category",
-    false,
-    true,
-    false
+    title: "DEAL.JS Test Categories",
+    unit: "Tests Category",
+    alwaysPrint: false,
+    allowExecute: true,
+    allowCompile: false,
+    allowPrint: false,
+    allowClear: true,
+    allowRepeat: true,
+    allowAll: false
 );

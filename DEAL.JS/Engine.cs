@@ -128,7 +128,7 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual Node TrimSeparators(Node node)
         {
             if (node.Is(NodeType.BlockStructure) && node.Token.Is("{")) return node;
-            return node.Trim(n => n.Count <= 0 && n.Ancestor(p => p.Is(NodeType.BlockStructure))?.Token.Is("{") != true && n.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment));
+            return node.Trim(n => (n.Ancestor(p => p.Is(NodeType.BlockStructure))?.Token.Is("{") != true && n.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment)) || n.Token.Is(TokenType.DelimiterSymbol, TokenType.Comment));
         }
 
         public virtual Node CreateNode(string value = "", params Node[] children) =>
