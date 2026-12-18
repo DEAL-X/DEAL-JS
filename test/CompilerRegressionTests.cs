@@ -1,7 +1,9 @@
 using MiMFa.Engine.DEAL.JS;
 using MiMFa.Core.Resources;
 
-var root = Path.GetFullPath(args.Length > 0 ? args[0] : Directory.GetCurrentDirectory());
+var addressOnly = args.Any(argument => argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase));
+var rootArgument = args.FirstOrDefault(argument => !argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase));
+var root = Path.GetFullPath(rootArgument ?? Directory.GetCurrentDirectory());
 var inputDirectory = Path.Combine(root, "test", "inputs");
 var outputDirectory = Path.Combine(root, "test", "outputs");
 var expectDirectory = Path.Combine(root, "test", "expects");
@@ -41,6 +43,12 @@ catch (Exception error)
     failed++;
     Console.Error.WriteLine("Universal resource address regression tests: FAIL");
     Console.Error.WriteLine(error);
+}
+
+if (addressOnly)
+{
+    Console.WriteLine($"Resource address regression tests: {failed == 0 ? "PASS" : "FAIL"}");
+    return failed == 0 ? 0 : 1;
 }
 
 foreach (var inputPath in inputs)
