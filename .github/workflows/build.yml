@@ -54,6 +54,10 @@ jobs:
         working-directory: DEAL-JS
         run: dotnet build "MiMFa DEAL.JS - Engine.csproj" --configuration Release --no-restore
 
+      - name: Run resource address and nested import regression tests
+        working-directory: DEAL-JS
+        run: dotnet run --project "test/CompilerRegressionTests.csproj" --configuration Release -- "${{ github.workspace }}/DEAL-JS" --resource-address-only
+
       - name: Compile every input and compare with expected output
         working-directory: DEAL-JS
         run: dotnet run --project "test/CompilerRegressionTests.csproj" --configuration Release -- "${{ github.workspace }}/DEAL-JS"
