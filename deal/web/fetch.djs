@@ -1,5 +1,5 @@
-use deal/core;
-use deal/make/logical;
+use /deal/core;
+use /deal/make/logical;
 
 function getTransport() {
     const transport = typeof application !== "undefined" && application.Engine && application.Engine.Transfer;
