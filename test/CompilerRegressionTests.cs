@@ -229,16 +229,22 @@ static void RunNestedUseResolutionTests()
     string scriptsDirectory = Path.Combine(appRoot, "scripts");
     string parentDirectory = Path.Combine(scriptsDirectory, "modules", "parent");
     string sharedDirectory = Path.Combine(scriptsDirectory, "modules", "shared");
+    string noIndexDirectory = Path.Combine(scriptsDirectory, "modules", "no-index");
     Directory.CreateDirectory(parentDirectory);
     Directory.CreateDirectory(sharedDirectory);
+    Directory.CreateDirectory(noIndexDirectory);
     Directory.CreateDirectory(processDirectory);
 
     string mainFile = Path.Combine(scriptsDirectory, "main.djs");
     string parentEntry = Path.Combine(parentDirectory, ".djs");
     string sharedEntry = Path.Combine(sharedDirectory, ".djs");
-    File.WriteAllText(mainFile, "use ./modules/parent;");
+    string noIndexOne = Path.Combine(noIndexDirectory, "one.djs");
+    string noIndexTwo = Path.Combine(noIndexDirectory, "two.djs");
+    File.WriteAllText(mainFile, "use ./modules/parent; use ./modules/no-index;");
     File.WriteAllText(parentEntry, "use ../shared;");
     File.WriteAllText(sharedEntry, "command nestedResourceMarker = \"loaded\";");
+    File.WriteAllText(noIndexOne, "const noIndexOne = true;");
+    File.WriteAllText(noIndexTwo, "const noIndexTwo = true;");
 
     try
     {
@@ -256,8 +262,12 @@ static void RunNestedUseResolutionTests()
             path.Replace('\\', '/').EndsWith("/modules/parent/.djs", StringComparison.OrdinalIgnoreCase));
         bool sharedLoaded = nestedEngine.Dependencies.Any(path =>
             path.Replace('\\', '/').EndsWith("/modules/shared/.djs", StringComparison.OrdinalIgnoreCase));
-        if (!parentLoaded || !sharedLoaded)
-            throw new InvalidOperationException("Nested USE did not preserve the source-file base. Dependencies: " +
+        bool noIndexOneLoaded = nestedEngine.Dependencies.Any(path =>
+            path.Replace('\\', '/').EndsWith("/modules/no-index/one.djs", StringComparison.OrdinalIgnoreCase));
+        bool noIndexTwoLoaded = nestedEngine.Dependencies.Any(path =>
+            path.Replace('\\', '/').EndsWith("/modules/no-index/two.djs", StringComparison.OrdinalIgnoreCase));
+        if (!parentLoaded || !sharedLoaded || !noIndexOneLoaded || !noIndexTwoLoaded)
+            throw new InvalidOperationException("Nested or index-free folder USE did not preserve the source-file base. Dependencies: " +
                 string.Join(", ", nestedEngine.Dependencies));
     }
     finally
