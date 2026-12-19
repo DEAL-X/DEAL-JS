@@ -341,8 +341,8 @@ namespace MiMFa.Engine.DEAL.JS
                     node.Token.Value = "function";
                     while (next?.Is("*", "async") == true)
                     {
-                        if(next?.Is("*") == true) node.Token.Value += walker.WalkProcedure().Value;
-                        else if(next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
+                        if (next?.Is("*") == true) node.Token.Value += walker.WalkProcedure().Value;
+                        else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
                         next = walker.PeekProcedure();
                     }
                     if (next?.Is("(") == true)
@@ -373,7 +373,7 @@ namespace MiMFa.Engine.DEAL.JS
                         else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
                         next = walker.PeekProcedure();
                     }
-                    if (next?.Is("(") == true)
+                    if (next?.Is("(") == true && !cname.Value.Contains("."))
                     {
                         // Assemble the parameter list before registering the callable so
                         // its signature is stored with the existing Engine keyword entry.
@@ -399,7 +399,7 @@ namespace MiMFa.Engine.DEAL.JS
                         if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
                         else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
                         else Engine?.SetDefinitionCommand(cname);
-                        if (next?.Is(TokenType.Middle | TokenType.Symbol) == true) 
+                        if (next?.Is(TokenType.Middle | TokenType.Symbol) == true)
                             walker.Walk();
                     }
                     var m = NormalSectionAssembleNode(walker);
@@ -411,7 +411,7 @@ namespace MiMFa.Engine.DEAL.JS
                             m.Children[1].Update(
                                 "{",
                                 TokenType.Scope,
-                                NodeType.BlockStructure, 
+                                NodeType.BlockStructure,
                                 Engine.CreateNode(
                                     node.Token.Value.EndsWith("*") ? "yield" : "return",
                                     TokenType.Statement,
@@ -421,7 +421,7 @@ namespace MiMFa.Engine.DEAL.JS
                             );
                             m = Engine.CreateNode(node.Token.Value, TokenType.Statement, NodeType.Region | NodeType.Line, m);
                         }
-                    return Engine.CreateDefineIdentifierNode(cname.Token.Value, m, cname.Value.Contains(".")?"":"var");
+                    return Engine.CreateDefineIdentifierNode(cname.Token.Value, m, cname.Value.Contains(".") ? "" : "var");
 
                 case "implements":
                 case "extends":
@@ -475,10 +475,10 @@ namespace MiMFa.Engine.DEAL.JS
                         before.Is("{", "do", "begin", "end", "else") ||
                         before.Is(TokenType.TerminatorSymbol)
                     );
-                    if (isnormal) 
-                        if(onFalse == null) return node.Update(NodeType.ConditionStructure).AddRange(
-                            cond, Engine.CreateLineNode(onTrue)
-                        );
+                    if (isnormal)
+                        if (onFalse == null) return node.Update(NodeType.ConditionStructure).AddRange(
+                             cond, Engine.CreateLineNode(onTrue)
+                         );
                         else return node.Update(NodeType.ConditionStructure).AddRange(
                             cond, Engine.CreateLineNode(onTrue), Engine.CreateLineNode(Engine.CreateNode("else", TokenType.Statement, NodeType.ConditionStructure, onFalse))
                          );
@@ -740,7 +740,7 @@ namespace MiMFa.Engine.DEAL.JS
             bool isFunction = isPureFunction || isFunctionCommand;
             bool isDetected = isActionCommand || isIdentifier || isFunction;
             bool isEnclosed = before?.Is("(") == true && next?.Is(")") == true;
-            bool isArgumentStart = 
+            bool isArgumentStart =
                 next?.Is(TokenType.Data) == true ||
                 next?.Is("{", "(", "...") == true ||
                 (
@@ -756,7 +756,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (isDetected)
             {
                 if (isActionCommand)
-                    if(next?.Is(TokenType.Keyword) == true)
+                    if (next?.Is(TokenType.Keyword) == true)
                         return node
                             .Update(TokenType.NamespaceKeyword, NodeType.CallStructure)
                             .AddRange(
@@ -1135,17 +1135,17 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (keyword == null || string.IsNullOrWhiteSpace(name)) return null;
 
-            var names = (ignoreCase?name.ToLower():name).Split(new[] { '.',' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
+            var names = (ignoreCase ? name.ToLower() : name).Split(new[] { '.', ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
             int c = walker.Index;
             Keywords current = keyword.Get(names.ToArray());
             if (consumed < 0) consumed = names.Count - 1;
             if (current != null && names.Count <= 1) // Continue if it is commands
                 while (walker.PeekProcedure()?.Is(TokenType.Keyword, TokenType.ConcatenatorSymbol) == true)
                 {
-                    names.AddRange((ignoreCase?walker.WalkProcedure().Token.Value.ToLower(): walker.WalkProcedure().Token.Value).Split(new[] { '.' }, System.StringSplitOptions.RemoveEmptyEntries));
+                    names.AddRange((ignoreCase ? walker.WalkProcedure().Token.Value.ToLower() : walker.WalkProcedure().Token.Value).Split(new[] { '.' }, System.StringSplitOptions.RemoveEmptyEntries));
                     var m = keyword.Get(names.ToArray());
                     var next = walker.PeekProcedure();
-                    if(next?.Is(EqualSigns) == true)
+                    if (next?.Is(EqualSigns) == true)
                     {
                         current = null;
                         break;
@@ -1278,17 +1278,17 @@ namespace MiMFa.Engine.DEAL.JS
                 (
                     (
                         !before.Is(TokenType.Start | TokenType.Scope) //&&
-                        //!Engine.IsOrganizers(before)
-                    ) 
+                                                                      //!Engine.IsOrganizers(before)
+                    )
                     &&
                     (
                         next == null ||
                         !next.Is(AssignSigns) &&
                         !next.Is(TokenType.ConcatenatorSymbol) //&& 
-                        //(
-                        //    next.Is(TTType.Su) ||
-                        //    Engine.IsDelimiters(next)
-                        //)
+                                                               //(
+                                                               //    next.Is(TTType.Su) ||
+                                                               //    Engine.IsDelimiters(next)
+                                                               //)
                     )
                 )
             )
@@ -1451,8 +1451,8 @@ namespace MiMFa.Engine.DEAL.JS
                             var parts = new List<string>();
                             if (!string.IsNullOrEmpty(key.Token?.Value)) parts.Add(key.Token.Value);
                             parts.AddRange(key.Children.Select(c => c.Token?.Value ?? c.ToString("")));
-                            var last = (parts.LastOrDefault()??"").ToLower();
-                            if ((desc = new string[]{ "des", "desc", "descending" }.Contains(last)) || new string[] { "asc", "ascending" }.Contains(last))
+                            var last = (parts.LastOrDefault() ?? "").ToLower();
+                            if ((desc = new string[] { "des", "desc", "descending" }.Contains(last)) || new string[] { "asc", "ascending" }.Contains(last))
                                 parts.RemoveRange(parts.Count - 2, 2);
                             if (parts.Count <= 0) return $"`${{{prefix}}}`";
                             return $"`${{{$"{prefix}." + string.Join("", parts.Where(p => !string.IsNullOrEmpty(p)))}}}`";
@@ -1467,7 +1467,7 @@ namespace MiMFa.Engine.DEAL.JS
                             childrenOrder.Add(Engine.CreateCallFunctionNode($"{dot}sort", comparatorNode));
                         }
 
-                        return Engine.CreateNode(childrenOrder.Count>0?"":$"{dot}sort(function () {{ return ({MainArgumentName}+'').localeCompare({AlternativeArgumentName}+''{otherArgs}); }})", NodeType.Line, TokenType.Unknown, childrenOrder.ToArray());
+                        return Engine.CreateNode(childrenOrder.Count > 0 ? "" : $"{dot}sort(function () {{ return ({MainArgumentName}+'').localeCompare({AlternativeArgumentName}+''{otherArgs}); }})", NodeType.Line, TokenType.Unknown, childrenOrder.ToArray());
                 }
 
             return base.AssembleSuffixNode(node, walker);
