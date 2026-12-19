@@ -38,6 +38,44 @@ class DEAL {
                 return collection.Item(index);
             return collection[index];
         };
+        // If a callable has no registered Engine metadata (for example an
+        // anonymous or dynamically assigned function), recover simple formal
+        // parameter names from its JavaScript signature.
+        const inferParameters = callable => {
+            let signature;
+            try { signature = Function.prototype.toString.call(callable); }
+            catch (_) { return []; }
+            const open = signature.indexOf("(");
+            let parameterText = "";
+            if (open >= 0) {
+                let depth = 0;
+                let quote = "";
+                let escaped = false;
+                for (let i = open; i < signature.length; i++) {
+                    const character = signature[i];
+                    if (quote) {
+                        if (escaped) escaped = false;
+                        else if (character === "\\\\") escaped = true;
+                        else if (character === quote) quote = "";
+                        continue;
+                    }
+                    if (character === "\\"" || character === "'" || character === "`") { quote = character; continue; }
+                    if (character === "(") depth++;
+                    else if (character === ")" && --depth === 0) {
+                        parameterText = signature.slice(open + 1, i);
+                        break;
+                    }
+                }
+            } else {
+                const arrow = signature.indexOf("=>");
+                if (arrow < 0) return [];
+                parameterText = signature.slice(0, arrow).trim();
+            }
+            return parameterText.split(",").map(parameter =>
+                parameter.trim().replace(/^\\.\\.\\./, "").split("=")[0].trim()
+            ).filter(name => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)).map(name => ({ name }));
+        };
+
         const storedParameters = readMetadata(metadata, "parameters");
         const parameterCount = storedParameters
             ? (storedParameters.length !== undefined ? storedParameters.length : storedParameters.Count)
@@ -45,6 +83,9 @@ class DEAL {
         const parameters = [];
         for (let i = 0; i < parameterCount; i++)
             parameters.push(readCollectionItem(storedParameters, i));
+
+        if (parameters.length === 0)
+            parameters.push(...inferParameters(fn));
 
         const values = [];
         const assigned = new Set();
