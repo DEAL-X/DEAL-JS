@@ -14,6 +14,7 @@ namespace MiMFa.Engine.DEAL.JS
     {
         public Keywords ActionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
         public Keywords FunctionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
+        public Keywords FunctionKeywords { get; } = new Keywords("", TokenType.Unknown, -1);
         public Keywords DefinitionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -57,6 +58,20 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual Keywords GetActionCommand(params string[] namesHierarchy)
         {
             return ActionCommands.Get(namesHierarchy.Select(n=>n.ToLower()).ToArray());
+        }
+
+        public virtual bool SetFunctionKeyword(Node node, object metadata = null)
+        {
+            if (metadata == null) metadata = CreateEmptyCallableMetadata(node.Token.Value);
+            string[] names = node.Token.Value.Split('.');
+            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
+            for (int i = 0; i < names.Length; i++)
+                list.Add(new KeyValuePair<string, string>(names[i], names[i]));
+            return FunctionKeywords.Set(node.Token.Type, node.Location, metadata, list.ToArray());
+        }
+        public virtual Keywords GetFunctionKeyword(params string[] namesHierarchy)
+        {
+            return FunctionKeywords.Get(TokenType.FunctionKeyword, namesHierarchy);
         }
 
         public virtual bool SetFunctionCommand(Node node, object metadata = null)
@@ -104,13 +119,14 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual Keywords GetKeywordOrCommand(params string[] namesHierarchy)
         {
             return Keywords.Get(namesHierarchy) ??
+                GetFunctionKeyword(namesHierarchy) ??
                 ActionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
                 FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
                 DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
         public virtual Keywords GetFunctionKeywordOrCommand(params string[] namesHierarchy)
         {
-            return Keywords.Get(TokenType.FunctionKeyword, namesHierarchy) ??
+            return GetFunctionKeyword(namesHierarchy) ??
                 ActionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray()) ??
                 FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
         }
@@ -122,7 +138,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         public virtual bool IsGlobalNeeder(Node node) => node != null && node.Has(n => n.Token.Is("return", "yield", "{", "do", "begin", "end"));
         public virtual bool IsAcceptors(Node node) => IsAcceptors(node?.Token);
-        public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (Keywords.Get(token.Value, TokenType.FunctionKeyword) ?? GetFunctionCommand(token.Value) ?? null) != null);
+        public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (Keywords.Get(token.Value, TokenType.FunctionKeyword) ?? GetFunctionKeyword(token.Value) ?? GetFunctionCommand(token.Value) ?? null) != null);
 
 
         public virtual Node TrimSeparators(Node node)
