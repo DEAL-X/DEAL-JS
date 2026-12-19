@@ -7,20 +7,13 @@ class DEAL {
             throw new TypeError("DEAL.invoke expects a callable function.");
 
         const argumentMap = args == null ? {} : args;
-        // A namespace/receiver object can reach this parameter from host-bound
-        // calls. Only accept an actual string as a metadata path; Function.name
-        // is the safe fallback for methods whose receiver is an object.
-        const callableName = typeof fn.name === "string"
-            ? fn.name.replace(/^bound\s+/, "")
-            : "";
-        const functionName = (typeof functionNameHint === "string" ? functionNameHint : callableName)
-            .replace(/^bound\s+/, "");
+        // Namespace methods can be registered under their fully qualified name.
+        // Host-bound methods may not expose Function.name, so keep the compiler hint.
+        const callableName = typeof fn.name === "string" ? fn.name.replace(/^bound\s+/, "") : "";
+        const functionName = (typeof functionNameHint === "string" ? functionNameHint : callableName).replace(/^bound\s+/, "");
         let entry = application.Engine && functionName
             ? application.Engine.GetKeywordOrCommand(...functionName.split("."))
             : null;
-        // Object methods can be called through arbitrary namespace objects
-        // (for example outer.inner.add). Such receiver paths are not necessarily
-        // registered Engine namespaces, while the declared function name is.
         if (!entry && application.Engine && callableName && callableName !== functionName)
             entry = application.Engine.GetKeywordOrCommand(...callableName.split("."));
         const metadata = entry ? entry.MetaData : null;
