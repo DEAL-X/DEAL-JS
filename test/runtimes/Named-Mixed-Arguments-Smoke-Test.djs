@@ -4,7 +4,7 @@ use /deal/core;
 
 function sum(a, b = 10, c = 20) => a + b + c;
 
-const sumEntry = application.Engine.GetKeywordOrCommand("sum");
+const sumEntry = application.Engine.GetFunctionKeyword("sum");
 const sumMetadata = sumEntry ? sumEntry.MetaData : null;
 const hasParameters = sumMetadata ? sumMetadata.ContainsKey("parameters") : false;
 const sumParameters = hasParameters ? sumMetadata.Item("parameters") : null;
@@ -15,6 +15,9 @@ if (!secondParameter ||
     secondParameter.Item("name") !== "b" ||
     secondParameter.Item("default") !== 10)
     throw new Error("Assembler did not register the function parameter metadata.");
+
+if (application.Engine.GetFunctionKeyword("Sum") !== null)
+    throw new Error("Function keyword lookup must remain case-sensitive.");
 
 if (sum(2, 1, 4) !== 7) throw new Error("Positional calls must remain unchanged.");
 
