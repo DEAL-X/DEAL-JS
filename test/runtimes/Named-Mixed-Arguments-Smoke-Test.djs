@@ -43,6 +43,12 @@ if (subject.add !== addToReceiver) throw new Error("A function-valued object pro
 
 if (subject.add(2, c: 4) !== 26) throw new Error("Object method receiver was not preserved.");
 
+// A namespace object may be supplied as the metadata hint by a host-bound call.
+// It must not be treated as a string, and the declared function name remains a
+// valid fallback for resolving the registered parameter signature.
+if (DEAL.invoke(addToReceiver, { a: 2, c: 4 }, subject, subject) !== 26)
+    throw new Error("A namespace-object metadata hint was not handled safely.");
+
 const outer = { inner: subject };
 if (outer.inner.add(2, c: 4) !== 26) throw new Error("A nested object method receiver was not preserved.");
 
