@@ -124,6 +124,25 @@ catch (Exception error)
 
 try
 {
+    const string qualifiedFunctionSource = @"function NamespaceTest.files(paths, title = ""default"") {
+    return title;
+}";
+    var qualifiedFunctionOutput = engine.Compile(qualifiedFunctionSource, null)?.Content ?? string.Empty;
+    if (engine.Errors.Any() ||
+        !qualifiedFunctionOutput.Contains("NamespaceTest.files = function", StringComparison.Ordinal) ||
+        qualifiedFunctionOutput.Contains("function NamespaceTest.files", StringComparison.Ordinal))
+        throw new InvalidOperationException("A namespace-qualified function declaration must compile as a valid property assignment.");
+    Console.WriteLine("Namespace-qualified function declaration regression test: PASS");
+}
+catch (Exception error)
+{
+    failed++;
+    Console.Error.WriteLine("Namespace-qualified function declaration regression test: FAIL");
+    Console.Error.WriteLine(error);
+}
+
+try
+{
     FileCryptographRegression.Run();
 }
 catch (Exception error)
