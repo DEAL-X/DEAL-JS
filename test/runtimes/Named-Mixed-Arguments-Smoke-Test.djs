@@ -59,4 +59,14 @@ command sumCommand(a, b = 5) => a + b;
 
 if (sumCommand(a: 2) !== 7) throw new Error("Function-command metadata lookup failed.");
 
+// Namespace-qualified commands must register their parameter metadata too.
+command NamespaceTest = {};
+command NamespaceTest.files(paths, title = "default") => title;
+const namespaceEntry = application.Engine.GetKeywordOrCommand("NamespaceTest", "files");
+const namespaceMetadata = namespaceEntry ? namespaceEntry.MetaData : null;
+if (!namespaceMetadata || !namespaceMetadata.ContainsKey("parameters"))
+    throw new Error("Namespace-qualified command metadata was not registered.");
+if (NamespaceTest.files([], title: "named") !== "named")
+    throw new Error("Named arguments failed for a namespace-qualified command.");
+
 log success "This smoke test is done successfully!";
