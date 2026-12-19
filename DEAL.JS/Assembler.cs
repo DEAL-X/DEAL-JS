@@ -426,7 +426,7 @@ namespace MiMFa.Engine.DEAL.JS
                         if (item.ForceFirst.Is("("))
                         {
                             metadata = CreateFunctionMetadata(cname.Token.Value, item);
-                            if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                            if (lname == "function") Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                             else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
                             else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                             break;
