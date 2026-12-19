@@ -382,24 +382,16 @@ namespace MiMFa.Engine.DEAL.JS
                         if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
                         else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
-                        var functionBody = cname.Last.Count > 1 && walker.PeekProcedure()?.Is(AssignSigns) != true ? null :
-                            walker.PeekProcedure()?.Is(AssignSigns) == true ?
-                                Engine.CreateReturnedBlockNode(
-                                    NormalSectionAssembleNode(
-                                        MoveToStartProcedure(ref walker)
-                                    )
-                                ) :
-                                AssembleNode(walker);
-                        if (cname.Value.Contains("."))
-                            return Engine.CreateDefineIdentifierNode(
-                                cname.Value,
-                                node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend)
-                                    .Add(parameterList, functionBody),
-                                ""
-                            );
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                             cname.Add(parameterList),
-                            functionBody
+                            cname.Last.Count > 1 && walker.PeekProcedure()?.Is(AssignSigns) != true ? null :
+                                    walker.PeekProcedure()?.Is(AssignSigns) == true ?
+                                        Engine.CreateReturnedBlockNode(
+                                            NormalSectionAssembleNode(
+                                                    MoveToStartProcedure(ref walker)
+                                            )
+                                        ) :
+                                        AssembleNode(walker)
                         );
                     }
                     else
