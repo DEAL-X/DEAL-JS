@@ -63,7 +63,7 @@ class DEAL {
             } else if (arrow >= 0) parameterText = signature.slice(0, arrow).trim();
             else return [];
             return parameterText.split(",").map(parameter =>
-                parameter.trim().replace(/^\\.\\.\\./, "").split("=")[0].trim()
+                parameter.trim().replace(/^\.\.\./, "").split("=")[0].trim()
             ).filter(name => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)).map(name => ({ name }));
         };
 
