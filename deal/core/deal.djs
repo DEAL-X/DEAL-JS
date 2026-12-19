@@ -38,39 +38,30 @@ class DEAL {
                 return collection.Item(index);
             return collection[index];
         };
-        // If a callable has no registered Engine metadata (for example an
-        // anonymous or dynamically assigned function), recover simple formal
-        // parameter names from its JavaScript signature.
+        // Recover simple formal parameter names when Engine metadata is unavailable.
         const inferParameters = callable => {
             let signature;
             try { signature = Function.prototype.toString.call(callable); }
             catch (_) { return []; }
+            const arrow = signature.indexOf("=>");
             const open = signature.indexOf("(");
             let parameterText = "";
-            if (open >= 0) {
-                let depth = 0;
-                let quote = "";
-                let escaped = false;
+            if (open >= 0 && (arrow < 0 || open < arrow)) {
+                let depth = 0, quote = "", escaped = false;
                 for (let i = open; i < signature.length; i++) {
                     const character = signature[i];
                     if (quote) {
                         if (escaped) escaped = false;
-                        else if (character === "\\\\") escaped = true;
+                        else if (character === "\\") escaped = true;
                         else if (character === quote) quote = "";
                         continue;
                     }
-                    if (character === "\\"" || character === "'" || character === "`") { quote = character; continue; }
+                    if (character === "\"" || character === "'" || character.charCodeAt(0) === 96) { quote = character; continue; }
                     if (character === "(") depth++;
-                    else if (character === ")" && --depth === 0) {
-                        parameterText = signature.slice(open + 1, i);
-                        break;
-                    }
+                    else if (character === ")" && --depth === 0) { parameterText = signature.slice(open + 1, i); break; }
                 }
-            } else {
-                const arrow = signature.indexOf("=>");
-                if (arrow < 0) return [];
-                parameterText = signature.slice(0, arrow).trim();
-            }
+            } else if (arrow >= 0) parameterText = signature.slice(0, arrow).trim();
+            else return [];
             return parameterText.split(",").map(parameter =>
                 parameter.trim().replace(/^\\.\\.\\./, "").split("=")[0].trim()
             ).filter(name => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)).map(name => ({ name }));
