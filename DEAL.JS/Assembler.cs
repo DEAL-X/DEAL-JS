@@ -398,6 +398,16 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
                         else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
+                        else if (next?.Is("(") == true)
+                        {
+                            var index = walker.Index;
+                            var parameterList = AssembleNode(walker);
+                            walker.Index = index;
+                            Engine?.SetFunctionCommand(
+                                cname.Update(cname.Token.Type | TokenType.FunctionKeyword),
+                                CreateFunctionMetadata(cname.Token.Value, parameterList)
+                            );
+                        }
                         else Engine?.SetDefinitionCommand(cname);
                         if (next?.Is(TokenType.Middle | TokenType.Symbol) == true)
                             walker.Walk();
