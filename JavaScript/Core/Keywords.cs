@@ -94,7 +94,14 @@ namespace MiMFa.Engine.JavaScript
 
         public virtual bool Set(Node node, object metaData = null) => Set(node.Token.Value, node, metaData);
         public virtual bool Set(string key, Node node, object metaData = null) => Set(key, node.Token.Value, node.Token.Type, node.Location, metaData);
-        public virtual bool Set(string name, TokenType type, int location, object metaData = null) => Set(name, name, type, location, metaData);
+        public virtual bool Set(string name, TokenType type, int location, object metaData = null)
+        {
+            string[] names = name.Split('.');
+            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
+            for (int i = 0; i < names.Length; i++)
+                list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
+            return Set(name, name, type, location, metaData);
+        }
         public virtual bool Set(string key, string name, TokenType type, int location, object metaData = null)
         {
             if (key == null) return false;

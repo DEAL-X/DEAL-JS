@@ -373,12 +373,13 @@ namespace MiMFa.Engine.DEAL.JS
                         else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
                         next = walker.PeekProcedure();
                     }
+                    object metadata = null;
                     if (next?.Is("(") == true && !cname.Value.Contains("."))
                     {
                         // Assemble the parameter list before registering the callable so
                         // its signature is stored with the existing Engine keyword entry.
                         var parameterList = AssembleNode(walker);
-                        var metadata = CreateFunctionMetadata(cname.Token.Value, parameterList);
+                        metadata = CreateFunctionMetadata(cname.Token.Value, parameterList);
                         if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
                         else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
@@ -413,13 +414,22 @@ namespace MiMFa.Engine.DEAL.JS
                                 TokenType.Scope,
                                 NodeType.BlockStructure,
                                 Engine.CreateNode(
-                                    node.Token.Value.EndsWith("*") ? "yield" : "return",
+                                    System.Text.RegularExpressions.Regex.IsMatch(m.Children[1].Value, "return|yield")?null:node.Token.Value.EndsWith("*") ? "yield" : "return",
                                     TokenType.Statement,
                                     NodeType.Line,
                                     m.Children[1].Children.ToArray()
                                 )
                             );
                             m = Engine.CreateNode(node.Token.Value, TokenType.Statement, NodeType.Region | NodeType.Line, m);
+                        }
+                    foreach (var item in m.Children)
+                        if (item.ForceFirst.Is("("))
+                        {
+                            metadata = CreateFunctionMetadata(cname.Token.Value, item);
+                            if (lname == "function") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                            else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
+                            else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                            break;
                         }
                     return Engine.CreateDefineIdentifierNode(cname.Token.Value, m, cname.Value.Contains(".") ? "" : "var");
 
@@ -875,7 +885,6 @@ namespace MiMFa.Engine.DEAL.JS
 
             return null;
         }
-
         private Node AssembleFunctionInvocation(Node callee, Node argumentList, string receiverName)
         {
             if (callee == null || argumentList == null || !argumentList.Is(NodeType.BlockStructure) || !argumentList.Token.Is("("))
@@ -942,7 +951,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (properties.Count > 0) properties[properties.Count - 1] = Engine.TrimSeparators(properties[properties.Count - 1]);
 
             var argumentObject = Engine.CreateBlockNode(properties.ToArray());
-            var metadataNameNode = Engine.CreateNode(metadataName, TokenType.StringData);
+            var metadataNameNode = Engine.CreateNode(string.IsNullOrWhiteSpace(metadataName)? metadataName : $"\"{metadataName}\"", TokenType.StringData);
             return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
         private bool IsNamedArgumentKey(Node node)
@@ -952,14 +961,12 @@ namespace MiMFa.Engine.DEAL.JS
                     node.Token.Value ?? "",
                     @"^[A-Za-z_$][A-Za-z0-9_$]*$");
         }
-
         private bool ContainsTernaryOperator(Node node)
         {
             if (node == null) return false;
             if (node.Is("?")) return true;
             return node.Children != null && node.Children.Any(ContainsTernaryOperator);
         }
-
         private bool TryGetNamedArgumentValue(Node node, out Node value)
         {
             value = null;
