@@ -380,7 +380,7 @@ namespace MiMFa.Engine.DEAL.JS
                         // its signature is stored with the existing Engine keyword entry.
                         var parameterList = AssembleNode(walker);
                         metadata = CreateFunctionMetadata(cname.Token.Value, parameterList);
-                        if (lname == "function") Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                        if (lname == "function") Engine?.SetFunctionKeyword(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
                         else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
@@ -397,7 +397,7 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     else
                     {
-                        if (lname == "function") Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
+                        if (lname == "function") Engine?.SetFunctionKeyword(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
                         else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
                         else Engine?.SetDefinitionCommand(cname);
                         if (next?.Is(TokenType.Middle | TokenType.Symbol) == true)
@@ -426,7 +426,7 @@ namespace MiMFa.Engine.DEAL.JS
                         if (item.ForceFirst.Is("("))
                         {
                             metadata = CreateFunctionMetadata(cname.Token.Value, item);
-                            if (lname == "function") Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                            if (lname == "function") Engine?.SetFunctionKeyword(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                             else if (lname == "def") Engine?.Keywords.Set(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
                             else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                             break;
