@@ -373,7 +373,7 @@ namespace MiMFa.Engine.DEAL.JS
                         else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
                         next = walker.PeekProcedure();
                     }
-                    if (next?.Is("(") == true && !cname.Value.Contains("."))
+                    if (next?.Is("(") == true)
                     {
                         // Assemble the parameter list before registering the callable so
                         // its signature is stored with the existing Engine keyword entry.
