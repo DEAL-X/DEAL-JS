@@ -43,6 +43,12 @@ if (subject.add !== addToReceiver) throw new Error("A function-valued object pro
 
 if (subject.add(2, c: 4) !== 26) throw new Error("Object method receiver was not preserved.");
 
+// A namespace object may be supplied as the metadata hint by a host-bound call.
+// It must not be treated as a string, and the declared function name remains a
+// valid fallback for resolving the registered parameter signature.
+if (DEAL.invoke(addToReceiver, { a: 2, c: 4 }, subject, subject) !== 26)
+    throw new Error("A namespace-object metadata hint was not handled safely.");
+
 const outer = { inner: subject };
 if (outer.inner.add(2, c: 4) !== 26) throw new Error("A nested object method receiver was not preserved.");
 
@@ -52,5 +58,15 @@ if (h j k add(2, c: 4) !== 26) throw new Error("A whitespace-qualified object me
 command sumCommand(a, b = 5) => a + b;
 
 if (sumCommand(a: 2) !== 7) throw new Error("Function-command metadata lookup failed.");
+
+// Namespace-qualified commands must register their parameter metadata too.
+command NamespaceTest = {};
+command NamespaceTest.files(paths, title = "default") => title;
+const namespaceEntry = application.Engine.GetKeywordOrCommand("NamespaceTest", "files");
+const namespaceMetadata = namespaceEntry ? namespaceEntry.MetaData : null;
+if (!namespaceMetadata || !namespaceMetadata.ContainsKey("parameters"))
+    throw new Error("Namespace-qualified command metadata was not registered.");
+if (NamespaceTest.files([], title: "named") !== "named")
+    throw new Error("Named arguments failed for a namespace-qualified command.");
 
 log success "This smoke test is done successfully!";
