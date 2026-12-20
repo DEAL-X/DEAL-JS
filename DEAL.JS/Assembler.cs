@@ -1284,18 +1284,13 @@ namespace MiMFa.Engine.DEAL.JS
                 before != null &&
                 (
                     (
-                        !before.Is(TokenType.Start | TokenType.Scope) //&&
-                                                                      //!Engine.IsOrganizers(before)
+                        !before.Is(TokenType.Start | TokenType.Scope)
                     )
                     &&
                     (
                         next == null ||
                         !next.Is(AssignSigns) &&
-                        !next.Is(TokenType.ConcatenatorSymbol) //&& 
-                                                               //(
-                                                               //    next.Is(TTType.Su) ||
-                                                               //    Engine.IsDelimiters(next)
-                                                               //)
+                        !next.Is(TokenType.ConcatenatorSymbol)
                     )
                 )
             )

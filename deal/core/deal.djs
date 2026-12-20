@@ -1,6 +1,6 @@
 // Runtime support for named and mixed function arguments.
 // The Assembler stores each declared callable's signature in the Engine's
-// existing Keywords/Commands MetaData entry. No parallel metadata registry is used.
+// dedicated FunctionKeywords/Commands MetaData entry. Function keywords preserve case.
 class DEAL {
     static invoke(fn, args = [], receiver = undefined, functionNameHint = undefined) {
         if (typeof fn !== "function")
@@ -12,10 +12,10 @@ class DEAL {
         const callableName = typeof fn.name === "string" ? fn.name.replace(/^bound\s+/, "") : "";
         const functionName = (typeof functionNameHint === "string" ? functionNameHint : callableName).replace(/^bound\s+/, "");
         let entry = application.Engine && functionName
-            ? application.Engine.GetKeywordOrCommand(...functionName.split("."))
+            ? application.Engine.GetFunctionKeywordOrCommand(...functionName.split("."))
             : null;
         if (!entry && application.Engine && callableName && callableName !== functionName)
-            entry = application.Engine.GetKeywordOrCommand(...callableName.split("."));
+            entry = application.Engine.GetFunctionKeywordOrCommand(...callableName.split("."));
         const metadata = entry ? entry.MetaData : null;
         // ClearScript exposes .NET Dictionary/List values through ContainsKey
         // and Item(...), not necessarily through JavaScript bracket indexing.

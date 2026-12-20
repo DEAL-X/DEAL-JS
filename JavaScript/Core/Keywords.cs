@@ -34,7 +34,7 @@ namespace MiMFa.Engine.JavaScript
                 else return new Keywords(Name, Type, Locality) { MetaData = MetaData };
             if (TryGetValue(keysHierarchy[0], out var k))
             {
-                var n = k.Get(keysHierarchy.Skip(1).ToArray());
+                var n = k.Get(type, keysHierarchy.Skip(1).ToArray());
                 if (n != null)
                 {
                     var result = new Keywords(Name, Type, Locality) { MetaData = n.MetaData };
