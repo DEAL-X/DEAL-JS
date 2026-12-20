@@ -14,7 +14,6 @@ namespace MiMFa.Engine.DEAL.JS
     {
         public Keywords ActionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
         public Keywords FunctionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
-        public Keywords FunctionKeywords { get; } = new Keywords("", TokenType.Unknown, -1);
         public Keywords DefinitionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -67,11 +66,11 @@ namespace MiMFa.Engine.DEAL.JS
             List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
             for (int i = 0; i < names.Length; i++)
                 list.Add(new KeyValuePair<string, string>(names[i], names[i]));
-            return FunctionKeywords.Set(node.Token.Type, node.Location, metadata, list.ToArray());
+            return Keywords.Set(node.Token.Type, node.Location, metadata, list.ToArray());
         }
         public virtual Keywords GetFunctionKeyword(params string[] namesHierarchy)
         {
-            return FunctionKeywords.Get(TokenType.FunctionKeyword, namesHierarchy);
+            return Keywords.Get(TokenType.FunctionKeyword, namesHierarchy);
         }
 
         public virtual bool SetFunctionCommand(Node node, object metadata = null)
