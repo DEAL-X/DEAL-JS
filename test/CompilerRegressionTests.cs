@@ -106,6 +106,23 @@ foreach (var inputPath in inputs)
 
 try
 {
+    const string unicodeEscapeSource = @"const control = ""\u001b""; const symbol = ""\u{1F600}"";";
+    var unicodeEscapeOutput = engine.Compile(unicodeEscapeSource, null)?.Content ?? string.Empty;
+    if (engine.Errors.Any() ||
+        !unicodeEscapeOutput.Contains("\\u001b", StringComparison.Ordinal) ||
+        !unicodeEscapeOutput.Contains("😀", StringComparison.Ordinal))
+        throw new InvalidOperationException("JavaScript hexadecimal and Unicode escapes were not decoded correctly.");
+    Console.WriteLine("JavaScript Unicode string escape regression test: PASS");
+}
+catch (Exception error)
+{
+    failed++;
+    Console.Error.WriteLine("JavaScript Unicode string escape regression test: FAIL");
+    Console.Error.WriteLine(error);
+}
+
+try
+{
     const string declarationSource = @"function createMcpSender() {
     const requestFetch = function (url) { return url; };
     return function send() { return requestFetch(""https://example.com/mcp""); };
@@ -252,6 +269,35 @@ static void RunResourceAddressRegressionTests()
         AssertAddress("https://example.com/lib/file",
             resource.Normalize("example.com/lib/file"),
             "host-like remote address");
+        AssertAddress("https://localhost:5000/api",
+            resource.Normalize("localhost:5000/api"),
+            "localhost with explicit port");
+        AssertAddress("https://127.0.0.1:5000/api",
+            resource.Normalize("127.0.0.1:5000/api"),
+            "IPv4 address with explicit port");
+        AssertAddress("https://[::1]:5000/api",
+            resource.Normalize("[::1]:5000/api"),
+            "IPv6 address with explicit port");
+        AssertAddress("data:text/html,%3Ctitle%3EDEAL%3C/title%3E",
+            resource.Normalize("data:text/html,%3Ctitle%3EDEAL%3C/title%3E"),
+            "data URI");
+        AssertAddress("about:blank", resource.Normalize("about:blank"), "about URI");
+        AssertAddress("mailto:user@example.com", resource.Normalize("mailto:user@example.com"), "mailto URI");
+        AssertAddress("ftp://example.com/files/archive.zip",
+            resource.Normalize("ftp://example.com/files/archive.zip"), "FTP URI");
+        AssertAddress("ws://localhost:8080/socket",
+            resource.Normalize("ws://localhost:8080/socket"), "WebSocket URI");
+        AssertAddress("wss://example.com/socket",
+            resource.Normalize("wss://example.com/socket"), "secure WebSocket URI");
+        AssertAddress("blob:https://example.com/12345678-1234-1234-1234-123456789012",
+            resource.Normalize("blob:https://example.com/12345678-1234-1234-1234-123456789012"),
+            "blob URI");
+        AssertAddress("ftp://cdn.example.com/lib/file.js",
+            resource.Normalize("//cdn.example.com/lib/file.js", "ftp://example.com/app/main.djs"),
+            "protocol-relative address inherits a non-HTTP URI scheme");
+        AssertAddress("ftp://example.com/app/modules/dep.djs",
+            resource.Normalize("./modules/dep.djs", "ftp://example.com/app/main.djs"),
+            "relative address resolves against a non-HTTP URI base");
 
         var externalFile = Path.Combine(sandbox, "external space", "資料.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(externalFile)!);
