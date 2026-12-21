@@ -12,10 +12,10 @@ class DEAL {
         const callableName = typeof fn.name === "string" ? fn.name.replace(/^bound\s+/, "") : "";
         const functionName = (typeof functionNameHint === "string" ? functionNameHint : callableName).replace(/^bound\s+/, "");
         let entry = application.Engine && functionName
-            ? application.Engine.GetFunctionKeywordOrCommand(...functionName.split("."))
+            ? application.Engine.GetKeywordOrCommand(...functionName.split("."))
             : null;
         if (!entry && application.Engine && callableName && callableName !== functionName)
-            entry = application.Engine.GetFunctionKeywordOrCommand(...callableName.split("."));
+            entry = application.Engine.GetKeywordOrCommand(...callableName.split("."));
         const metadata = entry ? entry.MetaData : null;
         // ClearScript exposes .NET Dictionary/List values through ContainsKey
         // and Item(...), not necessarily through JavaScript bracket indexing.

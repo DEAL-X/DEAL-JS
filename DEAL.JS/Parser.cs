@@ -312,7 +312,7 @@ namespace MiMFa.Engine.DEAL.JS
             switch (token.Value.ToLower())
             {
                 case "delete":
-                    if (walker.Current?.Is(",", "from") == true)
+                    if (walker.Front?.Is(",", "from") == true)
                     {
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                         yield break;
@@ -320,7 +320,7 @@ namespace MiMFa.Engine.DEAL.JS
                     token.Update(TokenType.Statement);
                     break;
                 case "insert":
-                    if (walker.Current?.Is(",", "in", "into") == true)
+                    if (walker.Front?.Is(",", "in", "into") == true)
                     {
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                         yield break;

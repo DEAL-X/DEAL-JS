@@ -52,7 +52,7 @@ namespace MiMFa.Engine.DEAL.JS
             }
             walker.MoveToProcedure();
             if (this.SwitchToken != null)
-                if (Regex.IsMatch(walker.Current, @"[{}\[\]()""'`;:,]", RegexOptions.CultureInvariant))
+                if (Regex.IsMatch(walker.Front, @"[{}\[\]()""'`;:,]", RegexOptions.CultureInvariant))
                 {
                     this.SwitchToken = null;
                     this.SwitchPath = false;
@@ -64,14 +64,14 @@ namespace MiMFa.Engine.DEAL.JS
                     this.SwitchToken = null;
                     this.SwitchPath = false;
                     var next = walker.Peek(1);
-                    var strict = (walker.Current == "@" && (next == "\"" || next == "'" || next == "`"));
+                    var strict = (walker.Front == "@" && (next == "\"" || next == "'" || next == "`"));
                     if ((type & TokenType.StringData) != 0)
-                        if (strict || walker.Current == "\"" || walker.Current == "'" || walker.Current == "`")
+                        if (strict || walker.Front == "\"" || walker.Front == "'" || walker.Front == "`")
                         {
                             var token = TokenizeString(walker, walker.Position, strict);
                             return GetAcceptedToken(type, token.Value, token.Position);
                         }
-                        else if (!isPathAddress && walker.Current == "/" && next != "/" && next != "*")
+                        else if (!isPathAddress && walker.Front == "/" && next != "/" && next != "*")
                         {
                             var p = walker.Walk() + string.Join("", walker.WalkUntil(c => Regex.IsMatch(c, "/", RegexOptions.CultureInvariant) && (walker.Peek(-1) != "\\" || walker.Peek(-2) == "\\")));
                             p += walker.Walk() + string.Join("", walker.WalkWhile(c => Regex.IsMatch(c, "[gimsuy]", RegexOptions.IgnoreCase)));
@@ -81,13 +81,13 @@ namespace MiMFa.Engine.DEAL.JS
                 }
             var switchNameSpace = this.SwitchNamespace;
             if (this.SwitchNamespace) this.SwitchNamespace = false;
-            if (walker.Current == "." && !walker.PeekProcedure().StartsWith("...")) this.SwitchNamespace = true;
-            else if (!switchNameSpace && walker.Current != null)
+            if (walker.Front == "." && !walker.PeekProcedure().StartsWith("...")) this.SwitchNamespace = true;
+            else if (!switchNameSpace && walker.Front != null)
             {
                 var location = walker.Position;
                 var position = walker.Index;
 
-                if (walker.Current == "#")
+                if (walker.Front == "#")
                 {
                     var w = string.Concat(walker.PeekUntil(ch => Regex.IsMatch(ch.ToString(), "[^\\w\\.$#\\s:|]", RegexOptions.CultureInvariant)).ToArray());
                     w = Regex.Match(w, @"^#[\w\.$]+(:\s*[\w|]*)*", RegexOptions.CultureInvariant).Value;
@@ -130,12 +130,12 @@ namespace MiMFa.Engine.DEAL.JS
                     case "reserve":
                         walker.Move(word.Length);
                         walker.MoveToProcedure();
-                        var key = walker.Current == "#" ? TokenizeCode(walker)?.Value : string.Join("", walker.WalkUntil(c => Regex.IsMatch(c, "[\\s=;,]", RegexOptions.CultureInvariant)));
+                        var key = walker.Front == "#" ? TokenizeCode(walker)?.Value : string.Join("", walker.WalkUntil(c => Regex.IsMatch(c, "[\\s=;,]", RegexOptions.CultureInvariant)));
                         if (!string.IsNullOrEmpty(key))
                         {
                             walker.MoveToProcedure();
                             this.SwitchToken = TokenType.IdentifierKeyword;
-                            var m = Regex.IsMatch(walker.Current, "[,;\n]", RegexOptions.CultureInvariant) ? walker.Walk() : TokenizeCode(walker)?.Value;
+                            var m = Regex.IsMatch(walker.Front, "[,;\n]", RegexOptions.CultureInvariant) ? walker.Walk() : TokenizeCode(walker)?.Value;
                             this.SwitchToken = null;
                             if (!string.IsNullOrEmpty(m))
                             {
@@ -184,7 +184,7 @@ namespace MiMFa.Engine.DEAL.JS
                         break;
                 }
 
-                var current = walker.Current;
+                var current = walker.Front;
                 if (current != null)
                 {
                     location = walker.Position;
@@ -303,7 +303,7 @@ namespace MiMFa.Engine.DEAL.JS
                         int sind = walker.Index;
                         walker.Move(3);
                         string tech = "";
-                        if (!string.IsNullOrWhiteSpace(walker.Current))
+                        if (!string.IsNullOrWhiteSpace(walker.Front))
                             tech = string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"\w")));
                         var value = string.Concat(walker.WalkUntil(ch => ch == "`" && walker.Peek(1) == "`" && walker.Peek(2) == "`"));
                         if (string.IsNullOrWhiteSpace(value) || !value.Contains("\n"))

@@ -22,7 +22,7 @@ namespace MiMFa.Engine.JavaScript
         public virtual Keywords FirstLeaf() => Count > 0 ? this.First().Value ?? this : this;
         public virtual Keywords LastLeaf() => Count > 0 ? Values.Last()?.LastLeaf() ?? this : this;
         public virtual int Depth() => Count > 0 ? Values.Select(v => v?.Depth() ?? 0).Max() + 1 : 0;
-        public virtual string Namespace(int index = 0, string separator = ".") => index < Count ? string.Join(separator, Name, Values.ElementAt(index)?.Namespace(index, separator)) : Name;
+        public virtual string Namespace(int index = 0, string separator = ".") => index < Count ? string.Join(string.IsNullOrWhiteSpace(Name)? "":separator, Name, Values.ElementAt(index)?.Namespace(index, separator)) : Name;
 
         public virtual bool Has(params string[] keysHierarchy) => Get(keysHierarchy) != null;
         public virtual bool Has(string name, TokenType type) => Get(name, type) != null;
@@ -128,8 +128,12 @@ namespace MiMFa.Engine.JavaScript
                 this[keyNames[0].Key].Locality = location;
                 this[keyNames[0].Key].MetaData = metaData;
             }
-            else this[keyNames[0].Key] = new Keywords(keyNames[0].Value, type, location) { MetaData = metaData };
-            if (keyNames.Length == 1) return true;
+            else this[keyNames[0].Key] = new Keywords(keyNames[0].Value, type, location);
+            if (keyNames.Length == 1)
+            {
+                this[keyNames[0].Key].MetaData = metaData;
+                return true;
+            }
             return this[keyNames[0].Key].Set(type, location, metaData, keyNames.Skip(1).ToArray());
         }
         public virtual bool Set(Keywords keyword)

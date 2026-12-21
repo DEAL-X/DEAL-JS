@@ -12,7 +12,7 @@ namespace MiMFa.Engine.JavaScript
         {
             walker.MoveToProcedure();
             var location = walker.Position;
-            var current = walker.Current;
+            var current = walker.Front;
             if (current == null) return new Token();
             var next = walker.Peek(1);
             var word = string.Concat(walker.PeekUntil(ch => Regex.IsMatch(ch.ToString(), @"[^\w0-9_$]", RegexOptions.CultureInvariant)).ToArray());
@@ -230,7 +230,7 @@ namespace MiMFa.Engine.JavaScript
                     case "!": case "...":
                         return new Token(TokenType.Prefix | TokenType.Symbol, sign, location);
                     case "++": case "--":
-                        return new Token(Regex.IsMatch(walker.Current??"","\\b")? TokenType.Prefix | TokenType.Symbol: TokenType.Suffix | TokenType.Symbol, sign, location);
+                        return new Token(Regex.IsMatch(walker.Front??"","\\b")? TokenType.Prefix | TokenType.Symbol: TokenType.Suffix | TokenType.Symbol, sign, location);
                     case ".": case "?.": case "!.":
                         return new Token(TokenType.ConcatenatorSymbol, sign, location);
                     case ",":

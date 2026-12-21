@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using MiMFa.Core.Resources;
+using System.Linq;
 
 namespace MiMFa.Engine.JavaScript
 {
@@ -36,6 +37,10 @@ namespace MiMFa.Engine.JavaScript
             Transfer?.Final();
             base.Dispose();
         }
+
+        public virtual bool SetKeyword(Node node, object metadata = null) => Keywords.Set(node.Token.Type, node.Location, metadata, node.Token.Value.Split('.').Select(n => new KeyValuePair<string, string>(n, n)).ToArray());
+        public virtual Keywords GetKeyword(string name) => Keywords.Get(name.Split('.'));
+        public virtual Keywords GetKeyword(string name, TokenType type) => Keywords.Get(type, name.Split('.'));
 
         public virtual bool IsIndependent(Node node) => !node.Is(NodeType.BlockStructure, NodeType.CallStructure, NodeType.DefineStructure) && node.Is(NodeType.Program, NodeType.Structure, NodeType.Independ);
         public virtual bool IsDependent(Node node) => node.Is(NodeType.Append, NodeType.Prepend, NodeType.Depend, NodeType.Chunk, NodeType.BlockStructure, NodeType.CallStructure, NodeType.DefineStructure);

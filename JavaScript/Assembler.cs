@@ -144,7 +144,6 @@ namespace MiMFa.Engine.JavaScript
 
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
-            Node newnode;
             switch (node.Token.Value)
             {
                 case "get":
@@ -177,9 +176,9 @@ namespace MiMFa.Engine.JavaScript
                     if (node.Token.Value == "case") node.AddRange(AssembleNode(walker), walker.WalkProcedure().Update(NodeType.Chunk));
                     else node.AddRange(walker.WalkProcedure().Update(NodeType.Chunk));
                     var items = walker.MapUntil(() =>
-                            walker.Current == null ||
-                            walker.Current.Is("case", "default") ||
-                            walker.Current.Is(TokenType.End | TokenType.Scope),
+                            walker.Front == null ||
+                            walker.Front.Is("case", "default") ||
+                            walker.Front.Is(TokenType.End | TokenType.Scope),
                         () => SectionAssembleNode(walker)).ToArray();
                     if (items.Length > 0) return node.Add(new Node(null, NodeType.BlockStructure, items));
                     else return node.Update(node.Type & ~NodeType.Line);
@@ -277,7 +276,7 @@ namespace MiMFa.Engine.JavaScript
         {
             if (node.Is(TokenType.Start | TokenType.Scope))
             {
-                var before = walker.PeekProcedure(-2);
+                var before = walker.ProcedureBefore;
                 if (before != null &&
                         !before.Is(TokenType.End, TokenType.Statement, TokenType.Keyword, TokenType.TerminatorSymbol, TokenType.ConcatenatorSymbol) &&
                         !before.Is("=>")
@@ -290,7 +289,7 @@ namespace MiMFa.Engine.JavaScript
 
                 bool noBreak = node.Is("(");
                 Location++;
-                while (walker.Current != null && !walker.Current.Is(TokenType.End | TokenType.Scope))
+                while (walker.Front != null && !walker.Front.Is(TokenType.End | TokenType.Scope))
                 {
                     var n = CompactAssembleNode(walker);
                     if (n != null && !n.Is(NodeType.None))
