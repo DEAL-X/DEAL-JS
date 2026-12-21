@@ -295,6 +295,14 @@ static void RunResourceAddressRegressionTests()
         AssertAddress("ftp://cdn.example.com/lib/file.js",
             resource.Normalize("//cdn.example.com/lib/file.js", "ftp://example.com/app/main.djs"),
             "protocol-relative address inherits a non-HTTP URI scheme");
+        AssertAddress("https://cdn.example.com/lib/file.js",
+            resource.Normalize("//cdn.example.com/lib/file.js"),
+            "protocol-relative host address uses the default HTTPS scheme");
+        if (!resource.IsAbsolute("data:text/html,DEAL") ||
+            !resource.IsAbsolute("https://example.com/") ||
+            !resource.IsAbsolute("localhost:5000") ||
+            resource.IsAbsolute("deal/core"))
+            throw new InvalidOperationException("Universal absolute-address detection did not distinguish URIs, hosts, and relative paths.");
         AssertAddress("ftp://example.com/app/modules/dep.djs",
             resource.Normalize("./modules/dep.djs", "ftp://example.com/app/main.djs"),
             "relative address resolves against a non-HTTP URI base");
