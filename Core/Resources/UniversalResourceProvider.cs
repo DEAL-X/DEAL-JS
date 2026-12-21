@@ -49,6 +49,7 @@ namespace MiMFa.Core.Resources
             if (path.StartsWith("//", StringComparison.Ordinal))
             {
                 var scheme = GetUriScheme(remoteBase) ?? GetUriScheme(RootAddress);
+                if (scheme == null && IsHostAddress(path.Substring(2))) scheme = Uri.UriSchemeHttps;
                 if (scheme == null) return base.Normalize(path, basePath);
                 if (!Uri.TryCreate(scheme + ":" + path, UriKind.Absolute, out var protocolRelative))
                     throw new UriFormatException($"Invalid scheme-relative resource URI: {path}");
