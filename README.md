@@ -957,7 +957,7 @@ Consider records be [
 ];
 
 // Sort by a descending, then b ascending; skip one and take two.
-Consider middle be records order by a des, b asc, limit 1, 2;
+Consider middle be records order by a des, b asc, limit 2, 1;
 Print middle;
 
 // Filter first, then order and take one result.
@@ -969,7 +969,7 @@ Consider large be [7, 5, 1, 3, 6, 5, 9, 1] where > 5;
 Print large;
 ```
 
-The `limit offset, count` form is useful for paging. `order by` accepts multiple keys and direction markers (`asc` / `des`). A `where` condition can compare a scalar array item directly or refer to properties on records. See [Lesson 02](Samples/tutorials/02-Collections-Where-Order-Limit.djs) for annotated examples and [Lesson 03](Samples/tutorials/03-Select-Collect-Distinct.djs) for `select`, `collect`, and `distinct by`.
+The `limit count, offset` form is useful for paging. `order by` accepts multiple keys and direction markers (`asc` / `des`). A `where` condition can compare a scalar array item directly or refer to properties on records. See [Lesson 02](Samples/tutorials/02-Collections-Where-Order-Limit.djs) for annotated examples and [Lesson 03](Samples/tutorials/03-Select-Collect-Distinct.djs) for `select`, `collect`, and `distinct by`.
 
 ### Other syntax families
 
