@@ -12,6 +12,15 @@ namespace MiMFa.Core.Resources
         /// <summary>The remote URI currently being compiled, used to resolve nested relative USE statements.</summary>
         public string CurrentRemoteAddress { get; set; }
 
+        public override bool IsAbsolute(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            path = path.Trim();
+            if (IsDrivePath(path)) return base.IsAbsolute(path);
+            return (HasUriScheme(path) && Uri.TryCreate(path, UriKind.Absolute, out _)) ||
+                   IsHostAddress(path) || base.IsAbsolute(path);
+        }
+
         public override string Normalize(string path, string basePath = null)
         {
             if (string.IsNullOrWhiteSpace(path)) return path;
