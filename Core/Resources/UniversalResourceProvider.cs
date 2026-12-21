@@ -151,20 +151,18 @@ namespace MiMFa.Core.Resources
                        (remainder[0] == ':' && IsPort(remainder.Substring(1)));
             }
 
-            bool hasPort = false;
             int colon = authority.LastIndexOf(':');
             if (colon >= 0)
             {
                 string port = authority.Substring(colon + 1);
                 if (!IsPort(port)) return false;
                 authority = authority.Substring(0, colon);
-                hasPort = true;
             }
 
             int userInfo = authority.LastIndexOf('@');
             if (userInfo >= 0) authority = authority.Substring(userInfo + 1);
             if (Uri.CheckHostName(authority) == UriHostNameType.Unknown) return false;
-            return hasPort || authority.IndexOf('.') >= 0 ||
+            return authority.IndexOf('.') >= 0 ||
                    string.Equals(authority, "localhost", StringComparison.OrdinalIgnoreCase);
         }
 
