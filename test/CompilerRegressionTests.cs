@@ -348,10 +348,10 @@ static void RunResourceAddressRegressionTests()
         {
             var resolver = typeof(Browser).GetMethod("ResolveAddress", BindingFlags.Instance | BindingFlags.NonPublic);
             if (resolver == null) throw new InvalidOperationException("The browser address resolver is unavailable.");
-            var localUrl = (string)resolver.Invoke(browser, new object[] { externalFile, null });
+            var localUrl = (string)resolver.Invoke(browser, new object[] { externalFile, null })!;
             AssertAddress(new Uri(Path.GetFullPath(externalFile)).AbsoluteUri, localUrl,
                 "browser local paths are converted to file URIs");
-            var dataUrl = (string)resolver.Invoke(browser, new object[] { "data:text/html,DEAL", null });
+            var dataUrl = (string)resolver.Invoke(browser, new object[] { "data:text/html,DEAL", null })!;
             AssertAddress("data:text/html,DEAL", dataUrl, "browser data URI remains unchanged");
         }
     }
