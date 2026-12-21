@@ -180,7 +180,7 @@ namespace MiMFa.Engine.JavaScript
         protected virtual Token TokenizeString(CodeWalker walker, Position location, bool strict = false)
         {
             var quote = walker.Walk();
-            if(strict) quote = walker.Walk();
+            if (strict) quote = walker.Walk();
             var value = "";
             var escaped = false;
             var escapechar = (this.Engine?.Options?.Escape ?? "\\")[0].ToString();
@@ -189,30 +189,80 @@ namespace MiMFa.Engine.JavaScript
                 var ch = walker.Walk();
                 if (escaped)
                 {
-                    value += Regex.Unescape(escapechar+ch);
+                    value += DecodeEscape(walker, ch);
                     escaped = false;
                 }
                 else if (ch == quote) break;
                 else if (ch == escapechar)
                 {
-                    //value += ch;
                     if (strict) value += escapechar;
                     else escaped = true;
                 }
                 else if (ch != null) value += ch;
             }
-            if (quote == "`" && value.Contains("${"))
+            if (escaped) throw new FormatException("A string cannot end with an incomplete escape sequence.");
+            if (quote == "\`" && value.Contains("\${"))
             {
                 int dif = 0;
-                foreach (Match match in Regex.Matches(value, @"(?<=\$\{)((\/\/.*)|(\/\*[\w\W]*\*\/')|(""([^""]|(\\""))*"")|('([^']|(\\'))*')|(`([^`]|(\\`))*`)|(\{[^\}]*\})|([^\{\}]))+(?=\})"))
+                foreach (Match match in Regex.Matches(value, @"(?<=\$\{)((\/\/.*)|(\/\*[\w\W]*\*\/')|(""([^""]|(\\""))*"")|('([^']|(\\'))*')|(\`([^\`]|(\\\`))*\`)|(\{[^\}]*\})|([^\{\}]))+(?=\})"))
                 {
                     var c = Engine.Compile(match.Value, null).Content;
                     value = value.Substring(0, match.Index + dif) + c + value.Substring(match.Index + dif + match.Length);
-                    dif += c.Length - match.Value.Length;
+                    dif += c.Length - match.Length;
                 }
                 return new Token(TokenType.TemplateStringData, value, location);
             }
-            else return new Token(TokenType.StringData, value, location);
+            return new Token(TokenType.StringData, value, location);
+        }
+
+        private static string DecodeEscape(CodeWalker walker, string escapedCharacter)
+        {
+            switch (escapedCharacter)
+            {
+                case "b": return "\b";
+                case "f": return "\f";
+                case "n": return "\n";
+                case "r": return "\r";
+                case "t": return "\t";
+                case "v": return "\v";
+                case "0": return "\0";
+                case "\n": return "";
+                case "\r":
+                    if (walker.Front == "\n") walker.Walk();
+                    return "";
+                case "x": return ReadHexEscape(walker, 2);
+                case "u":
+                    if (walker.Front != "{") return ReadHexEscape(walker, 4);
+                    walker.Walk();
+                    var hex = "";
+                    while (!walker.IsEnded && walker.Front != "}")
+                    {
+                        var digit = walker.Walk();
+                        if (digit == null || digit.Length != 1 || !Uri.IsHexDigit(digit[0]) || hex.Length >= 6)
+                            throw new FormatException("Invalid Unicode code point escape in string literal.");
+                        hex += digit;
+                    }
+                    if (walker.IsEnded || walker.Walk() != "}" || hex.Length == 0)
+                        throw new FormatException("Invalid Unicode code point escape in string literal.");
+                    var codePoint = int.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                    if (codePoint > 0x10FFFF || (codePoint >= 0xD800 && codePoint <= 0xDFFF))
+                        throw new FormatException("Invalid Unicode code point escape in string literal.");
+                    return char.ConvertFromUtf32(codePoint);
+                default: return escapedCharacter;
+            }
+        }
+
+        private static string ReadHexEscape(CodeWalker walker, int length)
+        {
+            var hex = "";
+            for (int index = 0; index < length; index++)
+            {
+                var digit = walker.Walk();
+                if (digit == null || digit.Length != 1 || !Uri.IsHexDigit(digit[0]))
+                    throw new FormatException("Invalid hexadecimal escape in string literal.");
+                hex += digit;
+            }
+            return ((char)int.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToString();
         }
 
         protected virtual Token TokenizeOperator(CodeWalker walker, Position location)
