@@ -69,7 +69,7 @@ namespace MiMFa.Net.Browsers.Objects.Files
         {
             if (other == null) throw new ArgumentNullException(nameof(other));
             if (!ReferenceEquals(_page, other._page))
-                throw new InvalidOperationException("File handles from different browser tabs cannot be compared.");
+                throw new InvalidOperationException("File handles from different browser.tabs cannot be compared.");
             string result = await _page.CallFunctionValueAsync(ObjectId,
                 "async function(other){return await this.isSameEntry(other)}",
                 new JArray { new JObject { ["objectId"] = other.ObjectId } }).ConfigureAwait(false);

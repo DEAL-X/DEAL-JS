@@ -206,7 +206,7 @@ var paste = function () {
 	return val;
 };
 var copyFrom = function (id) {
-	var input = document.getElementById(id);
+	var input = browser.window.document.getElementById(id);
 	const color = input.style.color;
 	const bcolor = input.style.backgroundColor;
 	input.style.color = bcolor;
@@ -218,7 +218,7 @@ var copyFrom = function (id) {
 	input.style.backgroundColor = bcolor;
 };
 var pasteInto = function (id) {
-	var input = document.getElementById(id);
+	var input = browser.window.document.getElementById(id);
 	const color = input.style.color;
 	const bcolor = input.style.backgroundColor;
 	input.style.color = bcolor;
@@ -230,7 +230,7 @@ var pasteInto = function (id) {
 	input.style.backgroundColor = bcolor;
 };
 var clearText = function (id, focus = false) {
-	var input = document.getElementById(id);
+	var input = browser.window.document.getElementById(id);
 	const color = input.style.color;
 	const bcolor = input.style.backgroundColor;
 	input.style.color = bcolor;
@@ -251,7 +251,7 @@ var isVisible = (element, partiallyVisible = true) => {
 		((left > 0 && left < innerWidth) || (right > 0 && right < innerWidth))
 		: top >= 0 && left >= 0 && bottom <= innerHeight && right <= innerWidth;
 };
-var isFocused = (element) => document.activeElement === element;
+var isFocused = (element) => browser.window.document.activeElement === element;
 
 // Function to generate a unique XPath selector for an element
 var getXPath = (element) => {

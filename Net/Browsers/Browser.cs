@@ -32,34 +32,19 @@ namespace MiMFa.Net.Browsers
         public int Timeout { get => Driver.Timeout; set => Driver.Timeout = value; }
         public bool IsAlive => Driver.IsAlive;
         public bool IsLoaded => Session.Tab?.IsLoaded ?? false;
+        public bool IsCompleted { get; set; } = false;
         public bool IsAvailable => Session.IsAvailable();
         public Task<bool> IsAvailableAsync => Session.IsAvailableAsync();
         public Task<bool> IsLoadedAsync => Session.Tab == null ? Task.FromResult(false) : Session.Tab.IsLoadedAsync;
 
         public int? WindowId => Session.WindowId;
-        public BrowserPage CurrentPage => Session.CurrentPage;
+        public BrowserPage Page => Session.Page;
         public BrowserTab Tab => Session.Tab;
         public BrowserTabs Tabs => GetTabs();
 
         public BrowserTab tab => Tab;
-        public BrowserPage page => Tab?.Page;
         public BrowserWindow window => Tab?.Window;
-
-        internal string ResolveAddress(string address, string baseAddress = null)
-        {
-            if (string.IsNullOrWhiteSpace(address)) return address;
-            string resolved = Resource == null ? address : Resource.Normalize(address, baseAddress);
-            if (Uri.TryCreate(resolved, UriKind.Absolute, out var uri))
-                return uri.IsFile ? new Uri(Path.GetFullPath(uri.LocalPath)).AbsoluteUri : resolved;
-            return Path.IsPathRooted(resolved) || File.Exists(resolved)
-                ? new Uri(Path.GetFullPath(resolved)).AbsoluteUri
-                : resolved;
-        }
-
-        // Navigation state (previously global DEAL variables)
-        private readonly List<string> _navigationEntries = new List<string>();
-        private int _navigationIndex = -1;
-        private bool _loaded = false;
+        public object document => Tab?.Window?.GetProperty("document");
 
         public string Current => _navigationIndex >= 0 && _navigationIndex < _navigationEntries.Count
             ? _navigationEntries[_navigationIndex]
@@ -73,11 +58,24 @@ namespace MiMFa.Net.Browsers
             ? _navigationEntries[_navigationIndex + 1]
             : null;
 
-        public bool Loaded => _loaded;
+        // Navigation state (previously global DEAL variables)
+        private readonly List<string> _navigationEntries = new List<string>();
+        private int _navigationIndex = -1;
 
-        internal void UpdateNavigation(string url, bool goingBack)
+        public string ResolveAddress(string address, string baseAddress = null)
         {
-            _loaded = url != null;
+            if (string.IsNullOrWhiteSpace(address)) return address;
+            string resolved = Resource == null ? address : Resource.Normalize(address, baseAddress);
+            if (Uri.TryCreate(resolved, UriKind.Absolute, out var uri))
+                return uri.IsFile ? new Uri(Path.GetFullPath(uri.LocalPath)).AbsoluteUri : resolved;
+            return Path.IsPathRooted(resolved) || File.Exists(resolved)
+                ? new Uri(Path.GetFullPath(resolved)).AbsoluteUri
+                : resolved;
+        }
+
+        public void UpdateNavigation(string url, bool goingBack)
+        {
+            IsCompleted = url != null;
             if (url == null)
             {
                 _navigationEntries.Clear();
@@ -117,15 +115,12 @@ namespace MiMFa.Net.Browsers
                 _navigationIndex = _navigationEntries.Count - 1;
             }
         }
-
-        internal void ResetNavigation()
+        public void ResetNavigation()
         {
             _navigationEntries.Clear();
             _navigationIndex = -1;
-            _loaded = false;
+            IsCompleted = false;
         }
-
-        internal void SetLoaded(bool loaded) => _loaded = loaded;
 
 
         public Browser(string host = null, int? port = null, string driverPath = null, int? windowId = null, BrowserDriver driver = null)
@@ -168,23 +163,23 @@ namespace MiMFa.Net.Browsers
         public Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => OpenPageAsync(url, timeoutMilliseconds);
         public BrowserPage Load(string url, int timeoutMilliseconds = 0)
         {
-            SetLoaded(false);
+            IsCompleted = false;
             var page = Session.Load(url, timeoutMilliseconds);
             if (page != null)
             {
                 UpdateNavigation(page.Url, false);
-                SetLoaded(true);
+                IsCompleted = true;
             }
             return page;
         }
         public async Task<BrowserPage> LoadAsync(string url, int timeoutMilliseconds = 0)
         {
-            SetLoaded(false);
+            IsCompleted = false;
             var page = await Session.LoadAsync(url, timeoutMilliseconds).ConfigureAwait(false);
             if (page != null)
             {
                 UpdateNavigation(page.Url, false);
-                SetLoaded(true);
+                IsCompleted = true;
             }
             return page;
         }
@@ -195,20 +190,20 @@ namespace MiMFa.Net.Browsers
         public Task<object> NavigateAsync(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds);
         public object Go(string address, int timeoutMilliseconds = 0)
         {
-            SetLoaded(false);
+            IsCompleted = false;
             var result = Session.Go(address, timeoutMilliseconds);
             var url = result?.ToString();
             UpdateNavigation(url, string.IsNullOrWhiteSpace(address));
-            SetLoaded(url != null);
+            IsCompleted = url != null;
             return result;
         }
         public async Task<object> GoAsync(string address, int timeoutMilliseconds = 0)
         {
-            SetLoaded(false);
+            IsCompleted = false;
             var result = await Session.GoAsync(address, timeoutMilliseconds).ConfigureAwait(false);
             var url = result?.ToString();
             UpdateNavigation(url, string.IsNullOrWhiteSpace(address));
-            SetLoaded(url != null);
+            IsCompleted = url != null;
             return result;
         }
         public object Go(int delta) => Tab?.Go(delta);

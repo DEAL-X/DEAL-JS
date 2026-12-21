@@ -64,7 +64,7 @@ The .NET host should set `engine.Resource.ApplicationRootDirectory` to the appli
 
 ## 3. Navigate at browser and tab scope; access the native window
 
-Navigation operations are available on `browser` and `browser.tab`. The `browser.tab.window` member is reserved for the page's live native JavaScript `window` object, so navigation and tab lifecycle operations stay on `browser.tab`. The timeout defaults to the selected driver's setting.
+Navigation operations are available on `browser` and `browser.tab`. The `browser.window` member is reserved for the page's live native JavaScript `window` object, so navigation and tab lifecycle operations stay on `browser.tab`. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use /deal/core;
@@ -97,10 +97,10 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 - `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
 - `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
 - `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
-- `browser.tab.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.tab` for navigation and tab lifecycle operations.
-- `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history. These are browser/tab operations, not members of the native `window` object.
+- `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.tab` for navigation and tab lifecycle operations.
+- `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history. These are browser.tab operations, not members of the native `window` object.
 - `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
-- `browser.tab.close()` closes the owning tab and refreshes the current-tab reference; `browser.tab.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
+- `browser.tab.close()` closes the owning tab and refreshes the current-tab reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
 - `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle. `browser.tabs.get(id)` retrieves a tab by ID.
 - `browser.activate(tab)` activates a tab and updates the current-tab reference.
 
@@ -157,12 +157,12 @@ The browser provider delegates common operations to a protocol-neutral browser s
 Browser properties return values, not .NET `Task` objects. This includes properties such as:
 
 ```deal
-Consider title be browser.tab.window.document.title;
-Consider url be browser.tab.window.location.href;
-Consider historyLength be browser.tab.window.history.length;
-Consider isOnline be browser.tab.window.navigator.onLine;
-Consider screenWidth be browser.tab.window.screen.width;
-Consider frameCount be browser.tab.windows.length;
+Consider title be browser.window.document.title;
+Consider url be browser.window.location.href;
+Consider historyLength be browser.window.history.length;
+Consider isOnline be browser.window.navigator.onLine;
+Consider screenWidth be browser.window.screen.width;
+Consider frameCount be browser.windows.length;
 Consider tabs be browser.tabs;
 ```
 
@@ -170,11 +170,11 @@ The non-`Async` convenience methods are synchronous too:
 
 ```deal
 Consider tab be browser.open("https://example.com");
-Consider heading be browser.tab.window.document.querySelector("h1");
-Consider allHeadings be browser.tab.window.document.querySelectorAll("h1");
+Consider heading be browser.window.document.querySelector("h1");
+Consider allHeadings be browser.window.document.querySelectorAll("h1");
 
-Consider stored be browser.tab.window.localStorage.getItem("sample");
-browser.tab.window.localStorage.setItem("sample", "value");
+Consider stored be browser.window.localStorage.getItem("sample");
+browser.window.localStorage.setItem("sample", "value");
 
 Consider handles be browser.tab.open();
 Consider file be handles[0].getFile();

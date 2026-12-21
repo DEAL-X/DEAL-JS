@@ -54,15 +54,15 @@ try {
 
     for (const item in objs) {
         try {
-            window.console.log(item.name + " grade is:");
+            browser.window.console.log(item.name + " grade is:");
 
-            if (item.score >= 19) window.console.log("A");
+            if (item.score >= 19) browser.window.console.log("A");
 
-            else if (item.score >= 17) window.console.log("B");
+            else if (item.score >= 17) browser.window.console.log("B");
 
-            else if (item.score < 10) window.console.log("Not graded");
+            else if (item.score < 10) browser.window.console.log("Not graded");
 
-            else window.console.log("C");
+            else browser.window.console.log("C");
         }
         catch (msg) {
             log.error(msg);
@@ -122,7 +122,7 @@ let gradeNormal = grade[--a][--b][c--].trim(" ", "n", "r").toLowerCase();
 
             for (const url/* The URL of the website */ of list) browser.tab.load(url).then((argument) => {
                 handle(argument, true);
-                append(all("keys>table>h2", window.document.keys().toArray()), destination);
+                append(all("keys>table>h2", browser.window.document.keys().toArray()), destination);
                 log.success(`The ${url} loaded successfully`);
             }).catch((argument) => {
                 handle(argument, false);

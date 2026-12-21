@@ -9,7 +9,7 @@ Reserve every = "for";
         Every url /* The URL of the website */ of list,
             * await browser.Load(url),
             * Then begin
-                * Append all keys>table>h2 from browser.Tab.Window.document keys, to destination;
+                * Append all keys>table>h2 from browser.window.document keys, to destination;
                 * Log success `The ${url} loaded successfully`;
                 * End,
             * Otherwise log error `Could not load ${url}`,
@@ -77,7 +77,7 @@ class Model extends Car {
                     // Procedures
                     
                     console info(`${i}`);
-                    window.console.log "is even";
+                    browser.window.console.log "is even";
                     } else if (i instanceof string or i > 0) 
                         console.info(`${i} is odd`);
                         else throw "Error";
@@ -102,4 +102,4 @@ var func3 = async function (inp) {
 }
 const car = {type : "Fiat", model : "500", color : "white"};
 let **myCar** = new Model(car ?? {firstName : "John", lastName : "Doe", age : 50});
-browser.Tab.Window.document.getElementById("demo").innerHTML = await func2(myCar show);
+browser.window.document.getElementById("demo").innerHTML = await func2(myCar show);

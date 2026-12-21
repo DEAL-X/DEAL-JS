@@ -162,10 +162,10 @@ for (let i = 0; i < values.length; i++) {
     counter += value;
 }
 for (const value of values) {
-    window.console.log("for-of:", value);
+    browser.window.console.log("for-of:", value);
 }
 for (const index in configuration) {
-    window.console.log("for-in:", index, configuration[index]);
+    browser.window.console.log("for-in:", index, configuration[index]);
 }
 let whileCounter = 0;
 while (whileCounter < 5) {
@@ -204,20 +204,20 @@ function getStatus(code) {
             return "success";
         case 301:
         case 302:
-            window.console.log("redirecting");
+            browser.window.console.log("redirecting");
             return "redirect";
         case 400:
         case 401:
         case 403:
-            window.console.error(code);
+            browser.window.console.error(code);
             return "client error";
         case 500:
         case 502:
         case 503:
-            window.console.error(code);
+            browser.window.console.error(code);
             return "server error";
         default:
-            window.console.error(code);
+            browser.window.console.error(code);
             break;
     }
     return "unknown";
@@ -235,11 +235,11 @@ function parseConfiguration(text) {
         return data;
     }
     catch (error) {
-        window.console.error("Could not parse configuration:", error);
+        browser.window.console.error("Could not parse configuration:", error);
         return null;
     }
     finally {
-        window.console.log("Configuration parsing finished");
+        browser.window.console.log("Configuration parsing finished");
     }
 }
 // ------------------------------------------------------------
@@ -357,7 +357,7 @@ function loadData(url) {
         return await response.json();
     }
     catch (error) {
-        window.console.error("Loading failed:", error);
+        browser.window.console.error("Loading failed:", error);
         throw error;
     }
 }
@@ -423,7 +423,7 @@ users.set("guest", {
     level: 1
 });
 for (const [username, user] of users) {
-    window.console.log(username, user.name, user.level);
+    browser.window.console.log(username, user.name, user.level);
 }
 // ------------------------------------------------------------
 // Set
@@ -431,7 +431,7 @@ for (const [username, user] of users) {
 const uniqueNumbers = new Set([1, 2, 2, 3, 3, 4]);
 uniqueNumbers.add(5);
 if (uniqueNumbers.has(3)) {
-    window.console.log("3 exists");
+    browser.window.console.log("3 exists");
 }
 // ------------------------------------------------------------
 // Higher-order functions
@@ -547,7 +547,7 @@ const finalResult = vehicle.speed > 100 ? "fast" : vehicle.speed > 50 ? "medium"
     const before = car.speed;
     await delay(10);
     const after = car.accelerate(20);
-    window.console.log(car.describe(), before, after);
+    browser.window.console.log(car.describe(), before, after);
 })();
 // ------------------------------------------------------------
 // Complex final expression
@@ -577,4 +577,4 @@ const finalObject = {
         finalResult
     }
 };
-window.console.log("Final object:", finalObject);
+browser.window.console.log("Final object:", finalObject);

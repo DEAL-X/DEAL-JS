@@ -45,7 +45,7 @@ command Struct.script = (content, source = null, attributes = {}) => {
     return srci;
 };
 command Struct.script.async = (content, source = null, attributes = {}, callback = null) => {
-    var script = document.createElement('script');
+    var script = browser.window.document.createElement('script');
     script.src = source;
     script.innerHTML = content;
     script.async = true;
@@ -54,14 +54,14 @@ command Struct.script.async = (content, source = null, attributes = {}, callback
         script.onload = (ev) => callback(ev, null);
         script.onerror = (ev, src, ln, n, e) => callback(ev, e, src, ln, n);
     }
-    document.head.appendChild(script);
+    browser.window.document.head.appendChild(script);
 };
 command Struct.script.load = (content, source = null, attributes = {}) => {
-    var script = document.createElement('script');
+    var script = browser.window.document.createElement('script');
     script.src = source;
     script.innerHTML = content;
     for (const item in attributes) script.setAttribute(item, attributes[item]);
-    document.head.appendChild(script);
+    browser.window.document.head.appendChild(script);
 };
 command Struct.script.code = (value = null, attributes = {}) => {
     Struct.script(value == null ? "" : value + ";", null, attributes);
@@ -85,17 +85,17 @@ command Struct.style = (content, source = null, attributes = {}) => {
 };
 command Struct.style.load = (content, source = null, attributes = {}) => {
     if (source) {
-        var style = document.createElement('link');
+        var style = browser.window.document.createElement('link');
         style.rel = 'stylesheet';
         style.href = source;
         for (const item in attributes) style.setAttribute(item, attributes[item]);
-        document.head.appendChild(style);
+        browser.window.document.head.appendChild(style);
     }
     if (content) {
-        var style = document.createElement('style');
+        var style = browser.window.document.createElement('style');
         style.innerHTML = content;
         for (const item in attributes) style.setAttribute(item, attributes[item]);
-        document.head.appendChild(style);
+        browser.window.document.head.appendChild(style);
     }
 };
 command Struct.style.code = (value = null, attributes = {}) => {
@@ -343,7 +343,7 @@ command Struct.chart = function (title, content = null, description = null, attr
         if (!isen && isobj) {
             let rows = between(content["matrix"], content["table"], content["rows"], content["columns"]);
             if (isHollow(rows))
-                rows = between(content["Source"], content["document"], document).Rows.Skip(between(content["Source"], document).RowsLabelsIndex);
+                rows = between(content["Source"], content["document"], browser.window.document).Rows.Skip(between(content["Source"], browser.window.document).RowsLabelsIndex);
             let arr = [];
             let l = between(content["labels"], content["label"], -1);
             let xs = between(content["axisX"], content["xs"], content["x"], []);
@@ -416,7 +416,7 @@ command Struct.chart = function (title, content = null, description = null, attr
             Struct.source("https://cdnjs.cloudflare.com/ajax/libs/canvasjs/1.7.0/CanvasJS.min.js"),
             Struct.script([
                 `
-                window.addEventListener("load", function() 
+                browser.window.addEventListener("load", function() 
                     {
                         var chart = new CanvasJS.Chart("`, id, `", {
 							zoomEnabled: true,

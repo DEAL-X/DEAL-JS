@@ -6,10 +6,10 @@ use /deal/query/any;
 use /deal/query/one;
 
 function detect_Selector_Arguments() {
-    if (arguments.length <= 0) return [null, typeof document !== "undefined" ? document : null];
+    if (arguments.length <= 0) return [null, typeof browser.window.document !== "undefined" ? browser.window.document : null];
 
     let query = arguments[0];
-    let source = typeof document !== "undefined" ? document : null;
+    let source = typeof browser.window.document !== "undefined" ? browser.window.document : null;
 
     switch (arguments.length) {
         case 1:

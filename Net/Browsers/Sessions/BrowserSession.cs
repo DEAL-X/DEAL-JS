@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Sessions
 {
-    /// <summary>Protocol-neutral operations for one browser window/session.</summary>
+    /// <summary>Protocol-neutral operations for one browser.window/session.</summary>
     public abstract class BrowserSession : IDisposable
     {
         public abstract int? WindowId { get; }
-        public abstract BrowserPage CurrentPage { get; protected set; }
+        public abstract BrowserPage Page { get; protected set; }
         public abstract BrowserTab Tab { get; }
 
         public abstract void Dispose();

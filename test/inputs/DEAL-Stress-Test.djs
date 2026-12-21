@@ -125,7 +125,7 @@ Consider VAR promiseTest will be 18 ** 18, then* Log success its, otherwise* Log
         Every url /* The URL of the website */ of list,
             * await browser.Load(url),
             * then begin
-                * Append all keys>table>h2 from browser.Tab.Window.document keys, to destination;
+                * Append all keys>table>h2 from browser.window.document keys, to destination;
                 ** Log success `The ${url} loaded successfully`;
                 * End,
             * otherwise* Log error `Could not load ${url}`,

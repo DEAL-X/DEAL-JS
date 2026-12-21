@@ -16,7 +16,7 @@ command Make.string (obj = null) {
         if (isInstance("HTMLScriptElement")) return obj.src || obj.textContent;
         if (isInstance("HTMLStyleElement")) return obj.textContent;
         if (isInstance("HTMLProgressElement")) return obj.value;
-        if (isInstance("HTMLElement")) return obj.innerText ?? obj.textContent ?? "";
+        return obj.value || obj.src || obj.innerText || obj.textContent || JSON.stringify(obj);
     }
 
     return JSON.stringify(obj);

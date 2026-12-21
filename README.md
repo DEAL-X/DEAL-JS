@@ -771,11 +771,11 @@ There are multiple defined variables accessible globally, which users can intera
 
 **Browser objects (accessed via `browser`):**
     ```ts
-    browser.Tab              // The current tab
-    browser.Tab.Window       // The current tab window
-    browser.Tab.Window.document    // The current loaded document in the tab window
-    browser.Tab.Window.navigator   // The current tab window navigator
-    browser.Tab.Window.history     // The current tab window navigator history
+    browser.tab              // The current tab
+    browser.window       // The current tab window
+    browser.window.document    // The current loaded document in the tab window
+    browser.window.navigator   // The current tab window navigator
+    browser.window.history     // The current tab window navigator history
     ```
 
 **Fetch state (accessed via `transfer`):**
@@ -830,36 +830,36 @@ The common object hierarchy is:
 - `browser`: the `Browser` provider.
 - `browser.Driver`: the selected browser driver.
 - `browser.Session`: the active protocol-neutral browser session.
-- `browser.Tab`: the currently displayed tab in the provider's browser session.
-- `browser.Tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.Tabs.Current` resolves the current tab.
-- `browser.Tab.Window`: the live dynamic proxy for the page's native JavaScript `window` object.
-- `browser.Tab.Windows`: the child-frame collection.
+- `browser.tab`: the currently displayed tab in the provider's browser session.
+- `browser.tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.tabs.Current` resolves the current tab.
+- `browser.window`: the live dynamic proxy for the page's native JavaScript `window` object.
+- `browser.windows`: the child-frame collection.
 - `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-Navigation methods are available at browser and tab scope. The `browser.Tab.Window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.Tab`.
+Navigation methods are available at browser and tab scope. The `browser.window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.tab`.
 
 - `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
-- `browser.Tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
-- `browser.Tab.Window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser tab.
+- `browser.tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
+- `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.tab.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
 
 The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
 
 ```deal
 Consider tab be browser.Open("https://example.com/");
-Consider title be browser.Tab.Window.document.title;
-Consider address be browser.Tab.Window.location.href;
-Consider heading be browser.Tab.Window.document.querySelector("h1").innerText;
-Consider firstLink be browser.Tab.Window.document.links[0].href;
+Consider title be browser.window.document.title;
+Consider address be browser.window.location.href;
+Consider heading be browser.window.document.querySelector("h1").innerText;
+Consider firstLink be browser.window.document.links[0].href;
 
-browser.Tab.Window.scrollTo(0, 500);
-browser.Tab.Window.localStorage.setItem("key", "value");
-Consider value be browser.Tab.Window.localStorage.getItem("key");
+browser.window.scrollTo(0, 500);
+browser.window.localStorage.setItem("key", "value");
+Consider value be browser.window.localStorage.getItem("key");
 
 go https://example.org/;
-browser.Tab.GoBack();
+browser.tab.GoBack();
 ```
 
 Synchronous property and method access waits for the remote browser operation to complete. Explicitly named `...Async()` navigation helpers remain awaitable. Chromium and Firefox drivers execute the same generic object operations using their respective protocols; neither driver contains DOM-specific object models.
@@ -868,13 +868,13 @@ The File System Access API is accessed through the browser's native file pickers
 
 Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.
 
-Navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), browser/tab/window scope checks are in [Browser-Navigation-Scope-Smoke-Test.djs](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
+Navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), browser.window scope checks are in [Browser-Navigation-Scope-Smoke-Test.djs](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
 
 #### Current-tab tracking and closing
 
-The provider does not assume that the first item returned by a protocol is the active tab, and it does not treat an arbitrary available tab as the current tab. Reading `browser.Tab` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI tab switches are reflected the next time `browser.Tab` is accessed.
+The provider does not assume that the first item returned by a protocol is the active tab, and it does not treat an arbitrary available tab as the current tab. Reading `browser.tab` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI tab switches are reflected the next time `browser.tab` is accessed.
 
-When `browser.Tab.Close()` closes the current tab, the provider waits for the closed context to disappear and updates its current-tab reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent tab. Closing the last tab creates a replacement blank tab so the provider remains usable.
+When `browser.tab.Close()` closes the current tab, the provider waits for the closed context to disappear and updates its current-tab reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent tab. Closing the last tab creates a replacement blank tab so the provider remains usable.
 
 #### Address resolution and local files
 
@@ -977,6 +977,6 @@ The `limit offset, count` form is useful for paging. `order by` accepts multiple
 - **Modules:** `Use` and `Reuse`.
 - **Commands:** reusable `Command` definitions.
 - **Asynchronous composition:** `Will`, `then`, `otherwise`, and explicit `...Async()` APIs.
-- **Browser and network:** `load`, `go`, browser/tab/window objects, and `fetch`.
+- **Browser and network:** `load`, `go`, browser.window objects, and `fetch`.
 
 The tutorials are DEAL-first: ordinary JavaScript is retained only where it demonstrates intentional interoperability with the host runtime.

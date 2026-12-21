@@ -10,7 +10,7 @@ namespace MiMFa.Net.Browsers.Objects
     {
         private readonly Browser _browser;
 
-        public BrowserTab Current => _browser.Tab;
+        public BrowserTab Current => _browser.tab;
 
         internal BrowserTabs(Browser browser, IEnumerable<BrowserTab> tabs = null) : base(tabs ?? new List<BrowserTab>())
         {

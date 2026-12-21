@@ -14,10 +14,10 @@
 //     an HTMLElement, or an XMLElement.
 
 function detect_Selector_Arguments() {
-    if (arguments.length <= 0) return [null, document];
+    if (arguments.length <= 0) return [null, browser.window.document];
 
     let query = arguments[0];
-    let source = document;
+    let source = browser.window.document;
 
     switch (arguments.length) {
         case 1:

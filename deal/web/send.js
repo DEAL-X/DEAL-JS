@@ -21,7 +21,7 @@ static _notify(callback, result, error, transport) {
 }
 
 static _defaultMessage(result, selector, append = false) {
-    if (typeof document === "undefined" || !document.querySelector) {
+    if (typeof browser.window.document === "undefined" || !browser.window.document.querySelector) {
         if (result != null) console.log(result);
         return;
     }
@@ -142,7 +142,7 @@ static request(method = "POST", url = null, data = null, selector = "body",
         else if (event != null) console.log(event);
     });
 
-    const doc = typeof document !== "undefined" ? document : null;
+    const doc = typeof browser.window.document !== "undefined" ? browser.window.document : null;
     let elements = [];
     let buttons = [];
     let originalOpacity = null;
@@ -321,9 +321,9 @@ static deleteRequest(url = null, data = null, selector = "body", success = null,
 }
 static fileRequest(url = null, data = null, selector = "body", success = null, error = null, message = null, progress = null, timeout = null) {
     if (data != null) return Send.request("FILE", url, data, selector, success, error, message, progress, timeout);
-    if (typeof document === "undefined" || typeof FileReader === "undefined")
-        throw new Error("Selecting a local file requires a browser document and FileReader.");
-    const input = document.createElement("input");
+    if (typeof browser.window.document === "undefined" || typeof FileReader === "undefined")
+        throw new Error("Selecting a local file requires a browser.window.document and FileReader.");
+    const input = browser.window.document.createElement("input");
     input.type = "file";
     return new Promise((resolve, reject) => {
         input.addEventListener("change", () => {

@@ -8,7 +8,7 @@
 
             for (const url/* The URL of the website */ of list) browser.tab.load(url).then((data) => {
                 handle(data);
-                append(all("keys>table>h2", window.document.keys().toArray()), destination);
+                append(all("keys>table>h2", browser.window.document.keys().toArray()), destination);
                 log.success(`The ${url} loaded successfully`);
             }).catch((data) => {
                 handle(data);
@@ -75,9 +75,9 @@ class Model extends Car {
                 for (let item of myList) {
                     while (status > 12 && item != null)
                         if (status && i % 2 === 0) {
-                            window.console.info(`${i}`);
-                            window.console.log("is even");
-                        } else if (i instanceof string || i > 0) window.console.info(`${i} is odd`);
+                            browser.window.console.info(`${i}`);
+                            browser.window.console.log("is even");
+                        } else if (i instanceof string || i > 0) browser.window.console.info(`${i} is odd`);
                         else throw "Error";
                 }
 
@@ -85,7 +85,7 @@ class Model extends Car {
             }
             catch (ex) { }
             finally {
-                window.console.log("finished!");
+                browser.window.console.log("finished!");
             }
         return this.present() + ", it is a " + this.model;
     }
@@ -107,4 +107,4 @@ let myCar = new Model(car ?? {
     lastName: "Doe",
     age: 50
 });
-window.document.getElementById("demo").innerHTML = await func2(myCar.show);
+browser.window.document.getElementById("demo").innerHTML = await func2(myCar.show);

@@ -7,12 +7,12 @@ Temporary.keep = function (key, value, expires = 0, path = "/", $secure = false)
     }
     if ($secure) $secure = "; Secure";
     else $secure = "";
-    document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value || "")}${time}${$secure}; path=${path}`;
+    browser.window.document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value || "")}${time}${$secure}; path=${path}`;
 };
 
 Temporary.give = function(key) {
     let nameEQ = encodeURIComponent(key) + "=";
-    let ca = document.cookie.split(';');
+    let ca = browser.window.document.cookie.split(';');
     for (let i = 0; i < ca.length; i++) {
         let c = ca[i];
         while (c.charAt(0) == ' ') c = c.substring(1, c.length);
@@ -22,15 +22,15 @@ Temporary.give = function(key) {
 };
 
 Temporary.take = function(key, path = "/") {
-    document.cookie = `${encodeURIComponent(key)}=; Max-Age=-99999999; Secure; path=${path}`;
+    browser.window.document.cookie = `${encodeURIComponent(key)}=; Max-Age=-99999999; Secure; path=${path}`;
 };
 
 Temporary.remove = function() {
-    let cookies = document.cookie.split(";");
+    let cookies = browser.window.document.cookie.split(";");
     for (let i = 0; i < cookies.length; i++) {
         let cookie = cookies[i];
         let eqPos = cookie.indexOf("=");
         let key = eqPos > -1 ? cookie.substring(0, eqPos) : cookie;
-        document.cookie = key + "=; Max-Age=-99999999; Secure; path=/";
+        browser.window.document.cookie = key + "=; Max-Age=-99999999; Secure; path=/";
     }
 };
