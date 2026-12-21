@@ -201,7 +201,7 @@ namespace MiMFa.Engine.JavaScript
                 else if (ch != null) value += ch;
             }
             if (escaped) throw new FormatException("A string cannot end with an incomplete escape sequence.");
-            if (quote == "\`" && value.Contains("\${"))
+            if (quote == "`" && value.Contains("${"))
             {
                 int dif = 0;
                 foreach (Match match in Regex.Matches(value, @"(?<=\$\{)((\/\/.*)|(\/\*[\w\W]*\*\/')|(""([^""]|(\\""))*"")|('([^']|(\\'))*')|(\`([^\`]|(\\\`))*\`)|(\{[^\}]*\})|([^\{\}]))+(?=\})"))
