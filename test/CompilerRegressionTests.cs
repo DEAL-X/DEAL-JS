@@ -299,7 +299,7 @@ static void RunResourceAddressRegressionTests()
         AssertAddress("https://example.com/lib/file",
             resource.Normalize("example.com/lib/file"),
             "host-like remote address");
-        AssertAddress("https://example.com",
+        AssertAddress("https://example.com/",
             resource.Normalize("example.com", "mailto:user@example.com"),
             "opaque URI bases do not supply a host-address scheme");
         AssertAddress("https://localhost:5000/api",
