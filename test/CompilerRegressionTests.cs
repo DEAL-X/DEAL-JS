@@ -47,6 +47,28 @@ catch (Exception error)
     Console.Error.WriteLine(error);
 }
 
+try
+{
+    string originalDirectory = Directory.GetCurrentDirectory();
+    try
+    {
+        Directory.SetCurrentDirectory(root);
+        engine.Logs.Clear();
+        const string agentBootstrap = @"use deal/web/fetch; use deal/data/file; const control = ""\u001b"";";
+        var output = engine.Compile(agentBootstrap, null)?.Content ?? string.Empty;
+        if (engine.Errors.Any() || !output.Contains("\\u001b", StringComparison.Ordinal))
+            throw new InvalidOperationException("The Agent module imports or JavaScript Unicode escapes failed during compilation.");
+    }
+    finally { Directory.SetCurrentDirectory(originalDirectory); }
+    Console.WriteLine("Agent module bootstrap regression test: PASS");
+}
+catch (Exception error)
+{
+    failed++;
+    Console.Error.WriteLine("Agent module bootstrap regression test: FAIL");
+    Console.Error.WriteLine(error);
+}
+
 if (addressOnly)
 {
     string addressTestStatus = failed == 0 ? "PASS" : "FAIL";
