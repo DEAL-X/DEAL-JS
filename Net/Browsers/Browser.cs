@@ -8,6 +8,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Threading.Tasks;
 using MiMFa.Core.Resources;
 
@@ -43,6 +44,17 @@ namespace MiMFa.Net.Browsers
         public BrowserTab tab => Tab;
         public BrowserPage page => Tab?.Page;
         public BrowserWindow window => Tab?.Window;
+
+        internal string ResolveAddress(string address, string baseAddress = null)
+        {
+            if (string.IsNullOrWhiteSpace(address)) return address;
+            string resolved = Resource == null ? address : Resource.Normalize(address, baseAddress);
+            if (Uri.TryCreate(resolved, UriKind.Absolute, out var uri))
+                return uri.IsFile ? new Uri(Path.GetFullPath(uri.LocalPath)).AbsoluteUri : resolved;
+            return Path.IsPathRooted(resolved) || File.Exists(resolved)
+                ? new Uri(Path.GetFullPath(resolved)).AbsoluteUri
+                : resolved;
+        }
 
         // Navigation state (previously global DEAL variables)
         private readonly List<string> _navigationEntries = new List<string>();
