@@ -50,16 +50,22 @@ catch (Exception error)
 try
 {
     string originalDirectory = Directory.GetCurrentDirectory();
+    string unrelatedDirectory = Path.Combine(Path.GetTempPath(), "deal-agent-bootstrap-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(unrelatedDirectory);
     try
     {
-        Directory.SetCurrentDirectory(root);
+        Directory.SetCurrentDirectory(unrelatedDirectory);
         engine.Logs.Clear();
-        const string agentBootstrap = @"use deal/web/fetch; use deal/data/file; const control = ""\u001b"";";
+        const string agentBootstrap = @"use /deal/web/fetch; use /deal/data/file; const control = ""\u001b"";";
         var output = engine.Compile(agentBootstrap, null)?.Content ?? string.Empty;
         if (engine.Errors.Any() || !output.Contains("\\u001b", StringComparison.Ordinal))
             throw new InvalidOperationException("The Agent module imports or JavaScript Unicode escapes failed during compilation.");
     }
-    finally { Directory.SetCurrentDirectory(originalDirectory); }
+    finally
+    {
+        Directory.SetCurrentDirectory(originalDirectory);
+        try { Directory.Delete(unrelatedDirectory, true); } catch { }
+    }
     Console.WriteLine("Agent module bootstrap regression test: PASS");
 }
 catch (Exception error)
