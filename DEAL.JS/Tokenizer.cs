@@ -362,10 +362,15 @@ namespace MiMFa.Engine.DEAL.JS
             // modules use their active URL as the base; plain names remain CWD-relative.
             var baseAddress = remoteBase ?? Engine.Input?.Source;
             var resolved = Engine.Resource.Normalize(path, baseAddress) ?? path;
-            if (Uri.TryCreate(resolved, UriKind.Absolute, out var address) &&
-                (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps))
-                return UseUrl(resolved, force);
-            else if (address != null && address.IsFile) path = address.LocalPath;
+            if (!Path.IsPathRooted(resolved) &&
+                !(resolved.Length >= 2 && char.IsLetter(resolved[0]) && resolved[1] == ':') &&
+                Uri.TryCreate(resolved, UriKind.Absolute, out var address))
+            {
+                if (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps)
+                    return UseUrl(resolved, force);
+                if (address.IsFile) resolved = address.LocalPath;
+                else throw new NotSupportedException($"A DEAL source cannot be loaded from URI scheme '{address.Scheme}'.");
+            }
             var val = resolved;
             var provider = Engine.Resource as UniversalResourceProvider;
             var previousRemoteAddress = provider?.CurrentRemoteAddress;
