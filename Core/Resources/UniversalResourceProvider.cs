@@ -195,7 +195,8 @@ namespace MiMFa.Core.Resources
         private static string GetUriScheme(string address)
         {
             return !string.IsNullOrWhiteSpace(address) &&
-                   Uri.TryCreate(address, UriKind.Absolute, out var uri)
+                   Uri.TryCreate(address, UriKind.Absolute, out var uri) &&
+                   !string.IsNullOrEmpty(uri.Host)
                 ? uri.Scheme
                 : null;
         }
