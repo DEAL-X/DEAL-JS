@@ -185,6 +185,7 @@ namespace MiMFa.Core.Resources
         {
             int end = value.IndexOfAny(new[] { '/', '?', '#' });
             string authority = end < 0 ? value : value.Substring(0, end);
+            if (authority.StartsWith("[", StringComparison.Ordinal)) return value;
             if (IPAddress.TryParse(authority, out var address) &&
                 address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
                 return "[" + authority + "]" + (end < 0 ? "" : value.Substring(end));
