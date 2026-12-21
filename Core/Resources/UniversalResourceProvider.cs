@@ -94,11 +94,7 @@ namespace MiMFa.Core.Resources
 
         private string GetHierarchicalBase(string address)
         {
-            if (string.IsNullOrWhiteSpace(address) ||
-                !Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
-                uri.IsFile || string.IsNullOrEmpty(uri.Host))
-                return null;
-            return NormalizeUri(uri);
+            return TryGetHierarchicalUri(address, out var uri) ? NormalizeUri(uri) : null;
         }
 
         private static string NormalizeUri(Uri uri)
@@ -194,11 +190,23 @@ namespace MiMFa.Core.Resources
 
         private static string GetUriScheme(string address)
         {
-            return !string.IsNullOrWhiteSpace(address) &&
-                   Uri.TryCreate(address, UriKind.Absolute, out var uri) &&
-                   !string.IsNullOrEmpty(uri.Host)
-                ? uri.Scheme
-                : null;
+            return TryGetHierarchicalUri(address, out var uri) ? uri.Scheme : null;
+        }
+
+        private static bool TryGetHierarchicalUri(string address, out Uri uri)
+        {
+            uri = null;
+            if (string.IsNullOrWhiteSpace(address)) return false;
+            int separator = address.IndexOf("://", StringComparison.Ordinal);
+            if (separator <= 0 ||
+                !Uri.TryCreate(address, UriKind.Absolute, out uri) ||
+                !string.Equals(uri.Scheme, address.Substring(0, separator), StringComparison.OrdinalIgnoreCase) ||
+                uri.IsFile || string.IsNullOrEmpty(uri.Host))
+            {
+                uri = null;
+                return false;
+            }
+            return true;
         }
 
         private static bool TryGetFileBase(string basePath, out Uri uri)
