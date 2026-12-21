@@ -1,5 +1,7 @@
 using MiMFa.Engine.DEAL.JS;
 using MiMFa.Core.Resources;
+using MiMFa.Net.Browsers;
+using System.Reflection;
 
 var addressOnly = args.Any(argument => argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase));
 var rootArgument = args.FirstOrDefault(argument => !argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase));
@@ -311,6 +313,16 @@ static void RunResourceAddressRegressionTests()
         Directory.CreateDirectory(Path.GetDirectoryName(externalFile)!);
         File.WriteAllText(externalFile, "test");
         AssertAddress(Path.GetFullPath(externalFile), resource.Normalize(new Uri(externalFile).AbsoluteUri), "explicit file URI");
+        using (var browser = new Browser { Resource = resource })
+        {
+            var resolver = typeof(Browser).GetMethod("ResolveAddress", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (resolver == null) throw new InvalidOperationException("The browser address resolver is unavailable.");
+            var localUrl = (string)resolver.Invoke(browser, new object[] { externalFile, null });
+            AssertAddress(new Uri(Path.GetFullPath(externalFile)).AbsoluteUri, localUrl,
+                "browser local paths are converted to file URIs");
+            var dataUrl = (string)resolver.Invoke(browser, new object[] { "data:text/html,DEAL", null });
+            AssertAddress("data:text/html,DEAL", dataUrl, "browser data URI remains unchanged");
+        }
     }
     finally
     {
