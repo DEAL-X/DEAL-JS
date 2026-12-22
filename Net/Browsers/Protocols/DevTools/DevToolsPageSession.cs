@@ -40,9 +40,15 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                 if (frame?["parentId"] == null)
                 {
                     _mainFrameId = (string)frame["id"];
+                    ResetCompletion();
                     InvalidateContext();
                     Url = (string)frame["url"];
                 }
+            }
+            else if (name == "Page.navigatedWithinDocument" &&
+                     (string)data?["frameId"] == _mainFrameId)
+            {
+                ResetCompletion();
             }
             else if (name == "Page.loadEventFired")
             {
@@ -60,6 +66,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             _disposed = true;
             InvalidateContext();
             _connection.EventReceived -= OnEvent;
+            DisposeCompletionMonitor();
             _connection.Dispose();
         }
 
@@ -72,9 +79,14 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             {
                 ["enabled"] = true
             }).ConfigureAwait(false);
+            await _connection.SendAsync("Page.addScriptToEvaluateOnNewDocument", new JObject
+            {
+                ["source"] = CompletionInstallScript
+            }).ConfigureAwait(false);
             var frameTree = await _connection.SendAsync("Page.getFrameTree").ConfigureAwait(false);
             _mainFrameId = (string)frameTree["frameTree"]?["frame"]?["id"];
             await RefreshAsync().ConfigureAwait(false);
+            await InitializeCompletionAsync().ConfigureAwait(false);
         }
 
         public override object Navigate(string url, int timeoutMilliseconds = 60000) => NavigateAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
@@ -84,6 +96,8 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             if (string.IsNullOrWhiteSpace(url))
                 throw new ArgumentException("A navigation URL is required.", nameof(url));
 
+            ResetCompletion();
+            ResetCompletion();
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
             {
@@ -273,6 +287,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
 
         private async Task<object> RunNavigationCommandAsync(Func<Task<bool>> command, int timeoutMilliseconds = 30000)
         {
+            ResetCompletion();
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
             {
