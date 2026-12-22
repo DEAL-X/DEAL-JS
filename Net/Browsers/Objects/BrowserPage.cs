@@ -15,6 +15,7 @@ namespace MiMFa.Net.Browsers.Objects
         public string TargetId => _session.TargetId;
         public string Url => _session.Url;
         public string Title => _session.Title;
+        public bool IsCompleted => _session.IsCompleted;
         internal int ContextVersion => _session.ContextVersion;
 
         internal BrowserPage(BrowserPageSession session)
