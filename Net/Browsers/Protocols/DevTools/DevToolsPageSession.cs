@@ -282,17 +282,13 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                     return;
                 }
 
-                // History traversal can restore a document without emitting
-                // Page.loadEventFired. Accept main-frame commit, lifecycle
-                // completion, and frame-stop events as equivalent signals.
+                // A frame commit is not a completed navigation. Track the
+                // main frame, then wait for its stop/load lifecycle event.
                 if (name == "Page.frameNavigated")
                 {
                     var frame = data?["frame"] as JObject;
                     if (frame != null && frame["parentId"] == null)
-                    {
                         _mainFrameId = (string)frame["id"];
-                        loaded.TrySetResult(true);
-                    }
                 }
                 else if (name == "Page.frameStoppedLoading" &&
                          (string)data?["frameId"] == _mainFrameId)
