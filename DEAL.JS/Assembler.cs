@@ -1617,7 +1617,9 @@ namespace MiMFa.Engine.DEAL.JS
                             parts.AddRange(key.Children.Select(c => c.Token?.Value ?? c.ToString("")));
                             var last = (parts.LastOrDefault() ?? "").ToLower();
                             if ((desc = new string[] { "des", "desc", "descending" }.Contains(last)) || new string[] { "asc", "ascending" }.Contains(last))
-                                parts.RemoveRange(parts.Count - 2, 2);
+                                parts.RemoveAt(parts.Count - 1);
+                            if((parts.LastOrDefault() ?? "") == ".")
+                                parts.RemoveAt(parts.Count - 1);
                             if (parts.Count <= 0) return $"`${{{prefix}}}`";
                             return $"`${{{$"{prefix}." + string.Join("", parts.Where(p => !string.IsNullOrEmpty(p)))}}}`";
                         }
@@ -1627,7 +1629,7 @@ namespace MiMFa.Engine.DEAL.JS
                         {
                             var keyExprA = KeyAccess(item, MainArgumentName, out bool desc);
                             var keyExprB = KeyAccess(item, AlternativeArgumentName, out desc);
-                            var comparatorNode = Engine.CreateNode($"function () {{ return {(desc ? keyExprA : keyExprB)}.localeCompare({(desc ? keyExprB : keyExprA)}{otherArgs}); }}", NodeType.Chunk, TokenType.Unknown);
+                            var comparatorNode = Engine.CreateNode($"function () {{ return {(desc ? keyExprB : keyExprA)}.localeCompare({(desc ? keyExprA : keyExprB)}{otherArgs}); }}", NodeType.Chunk, TokenType.Unknown);
                             childrenOrder.Add(Engine.CreateCallFunctionNode($"{dot}sort", comparatorNode));
                         }
 

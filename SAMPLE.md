@@ -60,7 +60,7 @@ Use ../shared/config;
 
 A plain address such as `lib/file` is intentionally not source-relative and does not become remote merely because a remote page is active. For remote sibling modules, use `./` or `../` while the source URL is available as the base. A leading slash is context-sensitive: with a local filesystem context it is application-root-relative; with an HTTP(S) base URL it resolves from that URL's origin root. Query-only and fragment-only references follow standard URI rules, and percent-escaped URL path segments are preserved. For a POSIX absolute local path, use a `file:///...` URI so it cannot be confused with the application-root marker.
 
-The .NET host should set `engine.Resource.ApplicationRootDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
+The .NET host should set `engine.Resource.ApplicationDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
 ## 3. Navigate at browser and tab scope; access the native window
 
@@ -294,21 +294,13 @@ Bare identifiers before `from` are compiled as property-name strings. `AS` assig
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/query/select`.
 
-## 10. Sample directory and learning order
+## 10. Runnable samples and compiler tests
 
-The repository's [Samples overview](Samples/README.md) provides the complete learning path. Start with the short lessons in this order:
+The executable tutorials and practical workflows are maintained in the [DEAL Console sample collection](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md), then follow the numbered lessons. The collection includes language fundamentals, built-in collection instructions, browser and Fetch workflows, local files, asynchronous operations, and practical data-processing examples.
 
-1. [00 — Start here](Samples/tutorials/00-Start-Here.djs)
-2. [01 — Values, conditions, and loops](Samples/tutorials/01-Values-Conditions-Loops.djs)
-3. [02 — Collection queries](Samples/tutorials/02-Collections-Where-Order-Limit.djs)
-4. [03 — SELECT, COLLECT, and DISTINCT](Samples/tutorials/03-Select-Collect-Distinct.djs)
-5. [04 — Modules and commands](Samples/tutorials/04-Modules-and-Commands.djs)
-6. [05 — Browser and Fetch](Samples/tutorials/05-Browser-and-Fetch.djs)
-7. [06 — Async workflows and errors](Samples/tutorials/06-Async-and-Errors.djs)
+This repository keeps compiler fixtures and focused runtime smoke tests under [`test/`](test/README.md). The test guide describes how to run the compiler regression project and which checks require a configured browser or host.
 
-Then complete the [product-catalog practical](Samples/practicals/01-Product-Catalog.djs). The [runtime test guide](Samples/tests/README.md) is intended for maintainers and host integrators, not as the first tutorial.
-
-Collection-query syntax includes `where` (filter), `order by` (multi-key sort), and `limit offset, count` (paging). For example:
+Collection-query syntax includes `where` (filter), `order by` (multi-key sort), and `limit count, offset` (paging). For example:
 
 ```deal
 Use /deal/core;

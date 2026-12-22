@@ -40,24 +40,39 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         {
             if (name == "browsingContext.navigationStarted"
                 && string.Equals((string)data?["context"], TargetId, StringComparison.Ordinal))
+            {
+                ResetCompletion();
                 InvalidateContext();
+            }
         }
 
         public override void Dispose()
         {
             _disposed = true;
             _connection.EventReceived -= OnEvent;
+            DisposeCompletionMonitor();
             InvalidateContext();
         }
 
         internal override async Task InitializeAsync()
         {
+            try
+            {
+                await _connection.SendAsync("script.addPreloadScript", new JObject
+                {
+                    ["functionDeclaration"] = "() => { " + CompletionInstallScript + " }",
+                    ["contexts"] = new JArray(TargetId)
+                }).ConfigureAwait(false);
+            }
+            catch { }
             await RefreshAsync().ConfigureAwait(false);
+            await InitializeCompletionAsync().ConfigureAwait(false);
         }
 
         public override async Task<object> NavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
+            ResetCompletion();
             InvalidateContext();
             await _connection.SendAsync("browsingContext.navigate", new JObject
             {
@@ -72,6 +87,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         public override async Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
+            ResetCompletion();
             InvalidateContext();
             await EvaluateAsync("location.replace(" + Newtonsoft.Json.JsonConvert.ToString(url) + ")").ConfigureAwait(false);
             await Task.Delay(100).ConfigureAwait(false);
@@ -201,6 +217,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
 
         public override async Task<object> GoBackAsync()
         {
+            ResetCompletion();
             string before = Url;
             await EvaluateAsync("history.back()").ConfigureAwait(false);
             await WaitForUrlChangeAsync(before).ConfigureAwait(false);
@@ -209,6 +226,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
 
         public override async Task<object> GoNextAsync()
         {
+            ResetCompletion();
             string before = Url;
             await EvaluateAsync("history.forward()").ConfigureAwait(false);
             await WaitForUrlChangeAsync(before).ConfigureAwait(false);
@@ -217,6 +235,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
 
         public override async Task<object> GoAsync(int delta)
         {
+            ResetCompletion();
             string before = Url;
             await EvaluateAsync("history.go(" + delta.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")").ConfigureAwait(false);
             await WaitForUrlChangeAsync(before).ConfigureAwait(false);
@@ -225,6 +244,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
 
         public override async Task<object> ReloadAsync()
         {
+            ResetCompletion();
             InvalidateContext();
             await _connection.SendAsync("browsingContext.reload", new JObject
             {

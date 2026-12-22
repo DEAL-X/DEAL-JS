@@ -66,7 +66,7 @@ try
         Directory.SetCurrentDirectory(originalDirectory);
         try { Directory.Delete(unrelatedDirectory, true); } catch { }
     }
-    Console.WriteLine("Agent module bootstrap regression test: PASS");
+    Console.WriteLine("Application-root module bootstrap regression test: PASS");
 }
 catch (Exception error)
 {
@@ -346,8 +346,8 @@ static void RunResourceAddressRegressionTests()
         AssertAddress(Path.GetFullPath(externalFile), resource.Normalize(new Uri(externalFile).AbsoluteUri), "explicit file URI");
         using (var browser = new Browser { Resource = resource })
         {
-            var resolver = typeof(Browser).GetMethod("ResolveAddress", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (resolver == null) throw new InvalidOperationException("The browser address resolver is unavailable.");
+            var resolver = typeof(Browser).GetMethod("ResolveAddress", BindingFlags.Instance | BindingFlags.Public);
+            if (resolver == null) throw new InvalidOperationException("The public browser address resolver is unavailable.");
             var localUrl = (string)resolver.Invoke(browser, new object[] { externalFile, null })!;
             AssertAddress(new Uri(Path.GetFullPath(externalFile)).AbsoluteUri, localUrl,
                 "browser local paths are converted to file URIs");

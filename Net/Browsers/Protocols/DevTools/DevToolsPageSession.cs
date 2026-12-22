@@ -16,6 +16,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
     internal sealed class DevToolsPageSession : BrowserPageSession, IDevToolsPageCommandSession
     {
         private readonly DevToolsConnection _connection;
+        private string _mainFrameId;
         private bool _disposed;
 
         internal DevToolsPageSession(string targetId, DevToolsConnection connection)
@@ -38,9 +39,16 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                 var frame = data?["frame"] as JObject;
                 if (frame?["parentId"] == null)
                 {
+                    _mainFrameId = (string)frame["id"];
+                    ResetCompletion();
                     InvalidateContext();
                     Url = (string)frame["url"];
                 }
+            }
+            else if (name == "Page.navigatedWithinDocument" &&
+                     (string)data?["frameId"] == _mainFrameId)
+            {
+                ResetCompletion();
             }
             else if (name == "Page.loadEventFired")
             {
@@ -58,6 +66,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             _disposed = true;
             InvalidateContext();
             _connection.EventReceived -= OnEvent;
+            DisposeCompletionMonitor();
             _connection.Dispose();
         }
 
@@ -66,7 +75,18 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             await _connection.SendAsync("Page.enable").ConfigureAwait(false);
             await _connection.SendAsync("Runtime.enable").ConfigureAwait(false);
             await _connection.SendAsync("Network.enable").ConfigureAwait(false);
+            await _connection.SendAsync("Page.setLifecycleEventsEnabled", new JObject
+            {
+                ["enabled"] = true
+            }).ConfigureAwait(false);
+            await _connection.SendAsync("Page.addScriptToEvaluateOnNewDocument", new JObject
+            {
+                ["source"] = CompletionInstallScript
+            }).ConfigureAwait(false);
+            var frameTree = await _connection.SendAsync("Page.getFrameTree").ConfigureAwait(false);
+            _mainFrameId = (string)frameTree["frameTree"]?["frame"]?["id"];
             await RefreshAsync().ConfigureAwait(false);
+            await InitializeCompletionAsync().ConfigureAwait(false);
         }
 
         public override object Navigate(string url, int timeoutMilliseconds = 60000) => NavigateAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
@@ -76,6 +96,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             if (string.IsNullOrWhiteSpace(url))
                 throw new ArgumentException("A navigation URL is required.", nameof(url));
 
+            ResetCompletion();
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
             {
@@ -108,6 +129,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
         public override async Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
+            ResetCompletion();
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
             {
@@ -269,13 +291,38 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             Action<string, JObject> handler = (name, data) =>
             {
                 if (name == "Page.loadEventFired" || name == "Page.navigatedWithinDocument")
+                {
                     loaded.TrySetResult(true);
+                    return;
+                }
+
+                // A frame commit is not a completed navigation. Track the
+                // main frame, then wait for its stop/load lifecycle event.
+                if (name == "Page.frameNavigated")
+                {
+                    var frame = data?["frame"] as JObject;
+                    if (frame != null && frame["parentId"] == null)
+                        _mainFrameId = (string)frame["id"];
+                }
+                else if (name == "Page.frameStoppedLoading" &&
+                         (string)data?["frameId"] == _mainFrameId)
+                {
+                    loaded.TrySetResult(true);
+                }
+                else if (name == "Page.lifecycleEvent" &&
+                         (string)data?["frameId"] == _mainFrameId &&
+                         ((string)data?["name"] == "load" ||
+                          (string)data?["name"] == "DOMContentLoaded"))
+                {
+                    loaded.TrySetResult(true);
+                }
             };
             _connection.EventReceived += handler;
             try
             {
                 bool initiated = await command().ConfigureAwait(false);
                 if (!initiated) return Url;
+                ResetCompletion();
                 using (var timeout = new CancellationTokenSource(timeoutMilliseconds))
                 using (timeout.Token.Register(() => loaded.TrySetException(new TimeoutException("The page navigation timed out."))))
                     await loaded.Task.ConfigureAwait(false);
@@ -285,7 +332,6 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             finally { _connection.EventReceived -= handler; }
         }
 
-        public override object GoBack() => GoBackAsync().GetAwaiter().GetResult();
         public override Task<object> GoBackAsync()
         {
             return RunNavigationCommandAsync(async () =>

@@ -21,6 +21,8 @@ namespace MiMFa.Net.Browsers.Objects
         public bool IsCurrent { get; set; }
         public bool IsActive => Page.Execute<bool>("document.hasFocus() && document.visibilityState === 'visible'");
         public bool IsLoaded => Page.Execute<bool>("document.readyState === 'complete'");
+        public bool IsCompleted => Page?.IsCompleted ?? false;
+        public Task<bool> IsCompletedAsync => Task.FromResult(IsCompleted);
         public Task<bool> IsActiveAsync => Page.ExecuteAsync<bool>("document.hasFocus() && document.visibilityState === 'visible'");
         public Task<bool> IsLoadedAsync => Page.ExecuteAsync<bool>("document.readyState === 'complete'");
         public BrowserWindow Window { get; }
