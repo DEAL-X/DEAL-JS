@@ -269,7 +269,20 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             Action<string, JObject> handler = (name, data) =>
             {
                 if (name == "Page.loadEventFired" || name == "Page.navigatedWithinDocument")
+                {
                     loaded.TrySetResult(true);
+                    return;
+                }
+
+                // Restoring a document from the back-forward cache does not
+                // necessarily raise Page.loadEventFired. A main-frame commit
+                // is also a completed navigation signal for history traversal.
+                if (name == "Page.frameNavigated")
+                {
+                    var frame = data?["frame"] as JObject;
+                    if (frame != null && frame["parentId"] == null)
+                        loaded.TrySetResult(true);
+                }
             };
             _connection.EventReceived += handler;
             try
