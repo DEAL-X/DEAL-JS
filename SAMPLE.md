@@ -294,21 +294,13 @@ Bare identifiers before `from` are compiled as property-name strings. `AS` assig
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/query/select`.
 
-## 10. Sample directory and learning order
+## 10. Runnable samples and compiler tests
 
-The repository's [Samples overview](Samples/README.md) provides the complete learning path. Start with the short lessons in this order:
+The executable tutorials and practical workflows are maintained in the [DEAL Console sample collection](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md), then follow the numbered lessons. The collection includes language fundamentals, built-in collection instructions, browser and Fetch workflows, local files, asynchronous operations, and practical data-processing examples.
 
-1. [00 — Start here](Samples/tutorials/00-Start-Here.djs)
-2. [01 — Values, conditions, and loops](Samples/tutorials/01-Values-Conditions-Loops.djs)
-3. [02 — Collection queries](Samples/tutorials/02-Collections-Where-Order-Limit.djs)
-4. [03 — SELECT, COLLECT, and DISTINCT](Samples/tutorials/03-Select-Collect-Distinct.djs)
-5. [04 — Modules and commands](Samples/tutorials/04-Modules-and-Commands.djs)
-6. [05 — Browser and Fetch](Samples/tutorials/05-Browser-and-Fetch.djs)
-7. [06 — Async workflows and errors](Samples/tutorials/06-Async-and-Errors.djs)
+This repository keeps compiler fixtures and focused runtime smoke tests under [`test/`](test/README.md). The test guide describes how to run the compiler regression project and which checks require a configured browser or host.
 
-Then complete the [product-catalog practical](Samples/practicals/01-Product-Catalog.djs). The [runtime test guide](Samples/tests/README.md) is intended for maintainers and host integrators, not as the first tutorial.
-
-Collection-query syntax includes `where` (filter), `order by` (multi-key sort), and `limit offset, count` (paging). For example:
+Collection-query syntax includes `where` (filter), `order by` (multi-key sort), and `limit count, offset` (paging). For example:
 
 ```deal
 Use /deal/core;
