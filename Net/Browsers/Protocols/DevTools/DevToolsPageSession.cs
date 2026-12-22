@@ -68,6 +68,10 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             await _connection.SendAsync("Page.enable").ConfigureAwait(false);
             await _connection.SendAsync("Runtime.enable").ConfigureAwait(false);
             await _connection.SendAsync("Network.enable").ConfigureAwait(false);
+            await _connection.SendAsync("Page.setLifecycleEventsEnabled", new JObject
+            {
+                ["enabled"] = true
+            }).ConfigureAwait(false);
             var frameTree = await _connection.SendAsync("Page.getFrameTree").ConfigureAwait(false);
             _mainFrameId = (string)frameTree["frameTree"]?["frame"]?["id"];
             await RefreshAsync().ConfigureAwait(false);
