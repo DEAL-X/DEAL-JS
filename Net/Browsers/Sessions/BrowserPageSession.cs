@@ -10,11 +10,52 @@ namespace MiMFa.Net.Browsers.Sessions
     public abstract class BrowserPageSession : IDisposable
     {
         private int _contextVersion;
+        private int _isCompleted;
+        private CancellationTokenSource _completionShutdown;
+        public bool IsCompleted => Volatile.Read(ref _isCompleted) == 1;
         public abstract string TargetId { get; }
         public abstract string Url { get; protected set; }
         public abstract string Title { get; protected set; }
         internal int ContextVersion => Volatile.Read(ref _contextVersion);
         protected void InvalidateContext() => Interlocked.Increment(ref _contextVersion);
+        protected void ResetCompletion() => Interlocked.Exchange(ref _isCompleted, 0);
+
+        protected const string CompletionInstallScript = @"(function(){if(window.__dealCompletion)return;const state=window.__dealCompletion={pending:0,last:performance.now()};const touch=()=>state.last=performance.now();const begin=()=>{state.pending++;touch();let ended=false;return()=>{if(!ended){ended=true;state.pending=Math.max(0,state.pending-1);touch();}};};const originalFetch=window.fetch;if(originalFetch)window.fetch=function(){const end=begin();try{return originalFetch.apply(this,arguments).then(value=>{end();return value;},error=>{end();throw error;});}catch(error){end();throw error;}};const xhr=window.XMLHttpRequest;if(xhr){const originalSend=xhr.prototype.send;xhr.prototype.send=function(){if(!this.__dealTracked){this.__dealTracked=true;const end=begin();this.addEventListener('loadend',end,{once:true});}return originalSend.apply(this,arguments);};}new MutationObserver(touch).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});})();";
+        private const string CompletionCheckScript = "document.readyState==='complete'&&(!window.__dealCompletion||(window.__dealCompletion.pending===0&&performance.now()-window.__dealCompletion.last>=1000))?'true':'false'";
+
+        protected async Task InitializeCompletionAsync()
+        {
+            try { await EvaluateAsync(CompletionInstallScript).ConfigureAwait(false); }
+            catch { }
+            if (_completionShutdown != null) return;
+            _completionShutdown = new CancellationTokenSource();
+            _ = MonitorCompletionAsync(_completionShutdown.Token);
+        }
+
+        private async Task MonitorCompletionAsync(CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                try
+                {
+                    string completed = await EvaluateAsync(CompletionCheckScript).ConfigureAwait(false);
+                    if (string.Equals(completed, "true", StringComparison.OrdinalIgnoreCase))
+                        Interlocked.Exchange(ref _isCompleted, 1);
+                }
+                catch { }
+                try { await Task.Delay(200, cancellationToken).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
+            }
+        }
+
+        protected void DisposeCompletionMonitor()
+        {
+            var shutdown = _completionShutdown;
+            _completionShutdown = null;
+            if (shutdown == null) return;
+            shutdown.Cancel();
+            shutdown.Dispose();
+        }
 
         public abstract void Dispose();
 
