@@ -36,6 +36,7 @@ namespace MiMFa.Net.Browsers
         public bool IsAvailable => Session.IsAvailable();
         public Task<bool> IsAvailableAsync => Session.IsAvailableAsync();
         public Task<bool> IsLoadedAsync => Session.Tab == null ? Task.FromResult(false) : Session.Tab.IsLoadedAsync;
+        public Task<bool> IsCompletedAsync => Session.Tab == null ? Task.FromResult(false) : Session.Tab.IsCompletedAsync;
 
         public int? WindowId => Session.WindowId;
         public BrowserPage Page => Session.Page;
