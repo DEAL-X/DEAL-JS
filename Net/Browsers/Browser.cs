@@ -32,7 +32,7 @@ namespace MiMFa.Net.Browsers
         public int Timeout { get => Driver.Timeout; set => Driver.Timeout = value; }
         public bool IsAlive => Driver.IsAlive;
         public bool IsLoaded => Session.Tab?.IsLoaded ?? false;
-        public bool IsCompleted { get; set; } = false;
+        public bool IsCompleted => Session.Tab?.IsCompleted ?? false;
         public bool IsAvailable => Session.IsAvailable();
         public Task<bool> IsAvailableAsync => Session.IsAvailableAsync();
         public Task<bool> IsLoadedAsync => Session.Tab == null ? Task.FromResult(false) : Session.Tab.IsLoadedAsync;
@@ -75,7 +75,6 @@ namespace MiMFa.Net.Browsers
 
         public void UpdateNavigation(string url, bool goingBack)
         {
-            IsCompleted = url != null;
             if (url == null)
             {
                 _navigationEntries.Clear();
@@ -119,7 +118,6 @@ namespace MiMFa.Net.Browsers
         {
             _navigationEntries.Clear();
             _navigationIndex = -1;
-            IsCompleted = false;
         }
 
 
@@ -163,23 +161,19 @@ namespace MiMFa.Net.Browsers
         public Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => OpenPageAsync(url, timeoutMilliseconds);
         public BrowserPage Load(string url, int timeoutMilliseconds = 0)
         {
-            IsCompleted = false;
             var page = Session.Load(url, timeoutMilliseconds);
             if (page != null)
             {
                 UpdateNavigation(page.Url, false);
-                IsCompleted = true;
             }
             return page;
         }
         public async Task<BrowserPage> LoadAsync(string url, int timeoutMilliseconds = 0)
         {
-            IsCompleted = false;
             var page = await Session.LoadAsync(url, timeoutMilliseconds).ConfigureAwait(false);
             if (page != null)
             {
                 UpdateNavigation(page.Url, false);
-                IsCompleted = true;
             }
             return page;
         }
@@ -190,20 +184,16 @@ namespace MiMFa.Net.Browsers
         public Task<object> NavigateAsync(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds);
         public object Go(string address, int timeoutMilliseconds = 0)
         {
-            IsCompleted = false;
             var result = Session.Go(address, timeoutMilliseconds);
             var url = result?.ToString();
             UpdateNavigation(url, string.IsNullOrWhiteSpace(address));
-            IsCompleted = url != null;
             return result;
         }
         public async Task<object> GoAsync(string address, int timeoutMilliseconds = 0)
         {
-            IsCompleted = false;
             var result = await Session.GoAsync(address, timeoutMilliseconds).ConfigureAwait(false);
             var url = result?.ToString();
             UpdateNavigation(url, string.IsNullOrWhiteSpace(address));
-            IsCompleted = url != null;
             return result;
         }
         public object Go(int delta) => Tab?.Go(delta);
