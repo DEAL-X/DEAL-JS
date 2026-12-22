@@ -97,7 +97,6 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                 throw new ArgumentException("A navigation URL is required.", nameof(url));
 
             ResetCompletion();
-            ResetCompletion();
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
             {
@@ -130,6 +129,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
         public override async Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000)
         {
             if (string.IsNullOrWhiteSpace(url)) throw new ArgumentException("A navigation URL is required.", nameof(url));
+            ResetCompletion();
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
             {
@@ -287,7 +287,6 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
 
         private async Task<object> RunNavigationCommandAsync(Func<Task<bool>> command, int timeoutMilliseconds = 30000)
         {
-            ResetCompletion();
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Action<string, JObject> handler = (name, data) =>
             {
@@ -323,6 +322,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             {
                 bool initiated = await command().ConfigureAwait(false);
                 if (!initiated) return Url;
+                ResetCompletion();
                 using (var timeout = new CancellationTokenSource(timeoutMilliseconds))
                 using (timeout.Token.Register(() => loaded.TrySetException(new TimeoutException("The page navigation timed out."))))
                     await loaded.Task.ConfigureAwait(false);
