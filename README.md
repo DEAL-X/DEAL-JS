@@ -840,7 +840,7 @@ The common object hierarchy is:
 
 Navigation methods are available at browser and tab scope. The `browser.window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.tab`.
 
-- `browser.Load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.Go(url, timeout)` and `browser.Navigate(url, timeout)` navigate the **currently active tab**.
+- `browser.load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the **currently active tab**.
 - `browser.tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
 - `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.tab.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
@@ -848,7 +848,7 @@ Navigation methods are available at browser and tab scope. The `browser.window` 
 The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
 
 ```deal
-Consider tab be browser.Open("https://example.com/");
+Consider tab be browser.open("https://example.com/");
 Consider title be browser.window.document.title;
 Consider address be browser.window.location.href;
 Consider heading be browser.window.document.querySelector("h1").innerText;
@@ -859,7 +859,7 @@ browser.window.localStorage.setItem("key", "value");
 Consider value be browser.window.localStorage.getItem("key");
 
 go https://example.org/;
-browser.tab.GoBack();
+browser.tab.goBack();
 ```
 
 Synchronous property and method access waits for the remote browser operation to complete. Explicitly named `...Async()` navigation helpers remain awaitable. Chromium and Firefox drivers execute the same generic object operations using their respective protocols; neither driver contains DOM-specific object models.
@@ -868,20 +868,22 @@ The File System Access API is accessed through the browser's native file pickers
 
 Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.
 
-Navigation handler checks are in [Navigation-Handlers-Smoke-Test.djs](Samples/tests/runtime/Navigation-Handlers-Smoke-Test.djs), browser.window scope checks are in [Browser-Navigation-Scope-Smoke-Test.djs](Samples/tests/runtime/Browser-Navigation-Scope-Smoke-Test.djs), and Fetch state checks are in [Fetch-Handlers-Smoke-Test.djs](Samples/tests/runtime/Fetch-Handlers-Smoke-Test.djs). These are runtime smoke-test scripts for a configured ClearScript host; they are not a substitute for running the browser against each supported driver.
+Navigation handler checks are in the current browser-object and named/mixed-argument smoke tests are documented in the [compiler and runtime test guide](test/README.md). The browser smoke test requires a configured ClearScript host and browser provider; it is not a substitute for running the browser against each supported driver.
 
 #### Current-tab tracking and closing
 
 The provider does not assume that the first item returned by a protocol is the active tab, and it does not treat an arbitrary available tab as the current tab. Reading `browser.tab` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI tab switches are reflected the next time `browser.tab` is accessed.
 
-When `browser.tab.Close()` closes the current tab, the provider waits for the closed context to disappear and updates its current-tab reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent tab. Closing the last tab creates a replacement blank tab so the provider remains usable.
+When `browser.tab.close()` closes the current tab, the provider waits for the closed context to disappear and updates its current-tab reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent tab. Closing the last tab creates a replacement blank tab so the provider remains usable.
 
 #### Address resolution and local files
 
 The `UniversalResourceProvider` delegates local filesystem addresses to the Engine's `ResourceProvider` and resolves HTTP(S) addresses with .NET `System.Uri`. Browser navigation, Fetch, the legacy `Send` request helper, and remote `USE`/`REUSE` module resolution use this shared provider. The original remote source URL is retained while a downloaded module is compiled, so nested remote imports resolve against that URL rather than the temporary cache filename.
 
-```javascript
-browser.Load("./SAMPLE.md");
+```deal
+Use /deal/web;
+
+browser.tab.load("./SAMPLE.md");
 
 Consider response be fetch("./SAMPLE.md");
 Consider html be response.text();
@@ -935,12 +937,7 @@ engine.AddHostObject("host", new ExtendedHostFunctions());
 Use `Use /deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
 ## DEAL.JS learning path and samples
 
-The sample collection is organized as a progressive course rather than a single browser-only example:
-
-- **[Samples overview](Samples/README.md)** — learning path, prerequisites, and running guidance.
-- **[Tutorials](Samples/tutorials/README.md)** — lessons 00–06, from first program through asynchronous workflows.
-- **[Practicals](Samples/practicals/01-Product-Catalog.djs)** — an end-to-end product catalogue exercise.
-- **[Runtime tests](Samples/tests/README.md)** — manual smoke tests for configured hosts.
+The runnable, progressive tutorial and practical collection is maintained in the [DEAL Console repository](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md). Compiler fixtures and focused host smoke tests for this repository are maintained under [`test/`](test/README.md).
 
 ### Collection-query syntax
 
