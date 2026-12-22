@@ -438,7 +438,6 @@ namespace MiMFa.Engine.DEAL.JS
             }
             return results;
         }
-
         protected virtual int UseFile(string file, bool force = false)
         {
             if (string.IsNullOrWhiteSpace(file) || Path.GetFileName(file).StartsWith("~")) return 0;

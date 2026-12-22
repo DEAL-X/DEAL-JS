@@ -60,7 +60,7 @@ Use ../shared/config;
 
 A plain address such as `lib/file` is intentionally not source-relative and does not become remote merely because a remote page is active. For remote sibling modules, use `./` or `../` while the source URL is available as the base. A leading slash is context-sensitive: with a local filesystem context it is application-root-relative; with an HTTP(S) base URL it resolves from that URL's origin root. Query-only and fragment-only references follow standard URI rules, and percent-escaped URL path segments are preserved. For a POSIX absolute local path, use a `file:///...` URI so it cannot be confused with the application-root marker.
 
-The .NET host should set `engine.Resource.ApplicationRootDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
+The .NET host should set `engine.Resource.ApplicationDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
 ## 3. Navigate at browser and tab scope; access the native window
 

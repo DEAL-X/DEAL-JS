@@ -25,7 +25,7 @@ Start with the [DEAL.JS quick-start guide](SAMPLE.md). The runnable DEAL-first t
 
 DEAL resource paths have explicit, shared meanings across module loading, local file access, browser navigation, and Fetch:
 
-- `/path`: relative to `ApplicationRootDirectory` for local resources; relative to the origin root when an HTTP(S) base URL is active.
+- `/path`: relative to `ApplicationDirectory` for local resources; relative to the origin root when an HTTP(S) base URL is active.
 - `path`: relative to the process working directory. It remains local even when a remote source is active.
 - `./path` and `../path`: relative to the requesting source file's directory for local sources, or relative to the current remote resource when an HTTP(S) base is active.
 - `~/path`: relative to the user's home directory.
@@ -33,7 +33,7 @@ DEAL resource paths have explicit, shared meanings across module loading, local 
 - `file:///path`: explicit absolute local file URI, including POSIX absolute paths.
 - Absolute HTTP(S) URLs: remote resources; `//host/path` is protocol-relative and inherits the active remote scheme.
 
-Use application-root-qualified module imports such as `Use /deal/core;` and `Use /deal/web;` when the modules belong to the configured application resource root. Use unprefixed paths only when the process working directory is the intended base. Use `./` and `../` for source-relative dependencies. Configure the host's `ApplicationRootDirectory` once; the Engine manages `CurrentDirectory` while processing local source files.
+Use application-root-qualified module imports such as `Use /deal/core;` and `Use /deal/web;` when the modules belong to the configured application resource root. Use unprefixed paths only when the process working directory is the intended base. Use `./` and `../` for source-relative dependencies. Configure the host's `ApplicationDirectory` once; the Engine manages `CurrentDirectory` while processing local source files.
 
 With an HTTP(S) base URL, query-only and fragment-only references are resolved by standard .NET `Uri` rules, and escaped URL path segments remain escaped. The local and remote meanings of a leading slash are selected by the base context; do not add a slash mechanically. Malformed explicit `file:`, `http:`, or `https:` URIs are rejected with `UriFormatException`, and unsupported explicit URI schemes are rejected rather than treated as local paths. See the [quick-start guide](SAMPLE.md) and [Engine specification](https://github.com/DEAL-X/Engine/blob/development/docs/RESOURCE-ADDRESS-RESOLUTION.md) for examples and migration guidance.
 
