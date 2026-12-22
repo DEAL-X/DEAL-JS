@@ -1627,7 +1627,7 @@ namespace MiMFa.Engine.DEAL.JS
                         {
                             var keyExprA = KeyAccess(item, MainArgumentName, out bool desc);
                             var keyExprB = KeyAccess(item, AlternativeArgumentName, out desc);
-                            var comparatorNode = Engine.CreateNode($"function () {{ return {(desc ? keyExprA : keyExprB)}.localeCompare({(desc ? keyExprB : keyExprA)}{otherArgs}); }}", NodeType.Chunk, TokenType.Unknown);
+                            var comparatorNode = Engine.CreateNode($"function () {{ return {(desc ? keyExprB : keyExprA)}.localeCompare({(desc ? keyExprA : keyExprB)}{otherArgs}); }}", NodeType.Chunk, TokenType.Unknown);
                             childrenOrder.Add(Engine.CreateCallFunctionNode($"{dot}sort", comparatorNode));
                         }
 
