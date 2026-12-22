@@ -16,6 +16,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
     internal sealed class DevToolsPageSession : BrowserPageSession, IDevToolsPageCommandSession
     {
         private readonly DevToolsConnection _connection;
+        private string _mainFrameId;
         private bool _disposed;
 
         internal DevToolsPageSession(string targetId, DevToolsConnection connection)
@@ -38,6 +39,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                 var frame = data?["frame"] as JObject;
                 if (frame?["parentId"] == null)
                 {
+                    _mainFrameId = (string)frame["id"];
                     InvalidateContext();
                     Url = (string)frame["url"];
                 }
@@ -66,6 +68,8 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             await _connection.SendAsync("Page.enable").ConfigureAwait(false);
             await _connection.SendAsync("Runtime.enable").ConfigureAwait(false);
             await _connection.SendAsync("Network.enable").ConfigureAwait(false);
+            var frameTree = await _connection.SendAsync("Page.getFrameTree").ConfigureAwait(false);
+            _mainFrameId = (string)frameTree["frameTree"]?["frame"]?["id"];
             await RefreshAsync().ConfigureAwait(false);
         }
 
@@ -274,14 +278,29 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
                     return;
                 }
 
-                // Restoring a document from the back-forward cache does not
-                // necessarily raise Page.loadEventFired. A main-frame commit
-                // is also a completed navigation signal for history traversal.
+                // History traversal can restore a document without emitting
+                // Page.loadEventFired. Accept main-frame commit, lifecycle
+                // completion, and frame-stop events as equivalent signals.
                 if (name == "Page.frameNavigated")
                 {
                     var frame = data?["frame"] as JObject;
                     if (frame != null && frame["parentId"] == null)
+                    {
+                        _mainFrameId = (string)frame["id"];
                         loaded.TrySetResult(true);
+                    }
+                }
+                else if (name == "Page.frameStoppedLoading" &&
+                         (string)data?["frameId"] == _mainFrameId)
+                {
+                    loaded.TrySetResult(true);
+                }
+                else if (name == "Page.lifecycleEvent" &&
+                         (string)data?["frameId"] == _mainFrameId &&
+                         ((string)data?["name"] == "load" ||
+                          (string)data?["name"] == "DOMContentLoaded"))
+                {
+                    loaded.TrySetResult(true);
                 }
             };
             _connection.EventReceived += handler;
