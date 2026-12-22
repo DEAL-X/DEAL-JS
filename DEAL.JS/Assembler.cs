@@ -1618,6 +1618,8 @@ namespace MiMFa.Engine.DEAL.JS
                             var last = (parts.LastOrDefault() ?? "").ToLower();
                             if ((desc = new string[] { "des", "desc", "descending" }.Contains(last)) || new string[] { "asc", "ascending" }.Contains(last))
                                 parts.RemoveAt(parts.Count - 1);
+                            if((parts.LastOrDefault() ?? "") == ".")
+                                parts.RemoveAt(parts.Count - 1);
                             if (parts.Count <= 0) return $"`${{{prefix}}}`";
                             return $"`${{{$"{prefix}." + string.Join("", parts.Where(p => !string.IsNullOrEmpty(p)))}}}`";
                         }
