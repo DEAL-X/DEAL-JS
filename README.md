@@ -18,7 +18,7 @@ DEAL is a **declarative**, **abstract**, **deterministic**, **explicit**, **hybr
 
 DEAL.JS does not attempt to translate unrestricted natural language directly into executable programs. Instead, it defines a constrained grammatical language whose instructions have explicit compilation semantics, while allowing ordinary JavaScript to coexist freely within the same source.
 
-Start with the [DEAL.JS quick-start guide](SAMPLE.md). The [samples](Samples/) include runtime [tests](Samples/tests/) and [tutorials](Samples/tutorials/). DEAL source is the primary format throughout.
+Start with the [DEAL.JS quick-start guide](SAMPLE.md). The runnable DEAL-first tutorials and practical workflows are maintained in the [DEAL Console sample collection](https://github.com/DEAL-X/Console/tree/development/Sample). Compiler fixtures and host smoke tests for this repository are maintained under [`test/`](test/README.md). DEAL source is the primary format throughout.
 
 
 ## Resource address conventions
@@ -969,7 +969,7 @@ Consider large be [7, 5, 1, 3, 6, 5, 9, 1] where > 5;
 Print large;
 ```
 
-The `limit count, offset` form is useful for paging. `order by` accepts multiple keys and direction markers (`asc` / `des`). A `where` condition can compare a scalar array item directly or refer to properties on records. See [Lesson 02](Samples/tutorials/02-Collections-Where-Order-Limit.djs) for annotated examples and [Lesson 03](Samples/tutorials/03-Select-Collect-Distinct.djs) for `select`, `collect`, and `distinct by`.
+The `limit count, offset` form is useful for paging. `order by` accepts multiple keys and direction markers (`asc` / `des`). A `where` condition can compare a scalar array item directly or refer to properties on records. See [Tutorial 17 — Collection Queries](https://github.com/DEAL-X/Console/blob/development/Sample/tutorials/17-Collection-Queries.djs) for annotated query examples and [Tutorial 5 — Selection and Collections](https://github.com/DEAL-X/Console/blob/development/Sample/tutorials/05-Selection-and-Collections.djs) for `select`, `collect`, and `distinct by`.
 
 ### Other syntax families
 
