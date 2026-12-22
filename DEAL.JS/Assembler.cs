@@ -1617,7 +1617,7 @@ namespace MiMFa.Engine.DEAL.JS
                             parts.AddRange(key.Children.Select(c => c.Token?.Value ?? c.ToString("")));
                             var last = (parts.LastOrDefault() ?? "").ToLower();
                             if ((desc = new string[] { "des", "desc", "descending" }.Contains(last)) || new string[] { "asc", "ascending" }.Contains(last))
-                                parts.RemoveRange(parts.Count - 2, 2);
+                                parts.RemoveAt(parts.Count - 1);
                             if (parts.Count <= 0) return $"`${{{prefix}}}`";
                             return $"`${{{$"{prefix}." + string.Join("", parts.Where(p => !string.IsNullOrEmpty(p)))}}}`";
                         }
