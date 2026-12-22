@@ -285,7 +285,6 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             finally { _connection.EventReceived -= handler; }
         }
 
-        public override object GoBack() => GoBackAsync().GetAwaiter().GetResult();
         public override Task<object> GoBackAsync()
         {
             return RunNavigationCommandAsync(async () =>

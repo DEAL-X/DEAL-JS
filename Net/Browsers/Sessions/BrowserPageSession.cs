@@ -52,7 +52,7 @@ namespace MiMFa.Net.Browsers.Sessions
         public virtual object Go(int delta) => GoAsync(delta).GetAwaiter().GetResult();
         public abstract Task<object> GoAsync(int delta);
         public virtual object Reload() => ReloadAsync().GetAwaiter().GetResult();
-        public abstract Task<object> ReloadAsync();
+        public abstract Task<object> ReloadAsync(); 
         public virtual void Close() => CloseAsync().GetAwaiter().GetResult();
         public abstract Task CloseAsync();
     }
