@@ -16,7 +16,7 @@ From the repository root:
 dotnet run --project test/CompilerRegressionTests.csproj --configuration Release
 ```
 
-The runner compiles the source fixtures and compares their generated output with the matching expected snapshots. It also checks the shared resource-address contract, including application-root, working-directory, source-relative, home-relative, drive, UNC, and explicit file-URI forms, plus HTTP(S) URI resolution and nested module imports.
+The runner compiles the source fixtures and compares their generated output with the matching expected snapshots. It also checks the shared resource-address contract, including application-root, working-directory, source-relative, home-relative, drive, UNC, and explicit file-URI forms, plus HTTP(S) URI resolution, nested module imports, browser local-path conversion to file URIs, and unchanged data URLs.
 
 ## Use the DEAL test helper
 
