@@ -3,6 +3,20 @@ use /deal/query/accept;
 
 // File represents a resource and keeps its metadata, content, record,
 // encryption, query, and file-operation APIs together.
+function _fileCryptography() {
+    if (typeof host === "undefined" || host == null || typeof host.type !== "function")
+        throw new Error("Encrypted File operations require ClearScript ExtendedHostFunctions exposed as 'host'.");
+    return Core.MiMFa.Core.Cryptographies.FileCryptograph;
+}
+
+function _parseFileLine(line) {
+    try {
+        const value = JSON.parse(line);
+        if (value !== null && (typeof value === "object" || Array.isArray(value))) return value;
+    } catch (error) {}
+    return line;
+}
+
 command File = class File {
     constructor(path = null, encoding = null, sequential = true) {
         this._path = path;
@@ -10,20 +24,6 @@ command File = class File {
         this.sequential = sequential;
         this.key = Core?.System?.Environment?.MachineName;
         this.method = "AES-256-CBC-HMAC-SHA256";
-    }
-
-    static _cryptography() {
-        if (typeof host === "undefined" || host == null || typeof host.type !== "function")
-            throw new Error("Encrypted File operations require ClearScript ExtendedHostFunctions exposed as 'host'.");
-        return Core.MiMFa.Core.Cryptographies.FileCryptograph;
-    }
-
-    static _parseLine(line) {
-        try {
-            const value = JSON.parse(line);
-            if (value !== null && (typeof value === "object" || Array.isArray(value))) return value;
-        } catch (error) {}
-        return line;
     }
 
     get path() {
@@ -106,7 +106,7 @@ command File = class File {
         const file = this;
         return (function* () {
             for (const line of application.Engine.Resource.GetFileLines(file.path, file.encoding))
-                yield File._parseLine(line);
+                yield _parseFileLine(line);
         })();
     }
     set records(values) {
@@ -140,7 +140,7 @@ command File = class File {
 
     record(index, value = null) {
         if (value === null)
-            return File._parseLine(this.line(index));
+            return _parseFileLine(this.line(index));
         return this.line(index, value);
     }
 
@@ -171,13 +171,13 @@ command File = class File {
     }
 
     encryptWrite(value = "") {
-        return this.write(File._cryptography().Encrypt(Make.string(value), this.key, this.method));
+        return this.write(_fileCryptography().Encrypt(Make.string(value), this.key, this.method));
     }
 
     decryptRead() {
         const ciphertext = this.read();
         if (ciphertext == null || ciphertext === "") return ciphertext;
-        return File._cryptography().Decrypt(Make.string(ciphertext), this.key, this.method);
+        return _fileCryptography().Decrypt(Make.string(ciphertext), this.key, this.method);
     }
 
     prepend(value = null) {
@@ -220,7 +220,7 @@ command File = class File {
                 continue;
             }
 
-            const value = textQuery ? line : File._parseLine(line);
+            const value = textQuery ? line : _parseFileLine(line);
             if (Accept(value, query)) yield value;
         }
     }
