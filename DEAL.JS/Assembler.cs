@@ -805,11 +805,10 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 var receiverName = GetMemberReceiverName(node, walker);
                 bool isConstructor = NodesStack.Any(parent => parent?.Token?.Is("new") == true);
-                // BY is a single marker token; do not skip the first argument
-                // by moving an entire comma-delimited procedure.
-                walker.Walk();
-
-                var argumentStart = walker.PeekProcedure();
+                // Leave the walker on BY. NormalSequenceAssembleNode uses
+                // TrimSeparators to consume this marker without consuming the
+                // first argument.
+                var argumentStart = walker.PeekProcedure(1);
                 Node argumentList;
                 if (argumentStart == null ||
                     Engine.IsSeparators(argumentStart) ||
