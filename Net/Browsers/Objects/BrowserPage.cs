@@ -14,7 +14,7 @@ namespace MiMFa.Net.Browsers.Objects
     public class BrowserPage : BrowserModelBase, IDisposable
     {
         private readonly Browser _browser;
-        protected override virtual BrowserPage TargetPage => this;
+        protected override BrowserPage TargetPage => this;
         private BrowserPageSession _session;
         private readonly object _sessionLock = new object();
 
@@ -35,7 +35,7 @@ namespace MiMFa.Net.Browsers.Objects
             get
             {
                 if (_session == null)
-                    _session = _browser.Pages.Get(Id).Session;
+                    _session = _browser.Pages.Get(Id).PageSession;
                 return _session;
             }
         }
@@ -130,13 +130,13 @@ namespace MiMFa.Net.Browsers.Objects
 
         public JObject SendCommand(string method, JObject parameters = null)
         {
-            if (Session is IDevToolsPageCommandSession commandSession)
+            if (PageSession is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommand(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
         public Task<JObject> SendCommandAsync(string method, JObject parameters = null)
         {
-            if (Session is IDevToolsPageCommandSession commandSession)
+            if (PageSession is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommandAsync(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
@@ -193,7 +193,7 @@ namespace MiMFa.Net.Browsers.Objects
 
         public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
         {
-            if (!(Session is IDevToolsPageCommandSession))
+            if (!(PageSession is IDevToolsPageCommandSession))
                 throw new NotSupportedException("The selected browser protocol cannot clear the complete page navigation history.");
             SendCommand("Page.resetNavigationHistory");
             return Navigate(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds);
@@ -201,7 +201,7 @@ namespace MiMFa.Net.Browsers.Objects
 
         public override async Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0)
         {
-            if (!(Session is IDevToolsPageCommandSession))
+            if (!(PageSession is IDevToolsPageCommandSession))
                 throw new NotSupportedException("The selected browser protocol cannot clear the complete page navigation history.");
             await SendCommandAsync("Page.resetNavigationHistory").ConfigureAwait(false);
             return await NavigateAsync(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds).ConfigureAwait(false);
