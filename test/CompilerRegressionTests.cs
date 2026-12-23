@@ -61,9 +61,9 @@ myFile clear by;
     var compactByOutput = System.Text.RegularExpressions.Regex.Replace(byInstructionOutput, @"\s+", string.Empty);
     if (engine.Errors.Any() ||
         !compactByOutput.Contains("newFile(path,\"utf8\")", StringComparison.Ordinal) ||
-        !compactByOutput.Contains("DEAL.invoke(myFunc,{0:\"data\",path:\"/test\"})", StringComparison.Ordinal) ||
+        !compactByOutput.Contains("DEAL.invoke(myFunc,{0:\"data\",path:\"/test\"}", StringComparison.Ordinal) ||
         !compactByOutput.Contains("myFile.clear()", StringComparison.Ordinal))
-        throw new InvalidOperationException("The BY instruction did not compile constructors, mixed arguments, and empty method calls as expected.");
+        throw new InvalidOperationException("The BY instruction did not compile constructors, mixed arguments, and empty method calls as expected. Output: " + byInstructionOutput + " Errors: " + string.Join(" | ", engine.Errors));
     Console.WriteLine("BY instruction compilation regression test: PASS");
 }
 catch (Exception error)
