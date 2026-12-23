@@ -14,14 +14,14 @@ namespace MiMFa.Net.Browsers.Objects
     public sealed class BrowserTab : IDisposable
     {
         private readonly Browser _browser;
-        private BrowserSession _session;
+        private BrowserPageSession _session;
 
-        internal BrowserPageSession PageSession
+        internal BrowserSession Session
         {
             get
             {
                 if (_session == null)
-                    _session = _browser.GetTab(Id).PageSession;
+                    _session = _browser.GetTab(Id).Session;
                 return _session;
             }
         }
@@ -35,7 +35,7 @@ namespace MiMFa.Net.Browsers.Objects
         public bool IsCurrent { get; set; }
         public bool IsActive => Execute<bool>("document.hasFocus() && document.visibilityState === 'visible'");
         public bool IsLoaded => Execute<bool>("document.readyState === 'complete'");
-        public bool IsCompleted => PageSession.IsCompleted;
+        public bool IsCompleted => Session.IsCompleted;
         public Task<bool> IsCompletedAsync => Task.FromResult(IsCompleted);
         public Task<bool> IsActiveAsync => ExecuteAsync<bool>("document.hasFocus() && document.visibilityState === 'visible'");
         public Task<bool> IsLoadedAsync => ExecuteAsync<bool>("document.readyState === 'complete'");
@@ -43,7 +43,7 @@ namespace MiMFa.Net.Browsers.Objects
         public BrowserWindows Windows { get; }
         public BrowserWindow window => Window;
         public object document => Window?.GetProperty("document");
-        internal int ContextVersion => PageSession.ContextVersion;
+        internal int ContextVersion => Session.ContextVersion;
 
         internal BrowserTab(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
         {
@@ -56,7 +56,7 @@ namespace MiMFa.Net.Browsers.Objects
             Windows = new BrowserWindows(this);
         }
 
-        internal BrowserTab(Browser browser, BrowserPageSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
+        internal BrowserTab(Browser browser, BrowserSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
             : this(browser, id, type, webSocketDebuggerUrl, isCurrent)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -69,8 +69,8 @@ namespace MiMFa.Net.Browsers.Objects
         }
 
         internal void DisposeSession() => _session?.Dispose();
-        internal void Initialize() => PageSession.Initialize();
-        internal Task InitializeAsync() => PageSession.InitializeAsync();
+        internal void Initialize() => Session.Initialize();
+        internal Task InitializeAsync() => Session.InitializeAsync();
 
         public void Dispose()
         {
@@ -78,46 +78,46 @@ namespace MiMFa.Net.Browsers.Objects
             catch { /* The browser session owns and disposes its page sessions. */ }
         }
 
-        public object Execute(string expression) => PageSession.Execute(expression);
-        public T Execute<T>(string expression) => PageSession.Execute<T>(expression);
-        public Task<object> ExecuteAsync(string expression) => PageSession.ExecuteAsync(expression);
-        public Task<T> ExecuteAsync<T>(string expression) => PageSession.ExecuteAsync<T>(expression);
-        public string Evaluate(string expression) => PageSession.Evaluate(expression);
-        public Task<string> EvaluateAsync(string expression) => PageSession.EvaluateAsync(expression);
-        public string EvaluateObject(string expression) => PageSession.EvaluateObject(expression);
-        public Task<string> EvaluateObjectAsync(string expression) => PageSession.EvaluateObjectAsync(expression);
+        public object Execute(string expression) => Session.Execute(expression);
+        public T Execute<T>(string expression) => Session.Execute<T>(expression);
+        public Task<object> ExecuteAsync(string expression) => Session.ExecuteAsync(expression);
+        public Task<T> ExecuteAsync<T>(string expression) => Session.ExecuteAsync<T>(expression);
+        public string Evaluate(string expression) => Session.Evaluate(expression);
+        public Task<string> EvaluateAsync(string expression) => Session.EvaluateAsync(expression);
+        public string EvaluateObject(string expression) => Session.EvaluateObject(expression);
+        public Task<string> EvaluateObjectAsync(string expression) => Session.EvaluateObjectAsync(expression);
 
         public JObject SendCommand(string method, JObject parameters = null)
         {
-            if (PageSession is IDevToolsPageCommandSession commandSession)
+            if (Session is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommand(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
         public Task<JObject> SendCommandAsync(string method, JObject parameters = null)
         {
-            if (PageSession is IDevToolsPageCommandSession commandSession)
+            if (Session is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommandAsync(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
-        internal string CallFunctionObject(string objectId, string functionDeclaration, JArray arguments = null) => PageSession.CallFunctionObject(objectId, functionDeclaration, arguments);
-        internal Task<string> CallFunctionObjectAsync(string objectId, string functionDeclaration, JArray arguments = null) => PageSession.CallFunctionObjectAsync(objectId, functionDeclaration, arguments);
-        internal string CallFunctionValue(string objectId, string functionDeclaration, JArray arguments = null) => PageSession.CallFunctionValue(objectId, functionDeclaration, arguments);
-        internal Task<string> CallFunctionValueAsync(string objectId, string functionDeclaration, JArray arguments = null) => PageSession.CallFunctionValueAsync(objectId, functionDeclaration, arguments);
+        internal string CallFunctionObject(string objectId, string functionDeclaration, JArray arguments = null) => Session.CallFunctionObject(objectId, functionDeclaration, arguments);
+        internal Task<string> CallFunctionObjectAsync(string objectId, string functionDeclaration, JArray arguments = null) => Session.CallFunctionObjectAsync(objectId, functionDeclaration, arguments);
+        internal string CallFunctionValue(string objectId, string functionDeclaration, JArray arguments = null) => Session.CallFunctionValue(objectId, functionDeclaration, arguments);
+        internal Task<string> CallFunctionValueAsync(string objectId, string functionDeclaration, JArray arguments = null) => Session.CallFunctionValueAsync(objectId, functionDeclaration, arguments);
         internal BrowserValue CallFunction(string objectId, string functionDeclaration, JArray arguments = null) => CallFunctionAsync(objectId, functionDeclaration, arguments).GetAwaiter().GetResult();
-        internal Task<BrowserValue> CallFunctionAsync(string objectId, string functionDeclaration, JArray arguments = null) => PageSession.CallFunctionAsync(objectId, functionDeclaration, arguments);
-        internal void ReleaseObject(string objectId) => PageSession.ReleaseObject(objectId);
-        internal Task ReleaseObjectAsync(string objectId) => PageSession.ReleaseObjectAsync(objectId);
+        internal Task<BrowserValue> CallFunctionAsync(string objectId, string functionDeclaration, JArray arguments = null) => Session.CallFunctionAsync(objectId, functionDeclaration, arguments);
+        internal void ReleaseObject(string objectId) => Session.ReleaseObject(objectId);
+        internal Task ReleaseObjectAsync(string objectId) => Session.ReleaseObjectAsync(objectId);
 
-        public object Navigate(string url, int timeoutMilliseconds = 60000) => PageSession.Navigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
-        public Task<object> NavigateAsync(string url, int timeoutMilliseconds = 60000) => PageSession.NavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
-        public object ReplaceNavigate(string url, int timeoutMilliseconds = 60000) => PageSession.ReplaceNavigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
-        public Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000) => PageSession.ReplaceNavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
+        public object Navigate(string url, int timeoutMilliseconds = 60000) => Session.Navigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
+        public Task<object> NavigateAsync(string url, int timeoutMilliseconds = 60000) => Session.NavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
+        public object ReplaceNavigate(string url, int timeoutMilliseconds = 60000) => Session.ReplaceNavigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
+        public Task<object> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000) => Session.ReplaceNavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds));
         public object Load(string address, int timeoutMilliseconds = 0) =>
             ReplaceNavigate(ResolveAddress(string.IsNullOrWhiteSpace(address) ? "about:blank" : address), ResolveTimeout(timeoutMilliseconds));
         public Task<object> LoadAsync(string address, int timeoutMilliseconds = 0) =>
             ReplaceNavigateAsync(ResolveAddress(string.IsNullOrWhiteSpace(address) ? "about:blank" : address), ResolveTimeout(timeoutMilliseconds));
-        public void Refresh() => PageSession.Refresh();
-        public Task RefreshAsync() => PageSession.RefreshAsync();
+        public void Refresh() => Session.Refresh();
+        public Task RefreshAsync() => Session.RefreshAsync();
         public string GetDocumentHtml() => Evaluate("document.documentElement ? document.documentElement.outerHTML : null");
         public Task<string> GetDocumentHtmlAsync() => EvaluateAsync("document.documentElement ? document.documentElement.outerHTML : null");
         public string GetDocumentText() => Evaluate("document.documentElement ? document.documentElement.innerText : null");
@@ -127,18 +127,18 @@ namespace MiMFa.Net.Browsers.Objects
         public string GetTitle() => Evaluate("document.title");
         public Task<string> GetTitleAsync() => EvaluateAsync("document.title");
 
-        public object Reload() => PageSession.Reload();
-        public Task<object> ReloadAsync() => PageSession.ReloadAsync();
-        public object GoBack() => PageSession.GoBack();
-        public Task<object> GoBackAsync() => PageSession.GoBackAsync();
-        public object GoNext() => PageSession.GoNext();
-        public Task<object> GoNextAsync() => PageSession.GoNextAsync();
+        public object Reload() => Session.Reload();
+        public Task<object> ReloadAsync() => Session.ReloadAsync();
+        public object GoBack() => Session.GoBack();
+        public Task<object> GoBackAsync() => Session.GoBackAsync();
+        public object GoNext() => Session.GoNext();
+        public Task<object> GoNextAsync() => Session.GoNextAsync();
         public object Go(string address, int timeoutMilliseconds = 0) =>
             string.IsNullOrWhiteSpace(address) ? GoBack() : Navigate(address, timeoutMilliseconds);
         public Task<object> GoAsync(string address, int timeoutMilliseconds = 0) =>
             string.IsNullOrWhiteSpace(address) ? GoBackAsync() : NavigateAsync(address, timeoutMilliseconds);
-        public object Go(int delta) => PageSession.Go(delta);
-        public Task<object> GoAsync(int delta) => PageSession.GoAsync(delta);
+        public object Go(int delta) => Session.Go(delta);
+        public Task<object> GoAsync(int delta) => Session.GoAsync(delta);
         public string SetLocation(string address, bool addHistoryEntry = false) => SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult();
         public Task<string> SetLocationAsync(string address, bool addHistoryEntry = false)
         {
