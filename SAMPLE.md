@@ -97,7 +97,7 @@ The shared browser-object API is available through Chrome, Edge, and Firefox. Fu
 - `browser.open(url)` opens a new page and returns its `BrowserPage`.
 - `browser.page.navigate(url, timeout)` and `browser.page.load(url, timeout)` navigate the currently active page and return that same page.
 - `browser.page` resolves the currently displayed `BrowserPage`. Its shared navigation methods (`Open`, `Load`, `Navigate`, `Go`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate`) all return the same page. `Open` clears the complete navigation history before navigating; `Load` navigates normally.
-- `browser.page` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
+- `browser.page` also exposes `IsLoaded` for document readiness and `IsComplete` (an alias for `IsCompleted`) for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval. `browser.WaitToComplete` controls whether navigation waits for this additional completion state.
 - Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that page.
 - `browser.window` is a live dynamic proxy for the active page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Because `Browser` inherits `BrowserPage`, page methods such as `browser.navigate()`, `browser.execute()`, `browser.evaluate()`, `browser.openFiles()`, and `browser.saveFile()` are also available directly on `browser`.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the page's history. These are browser.page operations, not members of the native `window` object.
@@ -224,7 +224,7 @@ The host transport supports HTTP and HTTPS, common request methods, request and 
 
 The global `fetched` handler is false while a request is pending or after it rejects. It becomes true once Fetch has constructed and returned a `Response`. HTTP error statuses still count as received responses, so use `response.ok` or `response.status` to check HTTP success.
 
-At the .NET layer, the transport types live in `MiMFa.Net.Fetch` (`Transfer` and `FetchRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.
+At the .NET layer, the transport types live in `MiMFa.Net.Transfers` (`Transfer` and `TransferRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.
 
 The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConversion` so explicitly asynchronous .NET Task results can be awaited from JavaScript.
 
