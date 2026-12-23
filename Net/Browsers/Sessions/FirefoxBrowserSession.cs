@@ -319,7 +319,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 replacementId = (await OpenTabAsync("about:blank").ConfigureAwait(false)).Id;
 
             await _driver.SendAsync("browsingContext.close", new JObject { ["context"] = targetId }).ConfigureAwait(false);
-            if (_tabs.TryRemove(targetId, out var tab)) tab.DisposeSession();
+            if (_tabs.TryRemove(targetId, out var removedTab)) removedTab.DisposeSession();
             if (_currentTab?.TargetId == targetId) _currentTab = null;
 
             if (wasCurrent)
