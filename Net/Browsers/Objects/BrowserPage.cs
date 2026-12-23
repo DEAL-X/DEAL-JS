@@ -54,7 +54,7 @@ namespace MiMFa.Net.Browsers.Objects
         /// Gets or sets whether navigation methods wait for the document to reach the completed state.
         /// Navigation itself still waits for the normal document-loaded event.
         /// </summary>
-        public bool WaitToComplete { get; set; } = false;
+        public virtual bool WaitToComplete { get; set; } = false;
 
 
         public BrowserPage WaitForCompletion(int timeoutMilliseconds = 60000)
