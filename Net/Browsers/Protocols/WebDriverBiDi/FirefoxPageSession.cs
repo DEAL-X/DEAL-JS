@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
 {
     /// <summary>Firefox page session implemented with WebDriver BiDi browsing contexts and script commands.</summary>
-    internal sealed class FirefoxTabSession : BrowserTabSession
+    internal sealed class FirefoxTabSession : BrowserPageSession
     {
         private readonly BiDiConnection _connection;
         private const string WindowProxyWrapper = "function(value){if(value==null||(typeof value!=='object'&&typeof value!=='function'))return value;try{if(value.window!==value)return value;}catch{return value;}const target=value;return new Proxy(Object.create(null),{get:(_,key)=>{const member=Reflect.get(target,key,target);return typeof member==='function'?member.bind(target):member;},set:(_,key,next)=>Reflect.set(target,key,next,target),deleteProperty:(_,key)=>Reflect.deleteProperty(target,key),has:(_,key)=>Reflect.has(target,key),ownKeys:()=>Reflect.ownKeys(target),getOwnPropertyDescriptor:(_,key)=>{const descriptor=Reflect.getOwnPropertyDescriptor(target,key);return descriptor?Object.assign({},descriptor,{configurable:true}):undefined;},defineProperty:(_,key,descriptor)=>Reflect.defineProperty(target,key,descriptor),getPrototypeOf:()=>Reflect.getPrototypeOf(target)});}";
@@ -107,7 +107,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             }).ConfigureAwait(false);
             JObject remote = GetRemoteValue(response);
             if (remote == null) return null;
-            return BrowserTab.ToClrValue(remote["value"]);
+            return BrowserPage.ToClrValue(remote["value"]);
         }
 
         public override async Task<string> EvaluateAsync(string expression)

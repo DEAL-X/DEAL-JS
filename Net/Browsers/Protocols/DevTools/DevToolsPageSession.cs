@@ -13,7 +13,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
     /// A host-side handle to a remote Chromium page. The actual Window and Document
     /// remain in Chromium and are accessed through the DevTools Protocol.
     /// </summary>
-    internal sealed class DevToolsTabSession : BrowserTabSession, IDevToolsTabCommandSession
+    internal sealed class DevToolsTabSession : BrowserPageSession, IDevToolsPageCommandSession
     {
         private readonly DevToolsConnection _connection;
         private string _mainFrameId;
@@ -165,7 +165,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             if (remote == null) return null;
             if (remote["subtype"]?.Value<string>() == "error")
                 throw new InvalidOperationException(remote["description"]?.Value<string>() ?? "JavaScript evaluation failed.");
-            return BrowserTab.ToClrValue(remote["value"]);
+            return BrowserPage.ToClrValue(remote["value"]);
         }
 
         public override async Task<string> EvaluateAsync(string expression)
