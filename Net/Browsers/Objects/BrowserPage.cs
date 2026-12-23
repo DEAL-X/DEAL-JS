@@ -114,7 +114,7 @@ namespace MiMFa.Net.Browsers.Objects
             Id = "browser";
             Type = "browser";
             Window = new BrowserWindow(this);
-            Windows = new BrowserWindows();
+            Windows = new BrowserWindows(this);
         }
         internal BrowserPage(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
         {
@@ -124,7 +124,7 @@ namespace MiMFa.Net.Browsers.Objects
             WebSocketDebuggerUrl = webSocketDebuggerUrl;
             IsCurrent = isCurrent;
             Window = new BrowserWindow(this);
-            Windows = new BrowserWindows();
+            Windows = new BrowserWindows(this);
         }
         internal BrowserPage(Browser browser, BrowserPageSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
             : this(browser, id, type, webSocketDebuggerUrl, isCurrent)
