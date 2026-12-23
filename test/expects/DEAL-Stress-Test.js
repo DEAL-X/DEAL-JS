@@ -40,7 +40,7 @@ var testC = {
 function testD(val = " ") {
     return testC.tkey1(testA + val);
 }
-(loadDef = (() => (url != null ? browser.tab.load(url) : browser.tab.load("www.mimfa.net"))))();
+(loadDef = (() => (url != null ? browser.page.load(url) : browser.tab.load("www.mimfa.net"))))();
 var testE = 4;
 list.insert(testE, "www.mimfa.net");// the testE next word will convert to string
 var testF = 5;
@@ -120,7 +120,7 @@ let gradeNormal = grade[--a][--b][c--].trim(" ", "n", "r").toLowerCase();
         browser.open("about:blank").then((data) => {
             handle(data);
 
-            for (const url/* The URL of the website */ of list) browser.tab.load(url).then((data) => {
+            for (const url/* The URL of the website */ of list) browser.page.Load(url).then((data) => {
                 handle(data);
                 append(all("keys>table>h2", browser.window.document.keys().toArray()), destination);
                 log.success(`The ${url} loaded successfully`);

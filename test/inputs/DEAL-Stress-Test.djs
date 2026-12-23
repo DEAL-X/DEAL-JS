@@ -40,7 +40,7 @@ Command testC = { tkey1: (v)=>v, tkey2: TESTB};
 Command testD(val = " ") {  // Function command
     return TESTc tkey1(tESTA+val);
 }
-# loadDef If url is not null, await browser.tab.load(url), Else await browser.tab.load("www.mimfa.net"); // Action command
+# loadDef If url is not null, await browser.page.load(url), Else await browser.page.load("www.mimfa.net"); // Action command
 
 var #testE:int:string = 4;
 list insert testE, www.mimfa.net; // the testE next word will convert to string
