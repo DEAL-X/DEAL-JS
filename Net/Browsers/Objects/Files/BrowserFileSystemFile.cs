@@ -12,14 +12,14 @@ namespace MiMFa.Net.Browsers.Objects.Files
 
 
 
-        public string Name => _page.CallFunctionValue(ObjectId, "function(){return this.name}");
-        public string Type => _page.CallFunctionValue(ObjectId, "function(){return this.type}");
-        public long Size => long.Parse(_page.CallFunctionValue(ObjectId, "function(){return this.size}"), System.Globalization.CultureInfo.InvariantCulture);
-        public long LastModified => long.Parse(_page.CallFunctionValue(ObjectId, "function(){return this.lastModified}"), System.Globalization.CultureInfo.InvariantCulture);
+        public string Name => _tab.CallFunctionValue(ObjectId, "function(){return this.name}");
+        public string Type => _tab.CallFunctionValue(ObjectId, "function(){return this.type}");
+        public long Size => long.Parse(_tab.CallFunctionValue(ObjectId, "function(){return this.size}"), System.Globalization.CultureInfo.InvariantCulture);
+        public long LastModified => long.Parse(_tab.CallFunctionValue(ObjectId, "function(){return this.lastModified}"), System.Globalization.CultureInfo.InvariantCulture);
 
         internal BrowserFileSystemFile(BrowserTab tab, string objectId)
         {
-            _page = tab ?? throw new ArgumentNullException(nameof(tab));
+            _tab = tab ?? throw new ArgumentNullException(nameof(tab));
             ObjectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
         }
 
@@ -27,15 +27,15 @@ namespace MiMFa.Net.Browsers.Objects.Files
         {
             if (_disposed) return;
             _disposed = true;
-            _page.ReleaseObject(ObjectId);
+            _tab.ReleaseObject(ObjectId);
         }
 
         public string Text() => ReadTextAsync().GetAwaiter().GetResult();
         public string Base64() => ReadBase64Async().GetAwaiter().GetResult();
         public string ReadText() => ReadTextAsync().GetAwaiter().GetResult();
-        public System.Threading.Tasks.Task<string> ReadTextAsync() => _page.CallFunctionValueAsync(ObjectId, "async function(){return await this.text()}");
+        public System.Threading.Tasks.Task<string> ReadTextAsync() => _tab.CallFunctionValueAsync(ObjectId, "async function(){return await this.text()}");
         public string ReadBase64() => ReadBase64Async().GetAwaiter().GetResult();
-        public System.Threading.Tasks.Task<string> ReadBase64Async() => _page.CallFunctionValueAsync(ObjectId,
+        public System.Threading.Tasks.Task<string> ReadBase64Async() => _tab.CallFunctionValueAsync(ObjectId,
             "async function(){const b=new Uint8Array(await this.arrayBuffer());let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}");
     }
 }
