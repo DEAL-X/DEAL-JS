@@ -11,10 +11,10 @@ using System.Threading.Tasks;
 namespace MiMFa.Net.Browsers.Objects
 {
     /// <summary>A browser page and its protocol-independent document operations.</summary>
-    public sealed class BrowserPage : BrowserModelBase, IDisposable
+    public class BrowserPage : BrowserModelBase, IDisposable
     {
         private readonly Browser _browser;
-        protected override BrowserPage TargetPage => this;
+        protected override virtual BrowserPage TargetPage => this;
         private BrowserPageSession _session;
         private readonly object _sessionLock = new object();
 
@@ -30,7 +30,7 @@ namespace MiMFa.Net.Browsers.Objects
             }
         }
 
-        internal BrowserPageSession Session
+        internal virtual BrowserPageSession Session
         {
             get
             {
@@ -77,6 +77,14 @@ namespace MiMFa.Net.Browsers.Objects
         public object document => Window?.GetProperty("document");
         internal int ContextVersion => Session.ContextVersion;
 
+        protected BrowserPage()
+        {
+            Id = "browser";
+            Type = "browser";
+            Window = new BrowserWindow(this);
+            Windows = new BrowserWindows(this);
+        }
+
         internal BrowserPage(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
         {
             _browser = browser ?? throw new ArgumentNullException(nameof(browser));
@@ -105,7 +113,7 @@ namespace MiMFa.Net.Browsers.Objects
         internal void Initialize() => Session.Initialize();
         internal Task InitializeAsync() => Session.InitializeAsync();
 
-        public void Dispose()
+        public virtual void Dispose()
         {
             try { Close(); }
             catch { /* The browser session owns and disposes its page sessions. */ }
@@ -178,9 +186,9 @@ namespace MiMFa.Net.Browsers.Objects
         public override BrowserPage Relocate(string address) => SetLocation(address, true);
         public override Task<BrowserPage> RelocateAsync(string address) => SetLocationAsync(address, true);
 
-        public bool Activate() => _browser.Session.Activate(Id);
+        public virtual bool Activate() => _browser.Session.Activate(Id);
         public Task<bool> ActivateAsync() => _browser.Session.ActivateAsync(Id);
-        public bool Close() => _browser.Session.Close(Id);
+        public virtual bool Close() => _browser.Session.Close(Id);
         public Task<bool> CloseAsync() => _browser.Session.CloseAsync(Id);
 
         public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
@@ -226,8 +234,8 @@ namespace MiMFa.Net.Browsers.Objects
             return new BrowserFileSystemFileHandle(this, objectId);
         }
 
-        internal string ResolveAddress(string address) => _browser.ResolveAddress(address, Url);
-        private int ResolveTimeout(int timeoutMilliseconds) => timeoutMilliseconds > 0 ? timeoutMilliseconds : _browser.Timeout;
+        protected virtual string ResolveAddress(string address) => _browser.ResolveAddress(address, Url);
+        protected virtual int ResolveTimeout(int timeoutMilliseconds) => timeoutMilliseconds > 0 ? timeoutMilliseconds : _browser.Timeout;
 
         private static string NormalizePickerOptions(string optionsJson)
         {
