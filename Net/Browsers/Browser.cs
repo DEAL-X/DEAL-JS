@@ -43,6 +43,10 @@ namespace MiMFa.Net.Browsers
                 if (Page != null) Page.WaitToComplete = value;
             }
         }
+        public override bool IsLoaded => Page?.IsLoaded ?? false;
+        public override Task<bool> IsLoadedAsync => Page?.IsLoadedAsync ?? Task.FromResult(false);
+        public override bool IsCompleted => Page?.IsCompleted ?? false;
+        public override Task<bool> IsCompletedAsync => Page?.IsCompletedAsync ?? Task.FromResult(false);
         internal override BrowserPageSession PageSession => Page?.PageSession ?? throw new InvalidOperationException("The browser has no active page.");
         public BrowserPages Pages => GetPages();
 
