@@ -16,7 +16,7 @@ namespace MiMFa.Net.Browsers.Objects
         private readonly Browser _browser;
         private BrowserPageSession _session;
 
-        internal BrowserSession Session
+        internal BrowserPageSession Session
         {
             get
             {
@@ -56,7 +56,7 @@ namespace MiMFa.Net.Browsers.Objects
             Windows = new BrowserWindows(this);
         }
 
-        internal BrowserTab(Browser browser, BrowserSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
+        internal BrowserTab(Browser browser, BrowserPageSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
             : this(browser, id, type, webSocketDebuggerUrl, isCurrent)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
