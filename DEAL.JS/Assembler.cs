@@ -13,6 +13,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         public int LastIndex { get; set; } = -1;
         private bool IsSelectProjection { get; set; }
+        private int ByArgumentSwitch { get; set; }
 
         public int BreakSectionSwitch { get; set; } = 0;
         public int BreakSequenceSwitch { get; set; } = 0;
@@ -729,7 +730,7 @@ namespace MiMFa.Engine.DEAL.JS
                 return node.Update(TokenType.StringData, Newtonsoft.Json.JsonConvert.ToString(node.Token.Value), NodeType.Chunk);
             else if (Engine.IsMediators(node) && (Engine.IsSeparators(next) || next?.Is(BreakSigns) == true))
                 return AssembleSymbolNode(node, walker.MoveProcedure());
-            else if (node.Is(":") && !Inwrap() && !(TernariesStack.Count > 0 && TernariesStack.First() == Location))
+            else if (node.Is(":") && ByArgumentSwitch <= 0 && !Inwrap() && !(TernariesStack.Count > 0 && TernariesStack.First() == Location))
             {
                 //BreakSequenceSwitch++;
                 //return new Node();
@@ -807,13 +808,23 @@ namespace MiMFa.Engine.DEAL.JS
                 walker.MoveProcedure();
 
                 var argumentStart = walker.PeekProcedure();
-                var argumentList = argumentStart == null ||
+                Node argumentList;
+                if (argumentStart == null ||
                     Engine.IsSeparators(argumentStart) ||
-                    argumentStart.Is(")", "]", "}")
-                    ? Engine.CreatePackNode()
-                    : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+                    argumentStart.Is(")", "]", "}"))
+                    argumentList = Engine.CreatePackNode();
+                else
+                {
+                    Node arguments;
+                    ByArgumentSwitch++;
+                    try { arguments = NormalSequenceAssembleNode(walker); }
+                    finally { ByArgumentSwitch--; }
+                    argumentList = Engine.CreatePackNode(arguments);
+                }
 
-                var callee = node.Update(NodeType.CallStructure);
+                // Preserve FunctionKeyword so the JavaScript generator emits
+                // callee(...) rather than inserting whitespace before the pack.
+                var callee = node.Update(TokenType.FunctionKeyword, NodeType.CallStructure);
                 return isConstructor
                     ? callee.Add(argumentList)
                     : AssembleFunctionInvocation(callee, argumentList, receiverName);
