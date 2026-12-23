@@ -189,6 +189,7 @@ myFile.clear by;
 ```
 
 For ordinary function calls, positional-only arguments retain normal JavaScript call generation. When named arguments are present, the compiler normalizes positional arguments to numeric object keys and emits `DEAL.invoke`, preserving the callable's registered parameter metadata and method receiver. A constructor invocation remains a JavaScript `new` expression rather than being rewritten as `DEAL.invoke`.
+Use `by` for empty calls. `it` and `its` are current-context identifier aliases, not empty-call markers.
 
 ## Main syntax
 In the DEAL:
