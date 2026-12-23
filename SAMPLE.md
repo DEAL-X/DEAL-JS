@@ -62,7 +62,7 @@ A plain address such as `lib/file` is intentionally not source-relative and does
 
 The .NET host should set `engine.Resource.ApplicationDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
-## 3. Navigate at browser and page scope; access the native window
+## 3. Open pages, navigate pages, and access the native window
 
 Opening follows the browser-object hierarchy: `browser.open()` returns a `BrowserPage`, while `page.open()` opens another page and returns its `BrowserWindow`. Page navigation methods return the same `BrowserPage`, so calls can be chained. The timeout defaults to the selected driver's setting.
 
@@ -70,11 +70,11 @@ Opening follows the browser-object hierarchy: `browser.open()` returns a `Browse
 Use /deal/core;
 Use /deal/web;
 
-// Browser scope: Load opens a new page; Go/Navigate use the active page.
+// The DEAL load command opens a new page; page navigation methods operate on the selected page.
 Consider openedPage be browser.open("https://example.com");
 browser.page.navigate("https://example.org/results", 60000);
 
-// Tab scope: all operations below stay in this page.
+// Page scope: all operations below stay in this page.
 Consider page be browser.page;
 page.load("https://example.net", 60000);
 page.navigate("https://example.org", 60000);
