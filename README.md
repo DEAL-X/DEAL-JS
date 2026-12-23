@@ -825,7 +825,7 @@ end;
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
-The browser object model has one public per-page object: `BrowserTab`. It combines tab identity and lifecycle with page evaluation, document access, navigation, and file-picker operations. The protocol-specific `BrowserPageSession` remains an internal transport/session implementation detail; there is no separate public `BrowserPage` wrapper.
+The browser object model has one public per-page object: `BrowserTab`. It combines tab identity and lifecycle with page evaluation, document access, navigation, and file-picker operations. The protocol-specific `BrowserTabSession` remains an internal transport/session implementation detail; there is no separate public `BrowserPage` wrapper.
 
 The common object hierarchy is:
 
