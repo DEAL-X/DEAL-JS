@@ -172,6 +172,23 @@ DEAL follows **five** main principles:
     * The generated JavaScript will be the executable truth.
 
 
+## BY invocation instruction
+
+The reserved DEAL instruction `by` explicitly starts an invocation argument list. It supports positional arguments, named arguments, constructors, and empty method calls without requiring JavaScript parentheses:
+
+```deal
+// Constructor invocation: compile to new File(path, "utf8").
+myFile be new File by path, "utf8";
+
+// Positional and named arguments: compile through DEAL.invoke.
+myFunc by "data", path: "/test";
+
+// Empty member invocation: compile to myFile.clear().
+myFile clear by;
+```
+
+For ordinary function calls, positional-only arguments retain normal JavaScript call generation. When named arguments are present, the compiler normalizes positional arguments to numeric object keys and emits `DEAL.invoke`, preserving the callable's registered parameter metadata and method receiver. A constructor invocation remains a JavaScript `new` expression rather than being rewritten as `DEAL.invoke`.
+
 ## Main syntax
 In the DEAL:
 * All instruction based on four fundamental concepts:
