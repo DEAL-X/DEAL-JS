@@ -798,6 +798,27 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
                 Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
 
+            // BY explicitly starts an invocation argument list. Unlike a comma
+            // separator, it also supports an empty list (for example: object clear by).
+            if (next?.Is("by") == true)
+            {
+                var receiverName = GetMemberReceiverName(node, walker);
+                bool isConstructor = before?.Is("new") == true;
+                walker.MoveProcedure();
+
+                var argumentStart = walker.PeekProcedure();
+                var argumentList = argumentStart == null ||
+                    Engine.IsSeparators(argumentStart) ||
+                    argumentStart.Is(")", "]", "}")
+                    ? Engine.CreatePackNode()
+                    : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
+
+                var callee = node.Update(NodeType.CallStructure);
+                return isConstructor
+                    ? callee.Add(argumentList)
+                    : AssembleFunctionInvocation(callee, argumentList, receiverName);
+            }
+
             if (isDetected)
             {
                 if (isActionCommand)
