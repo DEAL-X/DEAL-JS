@@ -45,7 +45,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 {
                     // No current page found - browser may have just started without a visible page.
                     // Create a new page (about:blank) so Page is always available.
-                    var newPage = OpenPageAsync("about:blank").GetAwaiter().GetResult();
+                    var newPage = OpenAsync("about:blank").GetAwaiter().GetResult();
                     return newPage;
                 }
                 var page = ResolvePageSessionAsync(current.Id).GetAwaiter().GetResult();
@@ -299,15 +299,15 @@ namespace MiMFa.Net.Browsers.Sessions
             return Get(page);
         }
 
-        public override BrowserPage OpenPage(string url, int timeoutMilliseconds = 0) => OpenPageAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
+        public override BrowserPage Open(string url, int timeoutMilliseconds = 0) => OpenAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
 
-        public override async Task<BrowserPage> OpenPageAsync(string url, int timeoutMilliseconds = 0)
+        public override async Task<BrowserPage> OpenAsync(string url, int timeoutMilliseconds = 0)
         {
-            var page = await OpenAsync(url, timeoutMilliseconds).ConfigureAwait(false);
+            var page = await CreatePageAsync(url, timeoutMilliseconds).ConfigureAwait(false);
             return Get(page);
         }
 
-        private async Task<BrowserPage> OpenAsync(string url, int timeoutMilliseconds = 0)
+        private async Task<BrowserPage> CreatePageAsync(string url, int timeoutMilliseconds = 0)
         {
             if (string.IsNullOrWhiteSpace(url)) url = "about:blank";
             else url = _browser.ResolveAddress(url);
@@ -413,7 +413,7 @@ namespace MiMFa.Net.Browsers.Sessions
             string replacementId = null;
             if (wasCurrent && pages.Count == 1)
             {
-                var replacement = await OpenPageAsync("about:blank").ConfigureAwait(false);
+                var replacement = await OpenAsync("about:blank").ConfigureAwait(false);
                 replacementId = replacement.Id;
             }
 

@@ -140,10 +140,8 @@ namespace MiMFa.Net.Browsers
 
         public BrowserPages GetPages() => Session.GetPages();
         public Task<BrowserPages> GetPagesAsync() => Session.GetPagesAsync();
-        public BrowserPage OpenPage(string url = null, int timeoutMilliseconds = 0) => Session.OpenPage(url, timeoutMilliseconds);
-        public Task<BrowserPage> OpenPageAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenPageAsync(url, timeoutMilliseconds);
-        public BrowserPage Open(string url = null, int timeoutMilliseconds = 0) => Session.OpenPage(url ?? "about:blank", timeoutMilliseconds);
-        public Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenPageAsync(url, timeoutMilliseconds);
+        public BrowserPage Open(string url = null, int timeoutMilliseconds = 0) => Session.Open(url ?? "about:blank", timeoutMilliseconds);
+        public Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenAsync(url ?? "about:blank", timeoutMilliseconds);
 
         internal BrowserPage ResolvePage(string id) => Session.Get(id);
         internal Task<BrowserPage> ResolvePageAsync(string id) => Session.GetAsync(id);

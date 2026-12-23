@@ -35,7 +35,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 {
                     // No current page found - browser may have just started without a visible page.
                     // Create a new page (about:blank) so Page is always available.
-                    var newPage = OpenPageAsync("about:blank").GetAwaiter().GetResult();
+                    var newPage = OpenAsync("about:blank").GetAwaiter().GetResult();
                     return newPage;
                 }
                 _currentPage = ResolvePageSession(current.Id);
@@ -205,16 +205,16 @@ namespace MiMFa.Net.Browsers.Sessions
             return page;
         }
 
-        public override BrowserPage OpenPage(string url, int timeoutMilliseconds = 0) =>
-            OpenPageAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
+        public override BrowserPage Open(string url, int timeoutMilliseconds = 0) =>
+            OpenAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
 
-        public override async Task<BrowserPage> OpenPageAsync(string url, int timeoutMilliseconds = 0)
+        public override async Task<BrowserPage> OpenAsync(string url, int timeoutMilliseconds = 0)
         {
-            var page = await OpenAsync(url, timeoutMilliseconds).ConfigureAwait(false);
+            var page = await CreatePageAsync(url, timeoutMilliseconds).ConfigureAwait(false);
             return Get(page);
         }
 
-        private async Task<BrowserPage> OpenAsync(string url, int timeoutMilliseconds = 0)
+        private async Task<BrowserPage> CreatePageAsync(string url, int timeoutMilliseconds = 0)
         {
             await _driver.EnsureSessionAsync().ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(url)) url = "about:blank";
@@ -275,7 +275,7 @@ namespace MiMFa.Net.Browsers.Sessions
 
             string replacementId = null;
             if (wasCurrent && pages.Count == 1)
-                replacementId = (await OpenPageAsync("about:blank").ConfigureAwait(false)).Id;
+                replacementId = (await OpenAsync("about:blank").ConfigureAwait(false)).Id;
 
             await _driver.SendAsync("browsingContext.close", new JObject { ["context"] = targetId }).ConfigureAwait(false);
             if (_pages.TryRemove(targetId, out var removedTab)) removedTab.DisposeSession();
