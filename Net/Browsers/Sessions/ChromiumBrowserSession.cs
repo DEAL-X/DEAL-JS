@@ -246,7 +246,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 var activeIds = new HashSet<string>(result.Select(x => x.Id));
                 foreach (var id in _pages.Keys.Concat(_tabs.Keys).Where(x => !activeIds.Contains(x)).Distinct().ToList())
                 {
-                    if (_pages.TryRemove(id, out var stale)) stale.Dispose();
+                    if (_pages.TryRemove(id, out var stale)) stale.DisposeSession();
                     _tabs.TryRemove(id, out _);
                     if (Page != null && Page.TargetId == id) Page = null;
                     if (_currentTargetId == id) _currentTargetId = null;
@@ -481,7 +481,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 new JObject { ["targetId"] = targetId }).ConfigureAwait(false);
             bool success = result["success"] == null || result["success"].Value<bool>();
             if (!success) return false;
-            if (_pages.TryRemove(targetId, out var page)) page.Dispose();
+            if (_pages.TryRemove(targetId, out var page)) page.DisposeSession();
             _tabs.TryRemove(targetId, out _);
             if (Page != null && Page.TargetId == targetId) Page = null;
 
