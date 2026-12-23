@@ -11,10 +11,10 @@ using System.Threading.Tasks;
 namespace MiMFa.Net.Browsers.Objects
 {
     /// <summary>A browser page and its protocol-independent document operations.</summary>
-    public class BrowserPage : BrowserModelBase, IDisposable
+    public class BrowserPage : IDisposable
     {
         private readonly Browser _browser;
-        protected override BrowserPage TargetPage => this;
+        protected virtual BrowserPage TargetPage => this;
         private BrowserPageSession _session;
         private readonly object _sessionLock = new object();
 
@@ -149,12 +149,12 @@ namespace MiMFa.Net.Browsers.Objects
         internal void ReleaseObject(string objectId) => PageSession.ReleaseObject(objectId);
         internal Task ReleaseObjectAsync(string objectId) => PageSession.ReleaseObjectAsync(objectId);
 
-        public override BrowserPage Navigate(string url, int timeoutMilliseconds = 60000) { PageSession.Navigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)); return WaitForCompletion(this, timeoutMilliseconds); }
-        public override async Task<BrowserPage> NavigateAsync(string url, int timeoutMilliseconds = 60000) { await PageSession.NavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)).ConfigureAwait(false); return await WaitForCompletionAsync(this, timeoutMilliseconds).ConfigureAwait(false); }
-        public override BrowserPage ReplaceNavigate(string url, int timeoutMilliseconds = 60000) { PageSession.ReplaceNavigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)); return WaitForCompletion(this, timeoutMilliseconds); }
-        public override async Task<BrowserPage> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000) { await PageSession.ReplaceNavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)).ConfigureAwait(false); return await WaitForCompletionAsync(this, timeoutMilliseconds).ConfigureAwait(false); }
-        public override BrowserPage Refresh() { PageSession.Refresh(); return WaitForCompletion(this); }
-        public override async Task<BrowserPage> RefreshAsync() { await PageSession.RefreshAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
+        public virtual BrowserPage Navigate(string url, int timeoutMilliseconds = 60000) { PageSession.Navigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)); return WaitForCompletion(this, timeoutMilliseconds); }
+        public virtual async Task<BrowserPage> NavigateAsync(string url, int timeoutMilliseconds = 60000) { await PageSession.NavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)).ConfigureAwait(false); return await WaitForCompletionAsync(this, timeoutMilliseconds).ConfigureAwait(false); }
+        public virtual BrowserPage ReplaceNavigate(string url, int timeoutMilliseconds = 60000) { PageSession.ReplaceNavigate(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)); return WaitForCompletion(this, timeoutMilliseconds); }
+        public virtual async Task<BrowserPage> ReplaceNavigateAsync(string url, int timeoutMilliseconds = 60000) { await PageSession.ReplaceNavigateAsync(ResolveAddress(url), ResolveTimeout(timeoutMilliseconds)).ConfigureAwait(false); return await WaitForCompletionAsync(this, timeoutMilliseconds).ConfigureAwait(false); }
+        public virtual BrowserPage Refresh() { PageSession.Refresh(); return WaitForCompletion(this); }
+        public virtual async Task<BrowserPage> RefreshAsync() { await PageSession.RefreshAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
         public string GetDocumentHtml() => Evaluate("document.documentElement ? document.documentElement.outerHTML : null");
         public Task<string> GetDocumentHtmlAsync() => EvaluateAsync("document.documentElement ? document.documentElement.outerHTML : null");
         public string GetDocumentText() => Evaluate("document.documentElement ? document.documentElement.innerText : null");
@@ -164,34 +164,34 @@ namespace MiMFa.Net.Browsers.Objects
         public string GetTitle() => Evaluate("document.title");
         public Task<string> GetTitleAsync() => EvaluateAsync("document.title");
 
-        public override BrowserPage Reload() { PageSession.Reload(); return WaitForCompletion(this); }
-        public override async Task<BrowserPage> ReloadAsync() { await PageSession.ReloadAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
-        public override BrowserPage GoBack() { PageSession.GoBack(); return WaitForCompletion(this); }
-        public override async Task<BrowserPage> GoBackAsync() { await PageSession.GoBackAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
-        public override BrowserPage GoNext() { PageSession.GoNext(); return WaitForCompletion(this); }
-        public override async Task<BrowserPage> GoNextAsync() { await PageSession.GoNextAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
-        public override BrowserPage Go(string address, int timeoutMilliseconds = 0) => string.IsNullOrWhiteSpace(address) ? GoBack() : Navigate(address, timeoutMilliseconds);
-        public override Task<BrowserPage> GoAsync(string address, int timeoutMilliseconds = 0) => string.IsNullOrWhiteSpace(address) ? GoBackAsync() : NavigateAsync(address, timeoutMilliseconds);
-        public override BrowserPage Go(int delta) { PageSession.Go(delta); return WaitForCompletion(this); }
-        public override async Task<BrowserPage> GoAsync(int delta) { await PageSession.GoAsync(delta).ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
-        public override BrowserPage SetLocation(string address, bool addHistoryEntry = false) { SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult(); return this; }
-        public override async Task<BrowserPage> SetLocationAsync(string address, bool addHistoryEntry = false)
+        public virtual BrowserPage Reload() { PageSession.Reload(); return WaitForCompletion(this); }
+        public virtual async Task<BrowserPage> ReloadAsync() { await PageSession.ReloadAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
+        public virtual BrowserPage GoBack() { PageSession.GoBack(); return WaitForCompletion(this); }
+        public virtual async Task<BrowserPage> GoBackAsync() { await PageSession.GoBackAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
+        public virtual BrowserPage GoNext() { PageSession.GoNext(); return WaitForCompletion(this); }
+        public virtual async Task<BrowserPage> GoNextAsync() { await PageSession.GoNextAsync().ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
+        public virtual BrowserPage Go(string address, int timeoutMilliseconds = 0) => string.IsNullOrWhiteSpace(address) ? GoBack() : Navigate(address, timeoutMilliseconds);
+        public virtual Task<BrowserPage> GoAsync(string address, int timeoutMilliseconds = 0) => string.IsNullOrWhiteSpace(address) ? GoBackAsync() : NavigateAsync(address, timeoutMilliseconds);
+        public virtual BrowserPage Go(int delta) { PageSession.Go(delta); return WaitForCompletion(this); }
+        public virtual async Task<BrowserPage> GoAsync(int delta) { await PageSession.GoAsync(delta).ConfigureAwait(false); return await WaitForCompletionAsync(this).ConfigureAwait(false); }
+        public virtual BrowserPage SetLocation(string address, bool addHistoryEntry = false) { SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult(); return this; }
+        public virtual async Task<BrowserPage> SetLocationAsync(string address, bool addHistoryEntry = false)
         {
             string operation = addHistoryEntry ? "pushState" : "replaceState";
             await EvaluateAsync("history." + operation + "(null, null, " + Json(address == null ? null : ResolveAddress(address)) + "); location.href").ConfigureAwait(false);
             return await WaitForCompletionAsync(this).ConfigureAwait(false);
         }
-        public override BrowserPage Locate(string address) => SetLocation(address, false);
-        public override Task<BrowserPage> LocateAsync(string address) => SetLocationAsync(address, false);
-        public override BrowserPage Relocate(string address) => SetLocation(address, true);
-        public override Task<BrowserPage> RelocateAsync(string address) => SetLocationAsync(address, true);
+        public virtual BrowserPage Locate(string address) => SetLocation(address, false);
+        public virtual Task<BrowserPage> LocateAsync(string address) => SetLocationAsync(address, false);
+        public virtual BrowserPage Relocate(string address) => SetLocation(address, true);
+        public virtual Task<BrowserPage> RelocateAsync(string address) => SetLocationAsync(address, true);
 
         public virtual bool Activate() => _browser.Session.Activate(Id);
         public virtual Task<bool> ActivateAsync() => _browser.Session.ActivateAsync(Id);
         public virtual bool Close() => _browser.Session.Close(Id);
         public virtual Task<bool> CloseAsync() => _browser.Session.CloseAsync(Id);
 
-        public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
+        public virtual BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
         {
             if (!(PageSession is IDevToolsPageCommandSession))
                 throw new NotSupportedException("The selected browser protocol cannot clear the complete page navigation history.");
@@ -199,13 +199,43 @@ namespace MiMFa.Net.Browsers.Objects
             return Navigate(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds);
         }
 
-        public override async Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0)
+        public virtual async Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0)
         {
             if (!(PageSession is IDevToolsPageCommandSession))
                 throw new NotSupportedException("The selected browser protocol cannot clear the complete page navigation history.");
             await SendCommandAsync("Page.resetNavigationHistory").ConfigureAwait(false);
             return await NavigateAsync(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds).ConfigureAwait(false);
         }
+
+
+        public virtual BrowserPage open(string url = null, int timeoutMilliseconds = 0) => Open(url, timeoutMilliseconds);
+        public virtual Task<BrowserPage> openAsync(string url = null, int timeoutMilliseconds = 0) => OpenAsync(url, timeoutMilliseconds);
+        public virtual BrowserPage navigate(string url, int timeoutMilliseconds = 60000) => Navigate(url, timeoutMilliseconds);
+        public virtual Task<BrowserPage> navigateAsync(string url, int timeoutMilliseconds = 60000) => NavigateAsync(url, timeoutMilliseconds);
+        public virtual BrowserPage replaceNavigate(string url, int timeoutMilliseconds = 60000) => ReplaceNavigate(url, timeoutMilliseconds);
+        public virtual Task<BrowserPage> replaceNavigateAsync(string url, int timeoutMilliseconds = 60000) => ReplaceNavigateAsync(url, timeoutMilliseconds);
+        public virtual BrowserPage Load(string address, int timeoutMilliseconds = 0) => Navigate(string.IsNullOrWhiteSpace(address) ? "about:blank" : address, timeoutMilliseconds);
+        public virtual Task<BrowserPage> LoadAsync(string address, int timeoutMilliseconds = 0) => NavigateAsync(string.IsNullOrWhiteSpace(address) ? "about:blank" : address, timeoutMilliseconds);
+        public virtual BrowserPage load(string address, int timeoutMilliseconds = 0) => Load(address, timeoutMilliseconds);
+        public virtual Task<BrowserPage> loadAsync(string address, int timeoutMilliseconds = 0) => LoadAsync(address, timeoutMilliseconds);
+        public virtual BrowserPage refresh() => Refresh();
+        public virtual Task<BrowserPage> refreshAsync() => RefreshAsync();
+        public virtual BrowserPage reload() => Reload();
+        public virtual Task<BrowserPage> reloadAsync() => ReloadAsync();
+        public virtual BrowserPage goBack() => GoBack();
+        public virtual Task<BrowserPage> goBackAsync() => GoBackAsync();
+        public virtual BrowserPage goNext() => GoNext();
+        public virtual Task<BrowserPage> goNextAsync() => GoNextAsync();
+        public virtual BrowserPage go(string address, int timeoutMilliseconds = 0) => Go(address, timeoutMilliseconds);
+        public virtual Task<BrowserPage> goAsync(string address, int timeoutMilliseconds = 0) => GoAsync(address, timeoutMilliseconds);
+        public virtual BrowserPage go(int delta) => Go(delta);
+        public virtual Task<BrowserPage> goAsync(int delta) => GoAsync(delta);
+        public virtual BrowserPage setLocation(string address, bool addHistoryEntry = false) => SetLocation(address, addHistoryEntry);
+        public virtual Task<BrowserPage> setLocationAsync(string address, bool addHistoryEntry = false) => SetLocationAsync(address, addHistoryEntry);
+        public virtual BrowserPage locate(string address) => Locate(address);
+        public virtual Task<BrowserPage> locateAsync(string address) => LocateAsync(address);
+        public virtual BrowserPage relocate(string address) => Relocate(address);
+        public virtual Task<BrowserPage> relocateAsync(string address) => RelocateAsync(address);
 
         public IList<BrowserFileSystemFileHandle> OpenFiles(string optionsJson = null) => OpenFilesAsync(optionsJson).GetAwaiter().GetResult();
         public async Task<IList<BrowserFileSystemFileHandle>> OpenFilesAsync(string optionsJson = null)
