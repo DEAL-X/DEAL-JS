@@ -842,7 +842,7 @@ The common object hierarchy is:
 
 Navigation methods are available at browser and page scope. The `browser.window` member is reserved for the page's live native JavaScript `window` object; navigation and page lifecycle operations stay on `browser.page`.
 
-- `browser.load(url, timeout)` opens a **new page** and returns its `BrowserPage`; `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the **currently active page**.
+- `browser.open(url)` opens a **new page** and returns its `BrowserPage`; `browser.page.navigate(url, timeout)` and `browser.page.navigate(url, timeout)` navigate the **currently active page**.
 - `browser.page` resolves the currently active `BrowserPage`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that page.
 - `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.page.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.

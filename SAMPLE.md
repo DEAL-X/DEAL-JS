@@ -71,8 +71,8 @@ Use /deal/core;
 Use /deal/web;
 
 // Browser scope: Load opens a new page; Go/Navigate use the active page.
-Consider openedPage be browser.load("https://example.com", 60000);
-browser.go("https://example.org/results", 60000);
+Consider openedPage be browser.open("https://example.com");
+browser.page.navigate("https://example.org/results", 60000);
 
 // Tab scope: all operations below stay in this page.
 Consider page be browser.page;
@@ -94,8 +94,8 @@ The browser-facing convenience methods are synchronous. Their explicitly named `
 
 The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
 
-- `browser.load(url, timeout)` opens a new page and returns its `BrowserPage`.
-- `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active page.
+- `browser.open(url)` opens a new page and returns its `BrowserPage`.
+- `browser.page.navigate(url, timeout)` and `browser.page.navigate(url, timeout)` navigate the currently active page.
 - `browser.page` resolves the currently displayed `BrowserPage`. The page itself exposes the page execution, evaluation, document, navigation, file-picker, and completion APIs; there is no separate BrowserPage object.
 - `browser.page` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
 - Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that page.
