@@ -165,8 +165,21 @@ namespace MiMFa.Net.Browsers.Objects
         public bool Close() => _browser.Session.Close(Id);
         public Task<bool> CloseAsync() => _browser.Session.CloseAsync(Id);
 
-        public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0) => ReplaceNavigate(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds);
-        public override Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => ReplaceNavigateAsync(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds);
+        public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
+        {
+            if (!(Session is IDevToolsPageCommandSession))
+                throw new NotSupportedException("The selected browser protocol cannot clear the complete page navigation history.");
+            SendCommand("Page.resetNavigationHistory");
+            return Navigate(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds);
+        }
+
+        public override async Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0)
+        {
+            if (!(Session is IDevToolsPageCommandSession))
+                throw new NotSupportedException("The selected browser protocol cannot clear the complete page navigation history.");
+            await SendCommandAsync("Page.resetNavigationHistory").ConfigureAwait(false);
+            return await NavigateAsync(string.IsNullOrWhiteSpace(url) ? "about:blank" : url, timeoutMilliseconds).ConfigureAwait(false);
+        }
 
         public IList<BrowserFileSystemFileHandle> OpenFiles(string optionsJson = null) => OpenFilesAsync(optionsJson).GetAwaiter().GetResult();
         public async Task<IList<BrowserFileSystemFileHandle>> OpenFilesAsync(string optionsJson = null)
