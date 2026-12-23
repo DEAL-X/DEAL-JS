@@ -7,13 +7,13 @@ namespace MiMFa.Net.Browsers.Objects.Files
 {
     public sealed class BrowserFileSystemWritable : IDisposable
     {
-        private readonly BrowserTab _page;
+        private readonly BrowserTab _tab;
         private bool _disposed;
         internal string ObjectId { get; }
 
-        internal BrowserFileSystemWritable(BrowserTab page, string objectId)
+        internal BrowserFileSystemWritable(BrowserTab tab, string objectId)
         {
-            _page = page ?? throw new ArgumentNullException(nameof(page));
+            _page = tab ?? throw new ArgumentNullException(nameof(tab));
             ObjectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
         }
 
