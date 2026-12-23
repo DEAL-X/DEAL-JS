@@ -766,7 +766,9 @@ There are multiple defined variables accessible globally, which users can intera
     browser.Current          // URL of the current entry navigated through DEAL
     browser.Back             // The previous known navigation URL, or null
     browser.Next             // The next known navigation URL after going back, or null
-    browser.Loaded           // Whether the latest load/go operation completed successfully
+    browser.IsLoaded         // Whether the active document reached readyState 'complete'
+    browser.IsComplete       // Whether tracked page resources and network activity have settled
+    browser.WaitToComplete   // Whether navigation waits for IsComplete (default: false)
     ```
 
 **Browser objects (accessed via `browser`):**
@@ -780,12 +782,13 @@ There are multiple defined variables accessible globally, which users can intera
 
 **Fetch state (accessed via `transfer`):**
     ```ts
-    transfer.Fetched  // Whether the latest fetch produced a Response successfully
+    transfer.Fetched        // Whether Fetch produced a Response successfully
+    transfer.IsComplete     // Alias for the Fetch response completion state
     ```
 
 The navigation values (`Current`, `Back`, `Next`) contain URL strings or `null`. The `load` command opens a new page, sets `browser.Current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current page, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `browser.Current`, `browser.Back`, and `browser.Next` from the adjacent known entries.
 
-`browser.Loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `application.Engine.Transfer.Fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
+`browser.IsLoaded` reflects the active page's document readiness. `browser.IsComplete` reflects the additional completion monitor, which waits for tracked resources, network activity, and a quiet DOM interval. Set `browser.WaitToComplete = true` to make navigation wait for that additional state; by default, navigation waits only for document loading. `application.Engine.Transfer.Fetched` (also exposed as `IsComplete`/`IsCompleted`) is set to `false` when a Fetch attempt starts or rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
 
 The navigation values track URLs known through DEAL's `load` and `go` commands; they are not an enumeration of the browser's complete native history. Navigation performed directly through the browser UI or other APIs does not update these three values.
 
