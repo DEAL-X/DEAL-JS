@@ -38,6 +38,29 @@ function echo(value) => value;
 
 if (echo(value: undefined) !== undefined) throw new Error("An explicitly supplied undefined value was not preserved.");
 
+// BY starts an invocation without requiring parentheses. Positional and named
+// arguments share the same DEAL.invoke normalization as parenthesized calls.
+function join(value, path = "") => value + path;
+if (join by "data", path: "/test" !== "data/test")
+    throw new Error("BY did not compile positional and named arguments into a callable invocation.");
+
+class ByInstructionFile {
+    constructor(path, encoding) {
+        this.path = path;
+        this.encoding = encoding;
+        this.cleared = false;
+    }
+    clear() { this.cleared = true; }
+}
+
+const byFile = new ByInstructionFile by "/test", "utf8";
+if (byFile.path !== "/test" || byFile.encoding !== "utf8")
+    throw new Error("BY did not compile constructor arguments correctly.");
+
+byFile clear by;
+if (!byFile.cleared)
+    throw new Error("BY did not compile an empty method invocation correctly.");
+
 function addToReceiver(a, b = 10, c = 20) => this.value + a + b + c;
 
 const subject = { value: 10, add: addToReceiver};
