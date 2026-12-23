@@ -185,6 +185,7 @@ myFunc by "data", path: "/test";
 
 // Empty member invocation: compile to myFile.clear().
 myFile clear by;
+myFile.clear by;
 ```
 
 For ordinary function calls, positional-only arguments retain normal JavaScript call generation. When named arguments are present, the compiler normalizes positional arguments to numeric object keys and emits `DEAL.invoke`, preserving the callable's registered parameter metadata and method receiver. A constructor invocation remains a JavaScript `new` expression rather than being rewritten as `DEAL.invoke`.
