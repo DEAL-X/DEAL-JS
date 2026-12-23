@@ -805,7 +805,9 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 var receiverName = GetMemberReceiverName(node, walker);
                 bool isConstructor = NodesStack.Any(parent => parent?.Token?.Is("new") == true);
-                walker.MoveProcedure();
+                // BY is a single marker token; do not skip the first argument
+                // by moving an entire comma-delimited procedure.
+                walker.Walk();
 
                 var argumentStart = walker.PeekProcedure();
                 Node argumentList;
