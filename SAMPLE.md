@@ -94,9 +94,11 @@ The browser-facing convenience methods are synchronous. Their explicitly named `
 
 The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
 
-- `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
+- `browser.load(url, timeout)` opens a new tab and returns its `BrowserTab`.
 - `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
-- `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
+- `browser.tab` resolves the currently displayed `BrowserTab`. The tab itself exposes the page execution, evaluation, document, navigation, file-picker, and completion APIs; there is no separate BrowserPage object.
+- `browser.tab` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
+- Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
 - `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.tab` for navigation and tab lifecycle operations.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history. These are browser.tab operations, not members of the native `window` object.
 - `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
