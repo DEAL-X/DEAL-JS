@@ -107,9 +107,8 @@ namespace MiMFa.Net.Browsers.Sessions
             else if (!result.Any(item => item.Id == _currentContextId)) _currentContextId = null;
 
             foreach (var item in result) item.IsCurrent = item.Id == _currentContextId;
-            _currentTabSession = string.IsNullOrEmpty(_currentContextId)
-                ? null
-                : await GetTabSessionAsync(_currentContextId).ConfigureAwait(false);
+            var currentTab = result.FirstOrDefault(item => item.Id == _currentContextId);
+            _currentTabSession = currentTab == null ? null : await GetTabSessionAsync(currentTab).ConfigureAwait(false);
             var activeIds = new HashSet<string>(result.Select(item => item.Id), StringComparer.Ordinal);
             foreach (string staleId in _tabs.Keys.Where(id => !activeIds.Contains(id)).Distinct().ToList())
             {
@@ -127,7 +126,7 @@ namespace MiMFa.Net.Browsers.Sessions
             {
                 try
                 {
-                    object state = await (await GetTabSessionAsync(previous.Id).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
+                    object state = await (await GetTabSessionAsync(previous).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
                     if (string.Equals(Convert.ToString(state), "visible", StringComparison.OrdinalIgnoreCase))
                         return previous.Id;
                 }
@@ -139,7 +138,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 if (tab.Id == _currentContextId) continue;
                 try
                 {
-                    object state = await (await GetTabSessionAsync(tab.Id).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
+                    object state = await (await GetTabSessionAsync(tab).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
                     if (string.Equals(Convert.ToString(state), "visible", StringComparison.OrdinalIgnoreCase))
                         return tab.Id;
                 }
@@ -166,20 +165,29 @@ namespace MiMFa.Net.Browsers.Sessions
             finally { _navigationEventLock.Release(); }
         }
 
+        private async Task<BrowserTab> GetTabSessionAsync(BrowserTab tab)
+        {
+            if (tab == null) throw new ArgumentNullException(nameof(tab));
+            await _driver.EnsureSessionAsync().ConfigureAwait(false);
+            await EnsureNavigationEventsAsync().ConfigureAwait(false);
+            if (tab.HasSession) return tab;
+            var session = new FirefoxPageSession(tab.Id, _driver.Connection);
+            await session.InitializeAsync().ConfigureAwait(false);
+            tab.AttachSession(session);
+            return tab;
+        }
+
         private async Task<BrowserTab> GetTabSessionAsync(string targetId)
         {
             if (string.IsNullOrWhiteSpace(targetId))
                 throw new ArgumentException("A browsing context identifier is required.", nameof(targetId));
-            await _driver.EnsureSessionAsync().ConfigureAwait(false);
-            await EnsureNavigationEventsAsync().ConfigureAwait(false);
-            var tab = await GetTabsAsync().ConfigureAwait(false);
-            var existing = tab.FirstOrDefault(item => item.Id == targetId);
-            if (existing == null) throw new KeyNotFoundException("The browser.tab was not found: " + targetId);
-            if (existing.HasSession) return existing;
-            var session = new FirefoxPageSession(targetId, _driver.Connection);
-            await session.InitializeAsync().ConfigureAwait(false);
-            existing.AttachSession(session);
-            return existing;
+            if (!_tabs.TryGetValue(targetId, out var tab))
+            {
+                var tabs = await GetTabsAsync().ConfigureAwait(false);
+                tab = tabs.FirstOrDefault(item => item.Id == targetId);
+            }
+            if (tab == null) throw new KeyNotFoundException("The browser.tab was not found: " + targetId);
+            return await GetTabSessionAsync(tab).ConfigureAwait(false);
         }
 
         public override BrowserTab GetTab(string targetId) => GetTabAsync(targetId).GetAwaiter().GetResult();
