@@ -47,35 +47,42 @@ catch (Exception error)
     Console.Error.WriteLine(error);
 }
 
-try
+if (!addressOnly)
 {
-    const string byInstructionSource = @"
-function myFunc(data, path) => data + path;
-const path = ""/test"";
-const myFile = new File by path, ""utf8"";
-myFunc by ""data"", path: ""/test"";
-myFile clear by;
-const trimmed = "" data "".trim by;
-";
-    engine.Logs.Clear();
-    var byInstructionOutput = engine.Compile(byInstructionSource, null)?.Content ?? string.Empty;
-    var compactByOutput = System.Text.RegularExpressions.Regex.Replace(byInstructionOutput, @"\s+", string.Empty);
-    if (engine.Errors.Any() ||
-        !compactByOutput.Contains("newFile(path,\"utf8\")", StringComparison.Ordinal) ||
-        !compactByOutput.Contains("DEAL.invoke(myFunc,{0:\"data\",path:\"/test\"}", StringComparison.Ordinal) ||
-        !compactByOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
-        !compactByOutput.Contains("\"data\".trim()", StringComparison.Ordinal))
-        throw new InvalidOperationException("The BY instruction did not compile constructors, mixed arguments, and empty method calls as expected. Output: " + byInstructionOutput + " Errors: " + string.Join(" | ", engine.Errors));
-    Console.WriteLine("BY instruction compilation regression test: PASS");
-}
-catch (Exception error)
-{
-    failed++;
-    Console.Error.WriteLine("BY instruction compilation regression test: FAIL");
-    Console.Error.WriteLine(error);
+    try
+    {
+        const string byInstructionSource = @"
+    function myFunc(data, path) => data + path;
+    const path = ""/test"";
+    const myFile = new File by path, ""utf8"";
+    myFunc by ""data"", path: ""/test"";
+    myFile clear by;
+    const trimmed = "" data "".trim by;
+    ";
+        engine.Logs.Clear();
+        var byInstructionOutput = engine.Compile(byInstructionSource, null)?.Content ?? string.Empty;
+        var compactByOutput = System.Text.RegularExpressions.Regex.Replace(byInstructionOutput, @"\s+", string.Empty);
+        if (engine.Errors.Any() ||
+            !compactByOutput.Contains("newFile(path,\"utf8\")", StringComparison.Ordinal) ||
+            !compactByOutput.Contains("DEAL.invoke(myFunc,{0:\"data\",path:\"/test\"}", StringComparison.Ordinal) ||
+            !compactByOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
+            !compactByOutput.Contains("\"data\".trim()", StringComparison.Ordinal))
+            throw new InvalidOperationException("The BY instruction did not compile constructors, mixed arguments, and empty method calls as expected. Output: " + byInstructionOutput + " Errors: " + string.Join(" | ", engine.Errors));
+        Console.WriteLine("BY instruction compilation regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("BY instruction compilation regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+    
+    
 }
 
 try
+{
+    string originalDirectorytry
 {
     string originalDirectory = Directory.GetCurrentDirectory();
     string unrelatedDirectory = Path.Combine(Path.GetTempPath(), "deal-agent-bootstrap-" + Guid.NewGuid().ToString("N"));
