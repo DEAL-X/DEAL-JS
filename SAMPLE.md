@@ -64,13 +64,13 @@ The .NET host should set `engine.Resource.ApplicationDirectory` to the applicati
 
 ## 3. Open pages, navigate pages, and access the native window
 
-Opening follows the browser-object hierarchy: `browser.open()` returns a `BrowserPage`, while `page.open()` opens another page and returns its `BrowserWindow`. Page navigation methods return the same `BrowserPage`, so calls can be chained. The timeout defaults to the selected driver's setting.
+Both `Browser` and `BrowserPage` inherit the shared `BrowserModelBase` navigation API. `browser.open()` creates a new page; `page.open()` navigates the same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Every shared navigation operation returns the affected `BrowserPage`, so calls can be chained. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use /deal/core;
 Use /deal/web;
 
-// The DEAL load command opens a new page; page navigation methods operate on the selected page.
+// Browser.open creates a new page; BrowserPage.open resets history in the selected page.
 Consider openedPage be browser.open("https://example.com");
 browser.page.navigate("https://example.org/results", 60000);
 
@@ -92,16 +92,16 @@ page.window.location.href;
 
 The browser-facing convenience methods are synchronous. Their explicitly named `...Async()` counterparts are awaitable.
 
-The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
+The shared browser-object API is available through Chrome, Edge, and Firefox. Full-history reset in `BrowserPage.Open()` currently requires the DevTools `Page.resetNavigationHistory` command, supported by Chrome and Edge; Firefox's current WebDriver BiDi session does not expose an equivalent operation and throws `NotSupportedException` rather than silently performing a partial reset. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
 
 - `browser.open(url)` opens a new page and returns its `BrowserPage`.
 - `browser.page.navigate(url, timeout)` and `browser.page.load(url, timeout)` navigate the currently active page and return that same page.
-- `browser.page` resolves the currently displayed `BrowserPage`. Its navigation methods (`Load`, `Navigate`, `Go`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate`) return the same page. `Open` opens a new page and returns its `BrowserWindow`.
+- `browser.page` resolves the currently displayed `BrowserPage`. Its shared navigation methods (`Open`, `Load`, `Navigate`, `Go`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate`) all return the same page. `Open` clears the complete navigation history before navigating; `Load` navigates normally.
 - `browser.page` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
 - Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that page.
 - `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.page` for navigation and page lifecycle operations.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the page's history. These are browser.page operations, not members of the native `window` object.
-- `browser.open(url)` opens a page and returns `BrowserPage`; `browser.page.open(url)` opens another page and returns `BrowserWindow`; `browser.close()` closes the browser instance.
+- `browser.open(url)` opens a new page and returns `BrowserPage`; `browser.page.open(url)` navigates the same page after clearing its complete history; `browser.close()` closes the browser instance.
 - `browser.page.close()` closes the owning page and refreshes the current-page reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
 - `browser.pages` returns the `BrowserPages` collection directly; each item is a `BrowserPage` handle. `browser.pages.get(id)` retrieves a page by ID.
 - `page.activate()` activates a page and updates the current-page reference.
