@@ -1,6 +1,6 @@
-reserve it as							"()";
 reserve #argument:identifier as			"between(...(typeof arguments == 'undefined' ? [] : arguments))";
 reserve #its:identifier as				"between(...(typeof arguments == 'undefined' ? [] : arguments), this??globalThis)";
+reserve #it:identifier as				"between(...(typeof arguments == 'undefined' ? [] : arguments), this??globalThis)";
 
 reserve global as						"globalThis";
 
