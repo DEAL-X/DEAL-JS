@@ -165,7 +165,7 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
             if (remote == null) return null;
             if (remote["subtype"]?.Value<string>() == "error")
                 throw new InvalidOperationException(remote["description"]?.Value<string>() ?? "JavaScript evaluation failed.");
-            return BrowserPage.ToClrValue(remote["value"]);
+            return BrowserTab.ToClrValue(remote["value"]);
         }
 
         public override async Task<string> EvaluateAsync(string expression)
