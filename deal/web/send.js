@@ -200,11 +200,9 @@ static request(method = "POST", url = null, data = null, selector = "body",
                 const response = fetch(url, options);
                 if (response && typeof response.then === "function")
                     throw new TypeError("Synchronous requests require the host's synchronous fetch implementation.");
-                const result = response.arrayBufferAsync || response.textAsync
-                    ? null
-                    : requestedMethod === "FILE" || requestedMethod === "STREAM"
-                        ? new Uint8Array(response.arrayBuffer())
-                        : response.text();
+                const result = requestedMethod === "FILE" || requestedMethod === "STREAM"
+                    ? new Uint8Array(response.arrayBuffer())
+                    : response.text();
                 if (result && typeof result.then === "function")
                     throw new TypeError("The host returned an asynchronous response body for a synchronous request.");
                 let value = result;
