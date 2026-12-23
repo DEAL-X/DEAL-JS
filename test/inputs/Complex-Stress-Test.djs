@@ -7,7 +7,7 @@ Reserve every = "for";
 # scrapeMap
     Try to open browser, then
         Every url /* The URL of the website */ of list,
-            * await browser.Load(url),
+            * await browser.page.Load(url),
             * Then begin
                 * Append all keys>table>h2 from browser.window.document keys, to destination;
                 * Log success `The ${url} loaded successfully`;
