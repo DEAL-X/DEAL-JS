@@ -39,7 +39,6 @@ namespace MiMFa.Net.Browsers
         public Task<bool> IsCompletedAsync => Session.Tab == null ? Task.FromResult(false) : Session.Tab.IsCompletedAsync;
 
         public int? WindowId => Session.WindowId;
-        public BrowserTab Page => Session.Page;
         public BrowserTab Tab => Session.Tab;
         public BrowserTabs Tabs => GetTabs();
 
@@ -150,28 +149,24 @@ namespace MiMFa.Net.Browsers
 
         public BrowserTabs GetTabs() => Session.GetTabs();
         public Task<BrowserTabs> GetTabsAsync() => Session.GetTabsAsync();
-        public BrowserTab GetPage(string targetId) => Session.GetPage(targetId);
-        public Task<BrowserTab> GetPageAsync(string targetId) => Session.GetPageAsync(targetId);
         public BrowserTab GetTab(string targetId) => Session.GetTab(targetId);
         public Task<BrowserTab> GetTabAsync(string targetId) => Session.GetTabAsync(targetId);
         public BrowserTab OpenTab(string url = null, int timeoutMilliseconds = 0) => Session.OpenTab(url, timeoutMilliseconds);
         public Task<BrowserTab> OpenTabAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenTabAsync(url, timeoutMilliseconds);
-        public BrowserTab OpenPage(string url = null, int timeoutMilliseconds = 0) => Session.OpenPage(url, timeoutMilliseconds);
-        public Task<BrowserTab> OpenPageAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenAsync(url, timeoutMilliseconds);
         public BrowserTab Open(string url = null, int timeoutMilliseconds = 0) => Session.OpenTab(url ?? "about:blank", timeoutMilliseconds);
-        public Task<BrowserTab> OpenAsync(string url = null, int timeoutMilliseconds = 0) => OpenPageAsync(url, timeoutMilliseconds);
+        public Task<BrowserTab> OpenAsync(string url = null, int timeoutMilliseconds = 0) => OpenTabAsync(url, timeoutMilliseconds);
         public BrowserTab Load(string url, int timeoutMilliseconds = 0)
         {
-            var page = Session.Load(url, timeoutMilliseconds);
-            if (page != null)
+            var tab = Session.Load(url, timeoutMilliseconds);
+            if (tab != null)
             {
-                UpdateNavigation(page.Url, false);
+                UpdateNavigation(tab.Url, false);
             }
-            return page;
+            return tab;
         }
         public async Task<BrowserTab> LoadAsync(string url, int timeoutMilliseconds = 0)
         {
-            var page = await Session.LoadAsync(url, timeoutMilliseconds).ConfigureAwait(false);
+            var tab = await Session.LoadAsync(url, timeoutMilliseconds).ConfigureAwait(false);
             if (page != null)
             {
                 UpdateNavigation(page.Url, false);
