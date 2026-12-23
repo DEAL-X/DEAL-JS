@@ -14,12 +14,12 @@ namespace MiMFa.Net.Browsers.Objects
 
         private string Prefix => "window.frames[" + Index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
         public object Name => _tab.Execute(Prefix + ".name");
-        public object Url => _tab.Page.Execute("(function(w){try{return w.location.href}catch(e){return null}})(" + Prefix + ")");
-        public object Title => _tab.Page.Execute("(function(w){try{return w.document.title}catch(e){return null}})(" + Prefix + ")");
+        public object Url => _tab.Execute("(function(w){try{return w.location.href}catch(e){return null}})(" + Prefix + ")");
+        public object Title => _tab.Execute("(function(w){try{return w.document.title}catch(e){return null}})(" + Prefix + ")");
         internal BrowserFrame(BrowserTab tab, int index) { _tab = tab; Index = index; }
 
         public string Evaluate(string expression) => EvaluateAsync(expression).GetAwaiter().GetResult();
         public Task<string> EvaluateAsync(string expression) =>
-            _tab.Page.EvaluateAsync("(function(w){return w.eval(" + (expression ?? "undefined") + ")})(" + Prefix + ")");
+            _tab.EvaluateAsync("(function(w){return w.eval(" + (expression ?? "undefined") + ")})(" + Prefix + ")");
     }
 }
