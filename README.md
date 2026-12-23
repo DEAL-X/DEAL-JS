@@ -858,7 +858,7 @@ The common object hierarchy is:
 - `browser.page`: the currently displayed `BrowserPage`. The `Browser` itself also exposes the same page operations directly, so `browser.navigate(url)`, `browser.execute(script)`, and `browser.window` work against the active page.
 - `browser.pages`: the synchronous `BrowserPages` collection of `BrowserPage` handles; `browser.pages.Current` resolves the current page.
 - `browser.window`: the live dynamic proxy for the page's native JavaScript `window` object.
-- `browser.windows`: the child-frame collection.
+- `browser.windows`: the refreshable child-frame `BrowserWindows` collection, with `Collection<BrowserWindow>` / `IList<BrowserWindow>` semantics and `Refresh()` / `RefreshAsync()`; `browser.window` remains the top-level window.
 - `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
