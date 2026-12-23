@@ -36,7 +36,6 @@ namespace MiMFa.Net.Browsers
 
         public int? WindowId => Session.WindowId;
         public BrowserPage Page => Session.Page;
-        protected override BrowserPage TargetPage => Page;
         internal override BrowserPageSession PageSession => Page?.PageSession ?? throw new InvalidOperationException("The browser has no active page.");
         public BrowserPages Pages => GetPages();
 
