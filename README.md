@@ -825,14 +825,14 @@ end;
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
-The browser object model uses a shared `BrowserModelBase` for chainable navigation: `Browser.Open()` creates a new `BrowserPage`; `BrowserPage.Open()` navigates the same page after clearing its complete navigation history. `BrowserPageSession` remains an internal protocol transport/session implementation detail.
+`Browser` inherits from `BrowserPage`, so the browser object exposes the complete page API directly while adding browser-level driver, session, page-collection, download, permission, and runtime functionality. Page operations on `Browser` target its currently active page; `Browser.Open()` creates a new `BrowserPage`, while `BrowserPage.Open()` navigates the same page after clearing its complete navigation history. `BrowserPageSession` remains an internal protocol transport/session implementation detail.
 
 The common object hierarchy is:
 
 - `browser`: the `Browser` provider.
 - `browser.Driver`: the selected browser driver.
 - `browser.Session`: the active protocol-neutral browser session.
-- `browser.page`: the currently displayed `BrowserPage`, which combines page identity, document evaluation, navigation, file access, and completion state in one object.
+- `browser.page`: the currently displayed `BrowserPage`. The `Browser` itself also exposes the same page operations directly, so `browser.navigate(url)`, `browser.execute(script)`, and `browser.window` work against the active page.
 - `browser.pages`: the synchronous `BrowserPages` collection of `BrowserPage` handles; `browser.pages.Current` resolves the current page.
 - `browser.window`: the live dynamic proxy for the page's native JavaScript `window` object.
 - `browser.windows`: the child-frame collection.
@@ -840,7 +840,7 @@ The common object hierarchy is:
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-Opening and navigation follow a shared chainable API. `Browser.Open()` creates a new `BrowserPage`; `BrowserPage.Open()` navigates the same page after clearing its complete history. `Browser.Load()` and `BrowserPage.Load()` navigate the current page normally. All shared navigation operations return the affected `BrowserPage`, allowing fluent chaining. Set `WaitToComplete = true` on either `Browser` or `BrowserPage` to make its navigation methods wait for tracked resources and network activity to settle after the document loads; the default `false` waits only for document loading. `browser.window` remains the live JavaScript `window` proxy.
+Opening and navigation follow an inherited chainable API. `Browser` is a `BrowserPage`, and its inherited page operations target the currently active page. `Browser.Open()` creates a new `BrowserPage`; `BrowserPage.Open()` navigates the same page after clearing its complete history. `Browser.Load()` and `BrowserPage.Load()` navigate the current page normally. Navigation operations return the affected `BrowserPage`, allowing fluent chaining. Set `WaitToComplete = true` on either `Browser` or `BrowserPage` to make its navigation methods wait for tracked resources and network activity to settle after the document loads; the default `false` waits only for document loading. `browser.window` remains the live JavaScript `window` proxy.
 
 - `browser.open(url)` opens a **new page** and returns its `BrowserPage`; `browser.page.open(url)` navigates the **same page** after clearing its complete navigation history; `browser.load(url, timeout)` and `browser.page.load(url, timeout)` navigate the **currently active page normally** and return that same `BrowserPage`.
 - `browser.page` resolves the currently active `BrowserPage`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that page and return the same page. `OpenFiles` and `SaveFile` are the distinct file-picker methods.
