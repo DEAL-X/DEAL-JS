@@ -15,7 +15,7 @@ using MiMFa.Core.Resources;
 namespace MiMFa.Net.Browsers
 {
     /// <summary>Browser-independent provider facade over a selected browser driver and session.</summary>
-    public sealed class Browser : BrowserModelBase, IDisposable
+    public sealed class Browser : BrowserPage, IDisposable
     {
         public BrowserDriver Driver { get; }
         public BrowserSession Session { get; }
@@ -37,6 +37,7 @@ namespace MiMFa.Net.Browsers
         public int? WindowId => Session.WindowId;
         public BrowserPage Page => Session.Page;
         protected override BrowserPage TargetPage => Page;
+        internal override BrowserPageSession PageSession => Page?.PageSession ?? throw new InvalidOperationException("The browser has no active page.");
         public BrowserPages Pages => GetPages();
 
         public BrowserPage page => Page;
@@ -127,7 +128,7 @@ namespace MiMFa.Net.Browsers
             Runtime = new BrowserRuntime(this);
         }
 
-        public void Dispose()
+        public override void Dispose()
         {
             Session.Dispose();
             Driver.Dispose();
@@ -153,6 +154,9 @@ namespace MiMFa.Net.Browsers
             page.WaitToComplete = WaitToComplete;
             return await WaitForCompletionAsync(page, timeoutMilliseconds).ConfigureAwait(false);
         }
+
+        protected override string ResolveAddress(string address) => ResolveAddress(address, Page?.Url);
+        protected override int ResolveTimeout(int timeoutMilliseconds) => timeoutMilliseconds > 0 ? timeoutMilliseconds : Timeout;
 
         internal BrowserPage ResolvePage(string id) => Session.Get(id);
         internal Task<BrowserPage> ResolvePageAsync(string id) => Session.GetAsync(id);
