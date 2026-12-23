@@ -10,20 +10,18 @@ using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Objects
 {
-    /// <summary>A browser tab and its protocol-independent page operations.</summary>
+    /// <summary>A browser tab and its protocol-independent document operations.</summary>
     public sealed class BrowserTab : IDisposable
     {
         private readonly Browser _browser;
-        private BrowserPageSession _session;
-
-        internal BrowserTab Page => this;
+        private BrowserSession _session;
 
         internal BrowserPageSession PageSession
         {
             get
             {
                 if (_session == null)
-                    _session = _browser.GetPage(Id).PageSession;
+                    _session = _browser.GetTab(Id).PageSession;
                 return _session;
             }
         }
