@@ -11,7 +11,6 @@ namespace MiMFa.Net.Browsers.Objects
     /// <summary>A live, protocol-independent proxy for an arbitrary JavaScript object in a browser page.</summary>
     public class BrowserObject : DynamicObject, IDisposable
     {
-        private BrowserTab _page;
         private readonly BrowserTab _tab;
         private readonly bool _isWindow;
         private string _objectId;
@@ -20,7 +19,6 @@ namespace MiMFa.Net.Browsers.Objects
         private readonly BrowserObject _receiver;
 
         internal BrowserTab Tab => _tab;
-        internal BrowserTab Page => _page ?? (_page = _tab);
 
         internal BrowserObject(BrowserTab tab, bool isWindow = false)
         {
@@ -28,10 +26,9 @@ namespace MiMFa.Net.Browsers.Objects
             _isWindow = isWindow;
         }
 
-        internal BrowserObject(BrowserTab tab, BrowserTab page, string objectId, int contextVersion, BrowserObject receiver = null)
+        internal BrowserObject(BrowserTab tab, string objectId, int contextVersion, BrowserObject receiver = null)
         {
             _tab = tab ?? throw new ArgumentNullException(nameof(tab));
-            _page = page ?? throw new ArgumentNullException(nameof(page));
             _objectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
             _contextVersion = contextVersion;
             _receiver = receiver;
@@ -52,7 +49,7 @@ namespace MiMFa.Net.Browsers.Objects
             _objectId = null;
             try
             {
-                if (disposing) Page.ReleaseObject(objectId);
+                if (disposing) Tab.ReleaseObject(objectId);
                 else Page.ReleaseObjectAsync(objectId).ContinueWith(task => { var ignored = task.Exception; },
                     TaskContinuationOptions.OnlyOnFaulted);
             }
@@ -104,7 +101,7 @@ namespace MiMFa.Net.Browsers.Objects
         private object Convert(BrowserValue value, BrowserObject receiver = null)
         {
             if (!value.IsObject) return value.ToClrValue();
-            return new BrowserObject(_tab, Page, value.ObjectId, _contextVersion,
+            return new BrowserObject(_tab, value.ObjectId, _contextVersion,
                 string.Equals(value.Type, "function", StringComparison.Ordinal) ? receiver : null);
         }
 
@@ -115,7 +112,7 @@ namespace MiMFa.Net.Browsers.Objects
             {
                 if (value is BrowserObject remote)
                 {
-                    if (!ReferenceEquals(remote.Page, page))
+                    if (!ReferenceEquals(remote.Tab, page))
                         throw new InvalidOperationException("A JavaScript object cannot be passed to a different browser page.");
                     result.Add(new JObject { ["objectId"] = remote.GetObjectId() });
                 }
