@@ -11,7 +11,7 @@ namespace MiMFa.Net.Browsers.Objects
     {
         public readonly BrowserTab Tab;
         public BrowserRemote(BrowserTab tab) { Tab = tab ?? throw new ArgumentNullException(nameof(tab)); }
-        public object Execute(string expression) => Tab.Page.Execute(expression);
+        public object Execute(string expression) => Tab.Execute(expression);
         public T Execute<T>(string expression) => Tab.Page.Execute<T>(expression);
         public Task<object> ExecuteAsync(string expression) => Tab.Page.ExecuteAsync(expression);
         public Task<T> ExecuteAsync<T>(string expression) => Tab.Page.ExecuteAsync<T>(expression);
