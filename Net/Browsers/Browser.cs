@@ -167,11 +167,11 @@ namespace MiMFa.Net.Browsers
         public async Task<BrowserTab> LoadAsync(string url, int timeoutMilliseconds = 0)
         {
             var tab = await Session.LoadAsync(url, timeoutMilliseconds).ConfigureAwait(false);
-            if (page != null)
+            if (tab != null)
             {
-                UpdateNavigation(page.Url, false);
+                UpdateNavigation(tab.Url, false);
             }
-            return page;
+            return tab;
         }
 
         public object Reload() => Session.Reload();
