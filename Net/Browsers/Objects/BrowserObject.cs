@@ -50,7 +50,7 @@ namespace MiMFa.Net.Browsers.Objects
             try
             {
                 if (disposing) Tab.ReleaseObject(objectId);
-                else Page.ReleaseObjectAsync(objectId).ContinueWith(task => { var ignored = task.Exception; },
+                else Tab.ReleaseObjectAsync(objectId).ContinueWith(task => { var ignored = task.Exception; },
                     TaskContinuationOptions.OnlyOnFaulted);
             }
             catch { }
@@ -61,7 +61,7 @@ namespace MiMFa.Net.Browsers.Objects
         private string GetObjectId()
         {
             if (_disposed) throw new ObjectDisposedException(nameof(BrowserObject));
-            BrowserTab page = Page;
+            BrowserTab page = Tab;
             int version = page.ContextVersion;
             if (_isWindow && (_objectId == null || _contextVersion != version))
             {
@@ -130,7 +130,7 @@ namespace MiMFa.Net.Browsers.Objects
         public object GetProperty(string name) => GetPropertyAsync(name).GetAwaiter().GetResult();
         public async Task<object> GetPropertyAsync(string name)
         {
-            BrowserValue value = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue value = await Tab.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name){return this[name]}", new JArray { new JObject { ["value"] = name } }).ConfigureAwait(false);
             return Convert(value, this);
         }
@@ -139,7 +139,7 @@ namespace MiMFa.Net.Browsers.Objects
         public async Task<bool> SetPropertyAsync(string name, object value)
         {
             JArray args = ToArguments(new[] { (object)name, value }, Page);
-            BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue result = await Tab.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name,value){return Reflect.set(this,name,value,this)}", args).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
         }
@@ -147,7 +147,7 @@ namespace MiMFa.Net.Browsers.Objects
         public bool DeleteProperty(string name) => DeletePropertyAsync(name).GetAwaiter().GetResult();
         public async Task<bool> DeletePropertyAsync(string name)
         {
-            BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue result = await Tab.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name){return delete this[name]}", new JArray { new JObject { ["value"] = name } }).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
         }
@@ -155,7 +155,7 @@ namespace MiMFa.Net.Browsers.Objects
         public object GetIndex(object index) => GetIndexAsync(index).GetAwaiter().GetResult();
         public async Task<object> GetIndexAsync(object index)
         {
-            BrowserValue value = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue value = await Tab.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(index){return this[index]}", ToArguments(new[] { index }, Page)).ConfigureAwait(false);
             return Convert(value, this);
         }
@@ -163,7 +163,7 @@ namespace MiMFa.Net.Browsers.Objects
         public bool SetIndex(object index, object value) => SetIndexAsync(index, value).GetAwaiter().GetResult();
         public async Task<bool> SetIndexAsync(object index, object value)
         {
-            BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue result = await Tab.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(index,value){return Reflect.set(this,index,value,this)}", ToArguments(new[] { index, value }, Page)).ConfigureAwait(false);
             return result.ToClrValue() is bool success && success;
         }
@@ -175,7 +175,7 @@ namespace MiMFa.Net.Browsers.Objects
             var values = new object[1 + (arguments?.Length ?? 0)];
             values[0] = name;
             if (arguments != null) Array.Copy(arguments, 0, values, 1, arguments.Length);
-            BrowserValue result = await Page.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
+            BrowserValue result = await Tab.CallFunctionAsync(await GetObjectIdAsync().ConfigureAwait(false),
                 "function(name,...args){return this[name].apply(this,args)}", ToArguments(values, Page)).ConfigureAwait(false);
             return Convert(result);
         }
@@ -196,7 +196,7 @@ namespace MiMFa.Net.Browsers.Objects
                 values = ToArguments(arguments, Page);
                 declaration = "function(...args){return this.apply(undefined,args)}";
             }
-            BrowserValue result = await Page.CallFunctionAsync(objectId, declaration, values).ConfigureAwait(false);
+            BrowserValue result = await Tab.CallFunctionAsync(objectId, declaration, values).ConfigureAwait(false);
             return Convert(result);
         }
 
@@ -247,7 +247,7 @@ namespace MiMFa.Net.Browsers.Objects
         {
             try
             {
-                string names = Page.CallFunctionValue(GetObjectId(), "function(){return JSON.stringify(Object.keys(this))}");
+                string names = Tab.CallFunctionValue(GetObjectId(), "function(){return JSON.stringify(Object.keys(this))}");
                 return string.IsNullOrEmpty(names) ? Enumerable.Empty<string>() : JArray.Parse(names).Values<string>().ToArray();
             }
             catch { return Enumerable.Empty<string>(); }
