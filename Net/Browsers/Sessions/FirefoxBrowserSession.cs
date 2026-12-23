@@ -107,8 +107,8 @@ namespace MiMFa.Net.Browsers.Sessions
             else if (!result.Any(item => item.Id == _currentContextId)) _currentContextId = null;
 
             foreach (var item in result) item.IsCurrent = item.Id == _currentContextId;
-            var currentTab = result.FirstOrDefault(item => item.Id == _currentContextId);
-            _currentPage = currentTab == null ? null : await ResolvePageSessionAsync(currentTab).ConfigureAwait(false);
+            var currentPage = result.FirstOrDefault(item => item.Id == _currentContextId);
+            _currentPage = currentPage == null ? null : await ResolvePageSessionAsync(currentPage).ConfigureAwait(false);
             var activeIds = new HashSet<string>(result.Select(item => item.Id), StringComparer.Ordinal);
             foreach (string staleId in _pages.Keys.Where(id => !activeIds.Contains(id)).Distinct().ToList())
             {
@@ -229,8 +229,8 @@ namespace MiMFa.Net.Browsers.Sessions
             if (string.IsNullOrWhiteSpace(id))
                 throw new InvalidOperationException("Firefox did not return the identifier of the new page.");
 
-            var page = new BrowserPage(_browser, id, isCurrent: true);
-            _pages[id] = page;
+            var createdPage = new BrowserPage(_browser, id, isCurrent: true);
+            _pages[id] = createdPage;
             var page = await ResolvePageSessionAsync(id).ConfigureAwait(false);
             try
             {

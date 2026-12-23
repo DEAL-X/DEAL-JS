@@ -180,15 +180,15 @@ namespace MiMFa.Net.Browsers.Sessions
                 }
             }
 
-            foreach (var page in pages)
+            foreach (var candidatePage in pages)
             {
-                if (page.Id == _currentTargetId) continue;
+                if (candidatePage.Id == _currentTargetId) continue;
                 try
                 {
-                    var page = await ResolvePageSessionAsync(page).ConfigureAwait(false);
-                    var visibility = await page.ExecuteAsync("document.visibilityState").ConfigureAwait(false);
+                    var resolvedPage = await ResolvePageSessionAsync(candidatePage).ConfigureAwait(false);
+                    var visibility = await resolvedPage.ExecuteAsync("document.visibilityState").ConfigureAwait(false);
                     if (string.Equals(Convert.ToString(visibility), "visible", StringComparison.OrdinalIgnoreCase))
-                        return page.Id;
+                        return candidatePage.Id;
                 }
                 catch
                 {
@@ -236,8 +236,8 @@ namespace MiMFa.Net.Browsers.Sessions
                 else if (!result.Any(item => item.Id == _currentTargetId))
                     _currentTargetId = null;
                 foreach (var item in result) item.IsCurrent = item.Id == _currentTargetId;
-                var currentTab = result.FirstOrDefault(item => item.Id == _currentTargetId);
-                _currentPage = currentTab == null ? null : await ResolvePageSessionAsync(currentTab).ConfigureAwait(false);
+                var currentPage = result.FirstOrDefault(item => item.Id == _currentTargetId);
+                _currentPage = currentPage == null ? null : await ResolvePageSessionAsync(currentPage).ConfigureAwait(false);
                 var activeIds = new HashSet<string>(result.Select(x => x.Id));
                 foreach (var id in _pages.Keys.Where(x => !activeIds.Contains(x)).Distinct().ToList())
                 {
@@ -309,7 +309,73 @@ namespace MiMFa.Net.Browsers.Sessions
 
         private async Task<BrowserPage> OpenAsync(string url, int timeoutMilliseconds = 0)
         {
-            return await LoadAsync(url, timeoutMilliseconds > 0 ? timeoutMilliseconds : _driver.Timeout).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(url)) url = "about:blank";
+            else url = _browser.ResolveAddress(url);
+            if (timeoutMilliseconds <= 0) timeoutMilliseconds = _driver.Timeout;
+            await EnsureAvailableAsync(timeoutMilliseconds).ConfigureAwait(false);
+            await EnsureBrowserConnectionAsync().ConfigureAwait(false);
+            if (string.IsNullOrEmpty(_currentTargetId))
+                await GetPagesAsync().ConfigureAwait(false);
+
+            if (!string.IsNullOrEmpty(_currentTargetId))
+                await _browserConnection.SendAsync("Target.activateTarget",
+                    new JObject { ["targetId"] = _currentTargetId }).ConfigureAwait(false);
+
+            JObject created = await _browserConnection.SendAsync("Target.createTarget",
+                new JObject { ["url"] = "about:blank", ["newWindow"] = false, ["background"] = false })
+                .ConfigureAwait(false);
+            string id = (string)created["targetId"];
+            if (string.IsNullOrWhiteSpace(id))
+                throw new InvalidOperationException("Chromium did not return the identifier of the new page.");
+
+            try
+            {
+                int createdWindowId = await GetWindowIdAsync(id).ConfigureAwait(false);
+                if (!_windowId.HasValue) _windowId = createdWindowId;
+                if (_windowId.Value != createdWindowId)
+                    throw new InvalidOperationException("Chromium created the new page in a different application-level window.");
+
+                BrowserPage info = null;
+                var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMilliseconds);
+                while (info == null && DateTime.UtcNow < deadline)
+                {
+                    using (var response = await _http.GetAsync(_driver.Endpoint.TrimEnd('/') + "/json/list").ConfigureAwait(false))
+                    {
+                        response.EnsureSuccessStatusCode();
+                        var targets = JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                        var item = targets.OfType<JObject>().FirstOrDefault(x => (string)x["id"] == id);
+                        if (item != null)
+                            info = new BrowserPage(_browser, id, (string)item["type"], (string)item["webSocketDebuggerUrl"]);
+                    }
+                    if (info == null) await Task.Delay(50).ConfigureAwait(false);
+                }
+                if (info == null || !Uri.TryCreate(info.WebSocketDebuggerUrl, UriKind.Absolute, out Uri wsUri))
+                    throw new TimeoutException("The new page did not become available through the DevTools endpoint.");
+
+                var connection = new DevToolsConnection();
+                try
+                {
+                    await connection.ConnectAsync(wsUri, CancellationToken.None).ConfigureAwait(false);
+                    var page = new BrowserPage(_browser, new DevToolsPageSession(id, connection), id, info.Type, info.WebSocketDebuggerUrl, info.IsCurrent);
+                    await page.InitializeAsync().ConfigureAwait(false);
+                    await page.NavigateAsync(url, timeoutMilliseconds).ConfigureAwait(false);
+                    _pages[id] = page;
+                    _currentPage = page;
+                    _currentTargetId = id;
+                    return page;
+                }
+                catch
+                {
+                    connection.Dispose();
+                    throw;
+                }
+            }
+            catch
+            {
+                try { await _browserConnection.SendAsync("Target.closeTarget", new JObject { ["targetId"] = id }).ConfigureAwait(false); }
+                catch { }
+                throw;
+            }
         }
 
         public override bool Activate(string targetId) => ActivateAsync(targetId).GetAwaiter().GetResult();
@@ -324,10 +390,10 @@ namespace MiMFa.Net.Browsers.Sessions
             JObject result = await _browserConnection.SendAsync("Target.activateTarget",
                 new JObject { ["targetId"] = targetId }).ConfigureAwait(false);
             if (result["success"] != null && !result["success"].Value<bool>()) return false;
-            var page = await ResolvePageSessionAsync(targetId).ConfigureAwait(false);
-            _currentPage = page;
+            var activatedPage = await ResolvePageSessionAsync(targetId).ConfigureAwait(false);
+            _currentPage = activatedPage;
             _currentTargetId = targetId;
-            foreach (var page in _pages.Values) page.IsCurrent = page.Id == targetId;
+            foreach (var candidatePage in _pages.Values) candidatePage.IsCurrent = candidatePage.Id == targetId;
             return true;
         }
 
