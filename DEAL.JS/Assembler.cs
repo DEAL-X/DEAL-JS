@@ -803,7 +803,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (next?.Is("by") == true)
             {
                 var receiverName = GetMemberReceiverName(node, walker);
-                bool isConstructor = before?.Is("new") == true;
+                bool isConstructor = NodesStack.Any(parent => parent?.Token?.Is("new") == true);
                 walker.MoveProcedure();
 
                 var argumentStart = walker.PeekProcedure();
