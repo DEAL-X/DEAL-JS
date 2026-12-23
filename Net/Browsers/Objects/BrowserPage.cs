@@ -69,7 +69,8 @@ namespace MiMFa.Net.Browsers.Objects
 
         public BrowserWindow Window { get; }
         public BrowserWindow window => Window;
-        public BrowserWindows Windows { get; }
+        private readonly BrowserWindows _windows;
+        public BrowserWindows Windows => _windows.Refresh();
         public BrowserWindows windows => Windows;
         public object document => Window?.GetProperty("document");
         internal int ContextVersion => PageSession.ContextVersion;
@@ -114,7 +115,7 @@ namespace MiMFa.Net.Browsers.Objects
             Id = "browser";
             Type = "browser";
             Window = new BrowserWindow(this);
-            Windows = new BrowserWindows(this);
+            _windows = new BrowserWindows(this);
         }
         internal BrowserPage(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
         {
@@ -124,7 +125,7 @@ namespace MiMFa.Net.Browsers.Objects
             WebSocketDebuggerUrl = webSocketDebuggerUrl;
             IsCurrent = isCurrent;
             Window = new BrowserWindow(this);
-            Windows = new BrowserWindows(this);
+            _windows = new BrowserWindows(this);
         }
         internal BrowserPage(Browser browser, BrowserPageSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
             : this(browser, id, type, webSocketDebuggerUrl, isCurrent)
