@@ -36,6 +36,16 @@ namespace MiMFa.Net.Browsers
 
         public int? WindowId => Session.WindowId;
         public BrowserPage Page => Session.Page;
+
+        public override bool WaitToComplete
+        {
+            get => Page?.WaitToComplete ?? base.WaitToComplete;
+            set
+            {
+                base.WaitToComplete = value;
+                if (Page != null) Page.WaitToComplete = value;
+            }
+        }
         internal override BrowserPageSession PageSession => Page?.PageSession ?? throw new InvalidOperationException("The browser has no active page.");
         public BrowserPages Pages => GetPages();
 
