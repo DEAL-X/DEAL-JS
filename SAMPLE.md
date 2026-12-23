@@ -64,7 +64,7 @@ The .NET host should set `engine.Resource.ApplicationDirectory` to the applicati
 
 ## 3. Open pages, navigate pages, and access the native window
 
-Both `Browser` and `BrowserPage` inherit the shared `BrowserModelBase` navigation API. `browser.open()` creates a new page; `page.open()` navigates the same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Every shared navigation operation returns the affected `BrowserPage`, so calls can be chained. The timeout defaults to the selected driver's setting.
+Both `Browser` and `BrowserPage` inherit the shared `BrowserModelBase` navigation API. `browser.open()` creates a new page; `page.open()` navigates the same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Every shared navigation operation returns the affected `BrowserPage`, so calls can be chained. `WaitToComplete` defaults to `false` (wait for document loading); set it to `true` to additionally wait until tracked resources and network activity settle. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use /deal/core;
