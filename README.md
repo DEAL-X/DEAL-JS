@@ -777,7 +777,8 @@ There are multiple defined variables accessible globally, which users can intera
     application 		    // The current application (MiMFa Scraper)
     browser 			    // The current browser
     argument				// First valid inputted arguments in the auto generated functions
-    its				        // The current object or class will accessible through this one
+    its				        // The current object or class, with the current arguments
+    it				        // Alias of its
     ```
 **Navigation state (accessed via `browser`):**
     ```ts
