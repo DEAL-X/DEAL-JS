@@ -24,9 +24,6 @@ namespace MiMFa.Net.Browsers.Objects
         public Task<string> GetCountAsync() => _page.EvaluateAsync("window.frames.length");
         public string GetNames() => _page.Evaluate("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
         public Task<string> GetNamesAsync() => _page.EvaluateAsync("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
-        public string GetFrameUrl(int index) => _page.Evaluate("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
-        public Task<string> GetFrameUrlAsync(int index) => _page.EvaluateAsync("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
-
         public BrowserWindow Get(int index) => GetAsync(index).GetAwaiter().GetResult();
         public async Task<BrowserWindow> GetAsync(int index)
         {
