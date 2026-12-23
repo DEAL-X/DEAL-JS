@@ -799,41 +799,14 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
                 Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
 
-            // BY explicitly starts an invocation argument list. Unlike a comma
-            // separator, it also supports an empty list (for example: object clear by).
+            // BY explicitly starts an invocation argument list, including an empty one.
             if (next?.Is("by") == true)
-            {
-                var receiverName = GetMemberReceiverName(node, walker);
-                bool isConstructor = NodesStack.Any(parent => parent?.Token?.Is("new") == true);
-                // BY is a delimiter token, but the first argument may be a
-                // literal (not a procedure). Advance exactly one raw token so
-                // separator trimming cannot skip that first argument.
-                var argumentStart = walker.Peek(1);
-                walker.Move(1);
-                Node argumentList;
-                if (argumentStart == null ||
-                    Engine.IsSeparators(argumentStart) ||
-                    argumentStart.Is(")", "]", "}"))
-                    argumentList = Engine.CreatePackNode();
-                else
-                {
-                    Node arguments;
-                    ByArgumentSwitch++;
-                    try { arguments = NormalSequenceAssembleNode(walker); }
-                    finally { ByArgumentSwitch--; }
-                    var argumentItems = arguments != null && arguments.Is(NodeType.Chunk)
-                        ? arguments.Children.ToArray()
-                        : new[] { arguments };
-                    argumentList = Engine.CreatePackNode(argumentItems);
-                }
-
-                // Preserve FunctionKeyword so the JavaScript generator emits
-                // callee(...) rather than inserting whitespace before the pack.
-                var callee = node.Update(TokenType.FunctionKeyword, NodeType.CallStructure);
-                return isConstructor
-                    ? callee.Add(argumentList)
-                    : AssembleFunctionInvocation(callee, argumentList, receiverName);
-            }
+                return AssembleByInvocation(
+                    node,
+                    walker,
+                    GetMemberReceiverName(node, walker),
+                    NodesStack.Any(parent => parent?.Token?.Is("new") == true)
+                );
 
             if (isDetected)
             {
@@ -1026,6 +999,37 @@ namespace MiMFa.Engine.DEAL.JS
             var metadataNameNode = Engine.CreateNode(string.IsNullOrWhiteSpace(metadataName)? metadataName : $"\"{metadataName}\"", TokenType.StringData);
             return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
+        private Node AssembleByInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
+        {
+            // BY is a delimiter token, but the first argument may be a literal.
+            // Advance exactly one raw token so separator trimming cannot skip it.
+            var argumentStart = walker.Peek(1);
+            walker.Move(1);
+            Node argumentList;
+            if (argumentStart == null ||
+                Engine.IsSeparators(argumentStart) ||
+                argumentStart.Is(")", "]", "}"))
+                argumentList = Engine.CreatePackNode();
+            else
+            {
+                Node arguments;
+                ByArgumentSwitch++;
+                try { arguments = NormalSequenceAssembleNode(walker); }
+                finally { ByArgumentSwitch--; }
+                var argumentItems = arguments != null && arguments.Is(NodeType.Chunk)
+                    ? arguments.Children.ToArray()
+                    : new[] { arguments };
+                argumentList = Engine.CreatePackNode(argumentItems);
+            }
+
+            // Preserve FunctionKeyword so the JavaScript generator emits callee(...)
+            // rather than inserting whitespace before the argument pack.
+            var callee = node.Update(TokenType.FunctionKeyword, NodeType.CallStructure);
+            return isConstructor
+                ? callee.Add(argumentList)
+                : AssembleFunctionInvocation(callee, argumentList, receiverName);
+        }
+
         private bool IsNamedArgumentKey(Node node)
         {
             return node?.Token != null &&
@@ -1479,6 +1483,9 @@ namespace MiMFa.Engine.DEAL.JS
             var next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
             string dot = before == null || before.Token.Value != "." ? "." : null;
+            if (next?.Is("by") == true)
+                return AssembleByInvocation(node, walker, GetMemberReceiverName(node, walker));
+
             if (
                 before != null &&
                 (
