@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -7,10 +6,9 @@ namespace MiMFa.Net.Browsers.Objects
     /// <summary>Window handles belonging to one browser page.</summary>
     public sealed class BrowserWindows : List<BrowserWindow>
     {
-        internal BrowserWindows(BrowserPage page, IEnumerable<BrowserWindow> windows = null)
+        internal BrowserWindows(IEnumerable<BrowserWindow> windows = null)
             : base(windows ?? new List<BrowserWindow>())
         {
-            if (page == null) throw new ArgumentNullException(nameof(page));
         }
 
         public BrowserWindow Get(int index) => index < 0
