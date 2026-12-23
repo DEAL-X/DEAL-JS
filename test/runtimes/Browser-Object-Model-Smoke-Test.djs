@@ -5,10 +5,16 @@ use /deal/web;
     browser.Load("about:blank");
 
     try {
-        const document = browser.window.document;
+        const tab = browser.tab;
+        if (!tab || !tab.id)
+            throw new Error("The current BrowserTab was not available.");
+        if (typeof tab.IsLoaded !== "boolean" || typeof tab.IsCompleted !== "boolean")
+            throw new Error("BrowserTab document readiness/completion properties are unavailable.");
+
+        const document = tab.window.document;
         document.body.innerHTML = '<main><h1>DEAL.JS</h1><a href="https://example.com/">Example</a></main>';
 
-        const window = browser.window;
+        const window = tab.window;
         if (window.document.title !== document.title || window.document.defaultView.document.title !== document.title)
             throw new Error("Nested WindowProxy access failed.");
 
@@ -29,12 +35,15 @@ use /deal/web;
         document.title = "BrowserObject smoke test";
         if (window.document.title !== "BrowserObject smoke test")
             throw new Error("Nested property assignment failed.");
+        if (tab.GetTitle() !== "BrowserObject smoke test" || !tab.GetDocumentHtml().includes("DEAL.JS"))
+            throw new Error("The unified BrowserTab document methods failed.");
 
         window.__dealObjectProxySmokeTest = true;
         if (window.__dealObjectProxySmokeTest !== true)
             throw new Error("Dynamic window property access failed.");
         delete window.__dealObjectProxySmokeTest;
 
+        log info ("BrowserTab completion state: " + tab.IsCompleted);
         log success "This smoke test is done successfully!";
     }
     finally {
