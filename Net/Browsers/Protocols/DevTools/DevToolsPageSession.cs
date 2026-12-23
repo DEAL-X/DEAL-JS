@@ -13,13 +13,13 @@ namespace MiMFa.Net.Browsers.Protocols.DevTools
     /// A host-side handle to a remote Chromium page. The actual Window and Document
     /// remain in Chromium and are accessed through the DevTools Protocol.
     /// </summary>
-    internal sealed class DevToolsPageSession : BrowserPageSession, IDevToolsPageCommandSession
+    internal sealed class DevToolsTabSession : BrowserTabSession, IDevToolsTabCommandSession
     {
         private readonly DevToolsConnection _connection;
         private string _mainFrameId;
         private bool _disposed;
 
-        internal DevToolsPageSession(string targetId, DevToolsConnection connection)
+        internal DevToolsTabSession(string targetId, DevToolsConnection connection)
         {
             TargetId = targetId ?? throw new ArgumentNullException(nameof(targetId));
             _connection = connection ?? throw new ArgumentNullException(nameof(connection));
