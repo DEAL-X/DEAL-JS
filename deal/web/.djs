@@ -6,5 +6,5 @@ use /deal/make/logical;
 reserve #Download:identifier as "Download";
 reserve #Send:identifier as "Send";
 
-// Navigation state is now accessed via browser.Current, browser.Back, browser.Next
+// Navigation state: browser.Current, browser.Back, browser.Next
 // Page state: browser.IsLoaded, browser.IsComplete, browser.WaitToComplete
