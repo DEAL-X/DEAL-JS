@@ -1666,7 +1666,8 @@ namespace MiMFa.Engine.DEAL.JS
                         }
 
                         var otherArgs = ", undefined, { numeric: true, sensitivity: 'base' }";
-                        foreach (var item in orderItems)
+                        // Apply stable sorts from the least significant key to the primary key.
+                        foreach (var item in orderItems.Reverse())
                         {
                             var keyExprA = KeyAccess(item, MainArgumentName, out bool desc);
                             var keyExprB = KeyAccess(item, AlternativeArgumentName, out desc);
