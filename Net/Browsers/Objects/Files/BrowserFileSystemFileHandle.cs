@@ -7,14 +7,14 @@ namespace MiMFa.Net.Browsers.Objects.Files
 {
     public sealed class BrowserFileSystemFileHandle : IDisposable
     {
-        private readonly BrowserPage _page;
+        private readonly BrowserTab _page;
         private bool _disposed;
 
         internal string ObjectId { get; }
         public string Name => GetName();
         public string Kind => GetKind();
 
-        internal BrowserFileSystemFileHandle(BrowserPage page, string objectId)
+        internal BrowserFileSystemFileHandle(BrowserTab page, string objectId)
         {
             _page = page ?? throw new ArgumentNullException(nameof(page));
             ObjectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
