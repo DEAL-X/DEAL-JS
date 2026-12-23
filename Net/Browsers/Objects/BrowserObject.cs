@@ -81,7 +81,7 @@ namespace MiMFa.Net.Browsers.Objects
         private async Task<string> GetObjectIdAsync()
         {
             if (_disposed) throw new ObjectDisposedException(nameof(BrowserObject));
-            BrowserTab page = Page;
+            BrowserTab page = Tab;
             int version = page.ContextVersion;
             if (_isWindow && (_objectId == null || _contextVersion != version))
             {
