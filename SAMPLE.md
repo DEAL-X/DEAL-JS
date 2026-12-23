@@ -79,6 +79,7 @@ myFile.clear by;
 ```
 
 The constructor form compiles to an ordinary JavaScript `new File(path, "utf8")`. A function call containing named arguments is normalized through `DEAL.invoke`, with positional values represented by numeric keys. The empty member form compiles to a normal method call such as `myFile.clear()`.
+Use `by` for empty calls. `it` and `its` are current-context identifier aliases, not empty-call markers.
 
 ## 4. Open pages, navigate pages, and access the native window
 
