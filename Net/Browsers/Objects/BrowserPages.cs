@@ -19,9 +19,16 @@ namespace MiMFa.Net.Browsers.Objects
 
         public BrowserPage Get(string id) => _browser.ResolvePage(id);
         public Task<BrowserPage> GetAsync(string id) => _browser.ResolvePageAsync(id);
+        public BrowserPage Get(int index) => index >= Count? (index < 0 && index > (-1 * Count)? Get(Count + index) : null) : this[index];
+        public Task<BrowserPage> GetAsync(int index) => Task.FromResult(Get(index));
+
         public bool Close(BrowserPage page) => page?.Close() ?? false;
         public Task<bool> CloseAsync(BrowserPage page) => page == null ? Task.FromResult(false) : page.CloseAsync();
+        public bool Close(int index) => Get(index)?.Close() ?? false;
+        public Task<bool> CloseAsync(int index) => Get(index)?.CloseAsync();
         public bool Activate(BrowserPage page) => page?.Activate() ?? false;
         public Task<bool> ActivateAsync(BrowserPage page) => page == null ? Task.FromResult(false) : page.ActivateAsync();
+        public bool Activate(int index) => Get(index)?.Activate() ?? false;
+        public Task<bool> ActivateAsync(int index) => Get(index)?.ActivateAsync();
     }
 }
