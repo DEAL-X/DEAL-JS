@@ -89,7 +89,7 @@ DEAL follows **five** main principles:
     (FillList = (() => {
         var successful = false;
         (ReadFile = (() => {
-            MyFile = File(open());
+            MyFile = new File(open());
             Log.subject("Process started!");
             if (MyFile != null) {
                 text = MyFile.text;
