@@ -5,7 +5,7 @@ namespace MiMFa.Net.Browsers.Objects.Files
 {
     public sealed class BrowserFileSystemFile : IDisposable
     {
-        private readonly BrowserPage _page;
+        private readonly BrowserTab _page;
         private bool _disposed;
 
         internal string ObjectId { get; }
@@ -17,7 +17,7 @@ namespace MiMFa.Net.Browsers.Objects.Files
         public long Size => long.Parse(_page.CallFunctionValue(ObjectId, "function(){return this.size}"), System.Globalization.CultureInfo.InvariantCulture);
         public long LastModified => long.Parse(_page.CallFunctionValue(ObjectId, "function(){return this.lastModified}"), System.Globalization.CultureInfo.InvariantCulture);
 
-        internal BrowserFileSystemFile(BrowserPage page, string objectId)
+        internal BrowserFileSystemFile(BrowserTab page, string objectId)
         {
             _page = page ?? throw new ArgumentNullException(nameof(page));
             ObjectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
