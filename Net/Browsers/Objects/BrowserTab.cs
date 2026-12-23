@@ -15,6 +15,19 @@ namespace MiMFa.Net.Browsers.Objects
     {
         private readonly Browser _browser;
         private BrowserPageSession _session;
+        private readonly object _sessionLock = new object();
+
+        internal bool HasSession { get { lock (_sessionLock) return _session != null; } }
+
+        internal void AttachSession(BrowserPageSession session)
+        {
+            if (session == null) throw new ArgumentNullException(nameof(session));
+            lock (_sessionLock)
+            {
+                if (_session == null) _session = session;
+                else session.Dispose();
+            }
+        }
 
         internal BrowserPageSession Session
         {
@@ -62,13 +75,14 @@ namespace MiMFa.Net.Browsers.Objects
             _session = session ?? throw new ArgumentNullException(nameof(session));
         }
 
-        internal BrowserTab(Browser browser, BrowserTab tab) : this(browser, tab?.Id, tab?.Type, tab?.WebSocketDebuggerUrl, tab != null && tab.IsCurrent)
+        internal void DisposeSession()
         {
-            if (tab == null) throw new ArgumentNullException(nameof(tab));
-            _session = tab._session;
+            lock (_sessionLock)
+            {
+                _session?.Dispose();
+                _session = null;
+            }
         }
-
-        internal void DisposeSession() => _session?.Dispose();
         internal void Initialize() => Session.Initialize();
         internal Task InitializeAsync() => Session.InitializeAsync();
 
