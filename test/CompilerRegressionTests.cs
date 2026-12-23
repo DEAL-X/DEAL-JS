@@ -64,7 +64,7 @@ const trimmed = "" data "".trim by;
         !compactByOutput.Contains("newFile(path,\"utf8\")", StringComparison.Ordinal) ||
         !compactByOutput.Contains("DEAL.invoke(myFunc,{0:\"data\",path:\"/test\"}", StringComparison.Ordinal) ||
         !compactByOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
-        !compactByOutput.Contains("\" data \".trim()", StringComparison.Ordinal))
+        !compactByOutput.Contains("\"data\".trim()", StringComparison.Ordinal))
         throw new InvalidOperationException("The BY instruction did not compile constructors, mixed arguments, and empty method calls as expected. Output: " + byInstructionOutput + " Errors: " + string.Join(" | ", engine.Errors));
     Console.WriteLine("BY instruction compilation regression test: PASS");
 }
