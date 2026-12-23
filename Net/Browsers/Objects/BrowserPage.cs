@@ -14,7 +14,6 @@ namespace MiMFa.Net.Browsers.Objects
     public class BrowserPage : IDisposable
     {
         private readonly Browser _browser;
-        protected virtual BrowserPage TargetPage => this;
         private BrowserPageSession _session;
         private readonly object _sessionLock = new object();
 
