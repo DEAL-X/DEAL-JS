@@ -64,7 +64,7 @@ The .NET host should set `engine.Resource.ApplicationDirectory` to the applicati
 
 ## 3. Open pages, navigate pages, and access the native window
 
-Both `Browser` and `BrowserPage` inherit the shared `BrowserModelBase` navigation API. `browser.open()` creates a new page; `page.open()` navigates the same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Every shared navigation operation returns the affected `BrowserPage`, so calls can be chained. `WaitToComplete` defaults to `false` (wait for document loading); set it to `true` to additionally wait until tracked resources and network activity settle. The timeout defaults to the selected driver's setting.
+`Browser` inherits from `BrowserPage`, exposing the complete page API directly alongside its browser-specific features. Page operations called on `browser` target its currently active page; `browser.open()` creates a new page, while `page.open()` navigates that same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Navigation operations return the affected `BrowserPage`, so calls can be chained. `WaitToComplete` defaults to `false` (wait for document loading); set it to `true` to additionally wait until tracked resources and network activity settle. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use /deal/core;
@@ -99,7 +99,7 @@ The shared browser-object API is available through Chrome, Edge, and Firefox. Fu
 - `browser.page` resolves the currently displayed `BrowserPage`. Its shared navigation methods (`Open`, `Load`, `Navigate`, `Go`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate`) all return the same page. `Open` clears the complete navigation history before navigating; `Load` navigates normally.
 - `browser.page` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
 - Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that page.
-- `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.page` for navigation and page lifecycle operations.
+- `browser.window` is a live dynamic proxy for the active page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Because `Browser` inherits `BrowserPage`, page methods such as `browser.navigate()`, `browser.execute()`, `browser.evaluate()`, `browser.openFiles()`, and `browser.saveFile()` are also available directly on `browser`.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the page's history. These are browser.page operations, not members of the native `window` object.
 - `browser.open(url)` opens a new page and returns `BrowserPage`; `browser.page.open(url)` navigates the same page after clearing its complete history; `browser.close()` closes the browser instance.
 - `browser.page.close()` closes the owning page and refreshes the current-page reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
