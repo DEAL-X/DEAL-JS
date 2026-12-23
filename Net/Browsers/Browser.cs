@@ -41,8 +41,6 @@ namespace MiMFa.Net.Browsers
         public BrowserPages Pages => GetPages();
 
         public BrowserPage page => Page;
-        public BrowserWindow window => Page?.Window;
-        public object document => Page?.Window?.GetProperty("document");
 
         public string Current => _navigationIndex >= 0 && _navigationIndex < _navigationEntries.Count
             ? _navigationEntries[_navigationIndex]
@@ -136,7 +134,10 @@ namespace MiMFa.Net.Browsers
 
         public void Initial() => Session.Initial();
         public void CloseBrowser() => Session.CloseBrowser();
-        public void Close() => CloseBrowser();
+        public override bool Close() { CloseBrowser(); return true; }
+        public override Task<bool> CloseAsync() { CloseBrowser(); return Task.FromResult(true); }
+        public override bool Activate() => Page != null && Session.Activate(Page.Id);
+        public override Task<bool> ActivateAsync() => Page == null ? Task.FromResult(false) : Session.ActivateAsync(Page.Id);
         public void Final() => Dispose();
 
 
