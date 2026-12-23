@@ -180,7 +180,7 @@ namespace MiMFa.Net.Browsers.Sessions
             await page.InitializeAsync().ConfigureAwait(false);
             if (!_pages.TryAdd(targetId, page))
             {
-                page.Dispose();
+                page.DisposeSession();
                 page = _pages[targetId];
             }
             return page;
