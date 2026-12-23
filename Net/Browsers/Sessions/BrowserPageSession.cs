@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace MiMFa.Net.Browsers.Sessions
 {
     /// <summary>Protocol-neutral operations exposed by one browser page session.</summary>
-    internal abstract class BrowserTabSession : IDisposable
+    internal abstract class BrowserPageSession : IDisposable
     {
         private int _contextVersion;
         private int _isCompleted;

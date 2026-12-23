@@ -9,7 +9,7 @@ namespace MiMFa.Net.Browsers.Sessions
     public abstract class BrowserSession : IDisposable
     {
         public abstract int? WindowId { get; }
-        public abstract BrowserTab Tab { get; }
+        public abstract BrowserPage Page { get; }
 
         public abstract void Dispose();
         public abstract void Initial();
@@ -17,26 +17,12 @@ namespace MiMFa.Net.Browsers.Sessions
         public abstract Task<bool> IsAvailableAsync();
         public abstract void CloseBrowser();
 
-        public abstract BrowserTabs GetTabs();
-        public abstract Task<BrowserTabs> GetTabsAsync();
-        public abstract BrowserTab GetTab(string targetId);
-        public abstract Task<BrowserTab> GetTabAsync(string targetId);
-        public abstract BrowserTab OpenTab(string url = null, int timeoutMilliseconds = 0);
-        public abstract Task<BrowserTab> OpenTabAsync(string url = null, int timeoutMilliseconds = 0);
-        public abstract Task<BrowserTab> OpenAsync(string url = null, int timeoutMilliseconds = 0);
-        public abstract BrowserTab Load(string url, int timeoutMilliseconds = 0);
-        public abstract Task<BrowserTab> LoadAsync(string url, int timeoutMilliseconds = 0);
-        public abstract object Go(string address, int timeoutMilliseconds = 0);
-        public abstract Task<object> GoAsync(string address, int timeoutMilliseconds = 0);
-        public abstract object Reload();
-        public abstract Task<object> ReloadAsync();
-        public abstract object GoBack();
-        public abstract Task<object> GoBackAsync();
-        public abstract object GoNext();
-        public abstract Task<object> GoNextAsync();
-
-        public abstract string SetLocation(string address, bool addHistoryEntry = false);
-        public abstract Task<string> SetLocationAsync(string address, bool addHistoryEntry = false);
+        public abstract BrowserPages GetTabs();
+        public abstract Task<BrowserPages> GetTabsAsync();
+        public abstract BrowserPage Get(string targetId);
+        public abstract Task<BrowserPage> GetAsync(string targetId);
+        public abstract BrowserPage OpenPage(string url = null, int timeoutMilliseconds = 0);
+        public abstract Task<BrowserPage> OpenPageAsync(string url = null, int timeoutMilliseconds = 0);
 
         public abstract bool Activate(string targetId);
         public abstract Task<bool> ActivateAsync(string targetId);

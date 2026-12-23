@@ -10,16 +10,16 @@ using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Objects
 {
-    /// <summary>A browser tab and its protocol-independent document operations.</summary>
-    public sealed class BrowserTab : IDisposable
+    /// <summary>A browser page and its protocol-independent document operations.</summary>
+    public sealed class BrowserPage : IDisposable
     {
         private readonly Browser _browser;
-        private BrowserTabSession _session;
+        private BrowserPageSession _session;
         private readonly object _sessionLock = new object();
 
         internal bool HasSession { get { lock (_sessionLock) return _session != null; } }
 
-        internal void AttachSession(BrowserTabSession session)
+        internal void AttachSession(BrowserPageSession session)
         {
             if (session == null) throw new ArgumentNullException(nameof(session));
             lock (_sessionLock)
@@ -29,12 +29,12 @@ namespace MiMFa.Net.Browsers.Objects
             }
         }
 
-        internal BrowserTabSession Session
+        internal BrowserPageSession Session
         {
             get
             {
                 if (_session == null)
-                    _session = _browser.GetTab(Id).Session;
+                    _session = _browser.Pages.Get(Id).Session;
                 return _session;
             }
         }
@@ -58,7 +58,7 @@ namespace MiMFa.Net.Browsers.Objects
         public object document => Window?.GetProperty("document");
         internal int ContextVersion => Session.ContextVersion;
 
-        internal BrowserTab(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
+        internal BrowserPage(Browser browser, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
         {
             _browser = browser ?? throw new ArgumentNullException(nameof(browser));
             Id = id ?? throw new ArgumentNullException(nameof(id));
@@ -69,7 +69,7 @@ namespace MiMFa.Net.Browsers.Objects
             Windows = new BrowserWindows(this);
         }
 
-        internal BrowserTab(Browser browser, BrowserTabSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
+        internal BrowserPage(Browser browser, BrowserPageSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
             : this(browser, id, type, webSocketDebuggerUrl, isCurrent)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
