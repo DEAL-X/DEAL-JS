@@ -260,7 +260,7 @@ namespace MiMFa.Net.Browsers.Sessions
             try
             {
                 await connection.ConnectAsync(wsUri, CancellationToken.None).ConfigureAwait(false);
-                var session = new DevToolsPageSession(tab.Id, connection);
+                var session = new DevToolsTabSession(tab.Id, connection);
                 await session.InitializeAsync().ConfigureAwait(false);
                 tab.AttachSession(session);
                 return tab;
@@ -402,7 +402,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 try
                 {
                     await connection.ConnectAsync(wsUri, CancellationToken.None).ConfigureAwait(false);
-                    var page = new BrowserTab(_browser, new DevToolsPageSession(id, connection), id, info.Type, info.WebSocketDebuggerUrl, info.IsCurrent);
+                    var page = new BrowserTab(_browser, new DevToolsTabSession(id, connection), id, info.Type, info.WebSocketDebuggerUrl, info.IsCurrent);
                     await page.InitializeAsync().ConfigureAwait(false);
                     await page.NavigateAsync(url, timeoutMilliseconds).ConfigureAwait(false);
                     _tabs[id] = page;
