@@ -79,7 +79,7 @@ myFile clear by;
 
 The constructor form compiles to an ordinary JavaScript `new File(path, "utf8")`. A function call containing named arguments is normalized through `DEAL.invoke`, with positional values represented by numeric keys. The empty member form compiles to a normal method call such as `myFile.clear()`.
 
-## 3. Open pages, navigate pages, and access the native window
+## 4. Open pages, navigate pages, and access the native window
 
 `Browser` inherits from `BrowserPage`, exposing the complete page API directly alongside its browser-specific features. Page operations called on `browser` target its currently active page; `browser.open()` creates a new page, while `page.open()` navigates that same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Navigation operations return the affected `BrowserPage`, so calls can be chained. `WaitToComplete` defaults to `false` (wait for document loading); set it to `true` to additionally wait until tracked resources and network activity settle. The timeout defaults to the selected driver's setting.
 
@@ -173,7 +173,7 @@ engine.Browser = new Browser(driver: new FirefoxDriver());
 
 The browser provider delegates common operations to a protocol-neutral browser session. Chromium-only services such as download behavior, permission overrides, and browser runtime information are optional capabilities; unsupported capabilities throw `NotSupportedException` rather than sending CDP commands to Firefox.
 
-## 4. Synchronous properties and methods
+## 5. Synchronous properties and methods
 
 Browser properties return values, not .NET `Task` objects. This includes properties such as:
 
@@ -206,7 +206,7 @@ The corresponding explicitly named `...Async()` methods remain asynchronous and 
 
 Synchronous calls that access the selected browser block the calling host thread until the operation completes. They are synchronous at the JavaScript-facing API boundary; they are not local, in-process DOM reads.
 
-## 5. Fetch web resources
+## 6. Fetch web resources
 
 The default Fetch API and buffered response-body readers are synchronous. The request blocks until the response is received; body readers then return their values directly:
 
@@ -246,7 +246,7 @@ At the .NET layer, the transport types live in `MiMFa.Net.Transfers` (`Transfer`
 
 The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConversion` so explicitly asynchronous .NET Task results can be awaited from JavaScript.
 
-## 6. Work with local files
+## 7. Work with local files
 
 Browser navigation, Fetch, the legacy `Send` helper, and module resolution share the configured `Router`:
 
@@ -266,7 +266,7 @@ engine.RootAddress = "https://example.com/app/";
 
 The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests. Local file reads do not use HTTP cookies or HTTP request headers.
 
-## 7. File System Access API
+## 8. File System Access API
 
 The browser's native file pickers are exposed through `browser.page.openFiles()` and `browser.page.saveFile()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
 
@@ -281,13 +281,13 @@ saveHandle.writeText("Created through DEAL.JS.");
 
 The explicit asynchronous counterparts remain available as `OpenFilesAsync()`, `SaveFileAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. The browser enforces its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
 
-## 8. Current-page tracking
+## 9. Current-page tracking
 
 The provider does not assume that the first item returned by a browser protocol is active. Reading `browser.page` resolves the page the selected browser currently displays. Chromium uses CDP and Firefox uses WebDriver BiDi; both resolve the visible page through `document.visibilityState`. This also tracks page switches performed directly in the browser UI.
 
 After `browser.page.close()` closes the current page, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-page reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent page. Closing the last page creates a replacement blank page so the browser remains available.
 
-## 9. Built-in collection instructions
+## 10. Built-in collection instructions
 
 `select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/query` selector library.
 
@@ -315,7 +315,7 @@ Bare identifiers before `from` are compiled as property-name strings. `AS` assig
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/query/select`.
 
-## 10. Runnable samples and compiler tests
+## 11. Runnable samples and compiler tests
 
 The executable tutorials and practical workflows are maintained in the [DEAL Console sample collection](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md), then follow the numbered lessons. The collection includes language fundamentals, built-in collection instructions, browser and Fetch workflows, local files, asynchronous operations, and practical data-processing examples.
 
