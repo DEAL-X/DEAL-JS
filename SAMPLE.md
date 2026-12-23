@@ -104,7 +104,7 @@ The same browser-object API is available through Chrome, Edge, and Firefox. The 
 - `browser.open(url)` is the page-handle convenience operation, while `browser.close()` closes the browser instance.
 - `browser.page.close()` closes the owning page and refreshes the current-page reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
 - `browser.pages` returns the `BrowserPages` collection directly; each item is a `BrowserPage` handle. `browser.pages.get(id)` retrieves a page by ID.
-- `browser.activate(page)` activates a page and updates the current-page reference.
+- `page.activate()` activates a page and updates the current-page reference.
 
 ### DEAL navigation commands and global state
 

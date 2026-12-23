@@ -164,8 +164,10 @@ namespace MiMFa.Net.Browsers.Objects
         public string Relocate(string address) => SetLocation(address, true);
         public Task<string> RelocateAsync(string address) => SetLocationAsync(address, true);
 
-        public bool Close() => _browser.Close(Id);
-        public Task<bool> CloseAsync() => _browser.CloseAsync(Id);
+        public bool Activate() => _browser.Session.Activate(Id);
+        public Task<bool> ActivateAsync() => _browser.Session.ActivateAsync(Id);
+        public bool Close() => _browser.Session.Close(Id);
+        public Task<bool> CloseAsync() => _browser.Session.CloseAsync(Id);
 
         public IList<BrowserFileSystemFileHandle> Open(string optionsJson = null) => OpenAsync(optionsJson).GetAwaiter().GetResult();
         public async Task<IList<BrowserFileSystemFileHandle>> OpenAsync(string optionsJson = null)

@@ -137,11 +137,6 @@ namespace MiMFa.Net.Browsers
         public void Close() => CloseBrowser();
         public void Final() => Dispose();
 
-        public bool Activate(BrowserPage page) => page != null && Session.Activate(page.Id);
-        public bool Activate(string targetId) => Session.Activate(targetId);
-        public Task<bool> ActivateAsync(string targetId) => Session.ActivateAsync(targetId);
-        public bool Close(string targetId) => Session.Close(targetId);
-        public Task<bool> CloseAsync(string targetId) => Session.CloseAsync(targetId);
 
         public BrowserPages GetPages() => Session.GetPages();
         public Task<BrowserPages> GetPagesAsync() => Session.GetPagesAsync();
