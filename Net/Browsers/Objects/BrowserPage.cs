@@ -54,13 +54,17 @@ namespace MiMFa.Net.Browsers.Objects
         public bool isActive => IsActive;
         public Task<bool> IsActiveAsync => ExecuteAsync<bool>("document.hasFocus() && document.visibilityState === 'visible'");
         public Task<bool> isActiveAsync => IsActiveAsync;
-        public bool IsLoaded => Execute<bool>("document.readyState === 'complete'");
+        public virtual bool IsLoaded => Execute<bool>("document.readyState === 'complete'");
         public bool isLoaded => IsLoaded;
-        public Task<bool> IsLoadedAsync => ExecuteAsync<bool>("document.readyState === 'complete'");
+        public virtual Task<bool> IsLoadedAsync => ExecuteAsync<bool>("document.readyState === 'complete'");
         public Task<bool> isLoadedAsync => IsLoadedAsync;
-        public bool IsCompleted => PageSession.IsCompleted;
+        public virtual bool IsCompleted => PageSession.IsCompleted;
         public bool isCompleted => IsCompleted;
-        public Task<bool> IsCompletedAsync => Task.FromResult(IsCompleted);
+        public bool IsComplete => IsCompleted;
+        public bool isComplete => IsComplete;
+        public virtual Task<bool> IsCompletedAsync => Task.FromResult(IsCompleted);
+        public Task<bool> IsCompleteAsync => IsCompletedAsync;
+        public Task<bool> isCompleteAsync => IsCompleteAsync;
         public Task<bool> isCompletedAsync => IsCompletedAsync;
 
         public BrowserWindow Window { get; }
