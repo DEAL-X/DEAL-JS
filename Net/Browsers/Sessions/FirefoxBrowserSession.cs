@@ -171,7 +171,7 @@ namespace MiMFa.Net.Browsers.Sessions
             await _driver.EnsureSessionAsync().ConfigureAwait(false);
             await EnsureNavigationEventsAsync().ConfigureAwait(false);
             if (tab.HasSession) return tab;
-            var session = new FirefoxPageSession(tab.Id, _driver.Connection);
+            var session = new FirefoxTabSession(tab.Id, _driver.Connection);
             await session.InitializeAsync().ConfigureAwait(false);
             tab.AttachSession(session);
             return tab;
