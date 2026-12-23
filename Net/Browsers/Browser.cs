@@ -34,9 +34,6 @@ namespace MiMFa.Net.Browsers
         public bool IsAvailable => Session.IsAvailable();
         public Task<bool> IsAvailableAsync => Session.IsAvailableAsync();
 
-        public int? WindowId => Session.WindowId;
-        public BrowserPage Page => Session.Page;
-
         public override bool WaitToComplete
         {
             get => Page?.WaitToComplete ?? base.WaitToComplete;
@@ -49,16 +46,16 @@ namespace MiMFa.Net.Browsers
         internal override BrowserPageSession PageSession => Page?.PageSession ?? throw new InvalidOperationException("The browser has no active page.");
         public BrowserPages Pages => GetPages();
 
+        public int? WindowId => Session.WindowId;
+        public BrowserPage Page => Session.Page;
         public BrowserPage page => Page;
 
         public string Current => _navigationIndex >= 0 && _navigationIndex < _navigationEntries.Count
             ? _navigationEntries[_navigationIndex]
             : null;
-
         public string Back => _navigationIndex > 0
             ? _navigationEntries[_navigationIndex - 1]
             : null;
-
         public string Next => _navigationIndex >= 0 && _navigationIndex < _navigationEntries.Count - 1
             ? _navigationEntries[_navigationIndex + 1]
             : null;
@@ -66,17 +63,6 @@ namespace MiMFa.Net.Browsers
         // Navigation state (previously global DEAL variables)
         private readonly List<string> _navigationEntries = new List<string>();
         private int _navigationIndex = -1;
-
-        public string ResolveAddress(string address, string baseAddress = null)
-        {
-            if (string.IsNullOrWhiteSpace(address)) return address;
-            string resolved = Resource == null ? address : Resource.Normalize(address, baseAddress);
-            if (Uri.TryCreate(resolved, UriKind.Absolute, out var uri))
-                return uri.IsFile ? new Uri(Path.GetFullPath(uri.LocalPath)).AbsoluteUri : resolved;
-            return Path.IsPathRooted(resolved) || File.Exists(resolved)
-                ? new Uri(Path.GetFullPath(resolved)).AbsoluteUri
-                : resolved;
-        }
 
         public void UpdateNavigation(string url, bool goingBack)
         {
@@ -125,7 +111,6 @@ namespace MiMFa.Net.Browsers
             _navigationIndex = -1;
         }
 
-
         public Browser(string host = null, int? port = null, string driverPath = null, int? windowId = null, BrowserDriver driver = null)
         {
             Driver = driver ?? new ChromeDriver(host, port, driverPath);
@@ -149,7 +134,6 @@ namespace MiMFa.Net.Browsers
         public override Task<bool> ActivateAsync() => Page == null ? Task.FromResult(false) : Session.ActivateAsync(Page.Id);
         public void Final() => Dispose();
 
-
         public BrowserPages GetPages() => Session.GetPages();
         public Task<BrowserPages> GetPagesAsync() => Session.GetPagesAsync();
         public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
@@ -165,6 +149,16 @@ namespace MiMFa.Net.Browsers
             return await WaitForCompletionAsync(page, timeoutMilliseconds).ConfigureAwait(false);
         }
 
+        public string ResolveAddress(string address, string baseAddress = null)
+        {
+            if (string.IsNullOrWhiteSpace(address)) return address;
+            string resolved = Resource == null ? address : Resource.Normalize(address, baseAddress);
+            if (Uri.TryCreate(resolved, UriKind.Absolute, out var uri))
+                return uri.IsFile ? new Uri(Path.GetFullPath(uri.LocalPath)).AbsoluteUri : resolved;
+            return Path.IsPathRooted(resolved) || File.Exists(resolved)
+                ? new Uri(Path.GetFullPath(resolved)).AbsoluteUri
+                : resolved;
+        }
         protected override string ResolveAddress(string address) => ResolveAddress(address, Page?.Url);
         protected override int ResolveTimeout(int timeoutMilliseconds) => timeoutMilliseconds > 0 ? timeoutMilliseconds : Timeout;
 
@@ -177,7 +171,6 @@ namespace MiMFa.Net.Browsers
                 return commandSession.SendBrowserCommand(method, parameters);
             throw new NotSupportedException("The selected browser driver does not support browser-level protocol commands.");
         }
-
         internal Task<JObject> SendBrowserCommandAsync(string method, JObject parameters = null)
         {
             if (Session is IBrowserCommandSession commandSession)

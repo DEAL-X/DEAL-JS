@@ -242,7 +242,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 foreach (var id in _pages.Keys.Where(x => !activeIds.Contains(x)).Distinct().ToList())
                 {
                     if (_pages.TryRemove(id, out var stale)) stale.DisposeSession();
-                    if (_currentPage != null && _currentPage.TargetId == id) _currentPage = null;
+                    if (_currentPage != null && _currentPage.Id == id) _currentPage = null;
                     if (_currentTargetId == id) _currentTargetId = null;
                 }
                 return new BrowserPages(_browser, result);
@@ -406,7 +406,7 @@ namespace MiMFa.Net.Browsers.Sessions
             var pages = await GetPagesAsync().ConfigureAwait(false);
             int closingIndex = pages.Select((page, index) => new { page, index }).Where(x => x.page.Id == targetId).Select(x => x.index).DefaultIfEmpty(-1).First();
             if (closingIndex < 0) return false;
-            bool wasCurrent = _currentTargetId == targetId || _currentPage?.TargetId == targetId;
+            bool wasCurrent = _currentTargetId == targetId || _currentPage?.Id == targetId;
             await EnsureBrowserConnectionAsync().ConfigureAwait(false);
 
             // Keep the browser.window alive when its last page is closed.
@@ -422,7 +422,7 @@ namespace MiMFa.Net.Browsers.Sessions
             bool success = result["success"] == null || result["success"].Value<bool>();
             if (!success) return false;
             if (_pages.TryRemove(targetId, out var removedTab)) removedTab.DisposeSession();
-            if (_currentPage != null && _currentPage.TargetId == targetId) _currentPage = null;
+            if (_currentPage != null && _currentPage.Id == targetId) _currentPage = null;
 
             if (wasCurrent)
             {

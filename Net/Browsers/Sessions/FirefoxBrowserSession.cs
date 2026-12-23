@@ -113,7 +113,7 @@ namespace MiMFa.Net.Browsers.Sessions
             foreach (string staleId in _pages.Keys.Where(id => !activeIds.Contains(id)).Distinct().ToList())
             {
                 if (_pages.TryRemove(staleId, out var staleTab)) staleTab.DisposeSession();
-                if (_currentPage?.TargetId == staleId) _currentPage = null;
+                if (_currentPage?.Id == staleId) _currentPage = null;
                 if (_currentContextId == staleId) _currentContextId = null;
             }
             return new BrowserPages(_browser, result);
@@ -271,7 +271,7 @@ namespace MiMFa.Net.Browsers.Sessions
             int closingIndex = pages.Select((page, index) => new { page, index })
                 .Where(item => item.page.Id == targetId).Select(item => item.index).DefaultIfEmpty(-1).First();
             if (closingIndex < 0) return false;
-            bool wasCurrent = _currentContextId == targetId || _currentPage?.TargetId == targetId;
+            bool wasCurrent = _currentContextId == targetId || _currentPage?.Id == targetId;
 
             string replacementId = null;
             if (wasCurrent && pages.Count == 1)
@@ -279,7 +279,7 @@ namespace MiMFa.Net.Browsers.Sessions
 
             await _driver.SendAsync("browsingContext.close", new JObject { ["context"] = targetId }).ConfigureAwait(false);
             if (_pages.TryRemove(targetId, out var removedTab)) removedTab.DisposeSession();
-            if (_currentPage?.TargetId == targetId) _currentPage = null;
+            if (_currentPage?.Id == targetId) _currentPage = null;
 
             if (wasCurrent)
             {
