@@ -29,7 +29,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         public override string Url { get; protected set; }
         public override string Title { get; protected set; }
 
-        internal FirefoxTabSession(string contextId, BiDiConnection connection)
+        internal FirefoxPageSession(string contextId, BiDiConnection connection)
         {
             TargetId = contextId ?? throw new ArgumentNullException(nameof(contextId));
             _connection = connection ?? throw new ArgumentNullException(nameof(connection));
