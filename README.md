@@ -825,7 +825,7 @@ end;
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
-The browser object model uses a simple hierarchy: `Browser` opens `BrowserPage` objects, and each `BrowserPage` can open another page and return its `BrowserWindow`. `BrowserPageSession` remains an internal protocol transport/session implementation detail.
+The browser object model uses a shared `BrowserModelBase` for chainable navigation: `Browser.Open()` creates a new `BrowserPage`; `BrowserPage.Open()` navigates the same page after clearing its complete navigation history. `BrowserPageSession` remains an internal protocol transport/session implementation detail.
 
 The common object hierarchy is:
 
@@ -840,9 +840,9 @@ The common object hierarchy is:
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-Opening and navigation follow the object hierarchy. `Browser.Open()` returns a `BrowserPage`; `BrowserPage.Open()` opens another page and returns that page's `BrowserWindow`. Navigation methods on a page return the same `BrowserPage`, allowing fluent chaining. `browser.window` remains the live JavaScript `window` proxy.
+Opening and navigation follow a shared chainable API. `Browser.Open()` creates a new `BrowserPage`; `BrowserPage.Open()` navigates the same page after clearing its complete history. `Browser.Load()` and `BrowserPage.Load()` navigate the current page normally. All shared navigation operations return the affected `BrowserPage`, allowing fluent chaining. `browser.window` remains the live JavaScript `window` proxy.
 
-- `browser.open(url)` opens a **new page** and returns its `BrowserPage`; `browser.page.open(url)` opens another page and returns its `BrowserWindow`; `browser.page.navigate(url, timeout)` and `browser.page.load(url, timeout)` navigate the **currently active page** and return that same `BrowserPage`.
+- `browser.open(url)` opens a **new page** and returns its `BrowserPage`; `browser.page.open(url)` navigates the **same page** after clearing its complete navigation history; `browser.load(url, timeout)` and `browser.page.load(url, timeout)` navigate the **currently active page normally** and return that same `BrowserPage`.
 - `browser.page` resolves the currently active `BrowserPage`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that page and return the same page. `OpenFiles` and `SaveFile` are the distinct file-picker methods.
 - `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.page.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
