@@ -82,8 +82,6 @@ if (!addressOnly)
 
 try
 {
-    string originalDirectorytry
-{
     string originalDirectory = Directory.GetCurrentDirectory();
     string unrelatedDirectory = Path.Combine(Path.GetTempPath(), "deal-agent-bootstrap-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(unrelatedDirectory);
