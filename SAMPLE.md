@@ -62,7 +62,24 @@ A plain address such as `lib/file` is intentionally not source-relative and does
 
 The .NET host should set `engine.Resource.ApplicationDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
-## 3. Open pages, navigate pages, and access the native window
+## 3. Invoke functions and methods with BY
+
+Use `by` to begin an argument list without writing parentheses. Positional and named arguments can be mixed; an empty `by` invokes a member with no arguments.
+
+```deal
+function combine(value, path) => value + path;
+
+Consider result be combine by "data", path: "/test";
+
+Use /deal/data/file;
+Consider path be Temporary.path("by-example.txt");
+Consider myFile be new File by path, "utf8";
+myFile clear by;
+```
+
+The constructor form compiles to an ordinary JavaScript `new File(path, "utf8")`. A function call containing named arguments is normalized through `DEAL.invoke`, with positional values represented by numeric keys. The empty member form compiles to a normal method call such as `myFile.clear()`.
+
+## 4. Open pages, navigate pages, and access the native window
 
 `Browser` inherits from `BrowserPage`, exposing the complete page API directly alongside its browser-specific features. Page operations called on `browser` target its currently active page; `browser.open()` creates a new page, while `page.open()` navigates that same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Navigation operations return the affected `BrowserPage`, so calls can be chained. `WaitToComplete` defaults to `false` (wait for document loading); set it to `true` to additionally wait until tracked resources and network activity settle. The timeout defaults to the selected driver's setting.
 
