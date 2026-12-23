@@ -769,7 +769,7 @@ Selectors describe what should be selected, but not only DOM elements, potential
 
 ### Handlers
 There are multiple defined variables accessible globally, which users can interact with.
-* A very small set of them defined built-in variables (application, browser, its, ...)
+* A very small set of them defined built-in variables (application, browser, it/its, ...)
 * Browser-related state is now accessed through the `browser` object rather than global variables:
 
 **Main handlers:**
