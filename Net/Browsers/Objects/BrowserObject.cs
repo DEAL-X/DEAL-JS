@@ -13,6 +13,7 @@ namespace MiMFa.Net.Browsers.Objects
     {
         private readonly BrowserPage _page;
         private readonly bool _isWindow;
+        private readonly string _windowExpression;
         private string _objectId;
         private int _contextVersion;
         private bool _disposed;
@@ -21,8 +22,12 @@ namespace MiMFa.Net.Browsers.Objects
         internal BrowserPage Page => _page;
 
         internal BrowserObject(BrowserPage page, bool isWindow = false)
+            : this(page, isWindow ? "window" : null, isWindow) { }
+
+        internal BrowserObject(BrowserPage page, string windowExpression, bool isWindow)
         {
             _page = page ?? throw new ArgumentNullException(nameof(page));
+            _windowExpression = windowExpression;
             _isWindow = isWindow;
         }
 
@@ -70,7 +75,7 @@ namespace MiMFa.Net.Browsers.Objects
                     try { page.ReleaseObject(_objectId); }
                     catch { }
                 }
-                _objectId = page.EvaluateObject("window");
+                _objectId = page.EvaluateObject(_windowExpression ?? "window");
                 _contextVersion = version;
             }
             else if (_contextVersion != version)
@@ -90,7 +95,7 @@ namespace MiMFa.Net.Browsers.Objects
                     try { await page.ReleaseObjectAsync(_objectId).ConfigureAwait(false); }
                     catch { }
                 }
-                _objectId = await page.EvaluateObjectAsync("window").ConfigureAwait(false);
+                _objectId = await page.EvaluateObjectAsync(_windowExpression ?? "window").ConfigureAwait(false);
                 _contextVersion = version;
             }
             else if (_contextVersion != version)
