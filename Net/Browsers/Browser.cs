@@ -15,7 +15,7 @@ using MiMFa.Core.Resources;
 namespace MiMFa.Net.Browsers
 {
     /// <summary>Browser-independent provider facade over a selected browser driver and session.</summary>
-    public sealed class Browser : IDisposable
+    public sealed class Browser : BrowserModelBase, IDisposable
     {
         public BrowserDriver Driver { get; }
         public BrowserSession Session { get; }
@@ -36,6 +36,7 @@ namespace MiMFa.Net.Browsers
 
         public int? WindowId => Session.WindowId;
         public BrowserPage Page => Session.Page;
+        protected override BrowserPage TargetPage => Page;
         public BrowserPages Pages => GetPages();
 
         public BrowserPage page => Page;
@@ -140,8 +141,8 @@ namespace MiMFa.Net.Browsers
 
         public BrowserPages GetPages() => Session.GetPages();
         public Task<BrowserPages> GetPagesAsync() => Session.GetPagesAsync();
-        public BrowserPage Open(string url = null, int timeoutMilliseconds = 0) => Session.Open(url ?? "about:blank", timeoutMilliseconds);
-        public Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenAsync(url ?? "about:blank", timeoutMilliseconds);
+        public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0) => Session.Open(url ?? "about:blank", timeoutMilliseconds);
+        public override Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenAsync(url ?? "about:blank", timeoutMilliseconds);
 
         internal BrowserPage ResolvePage(string id) => Session.Get(id);
         internal Task<BrowserPage> ResolvePageAsync(string id) => Session.GetAsync(id);
