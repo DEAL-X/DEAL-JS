@@ -186,10 +186,10 @@ namespace MiMFa.Net.Browsers.Objects
         public override BrowserPage Relocate(string address) => SetLocation(address, true);
         public override Task<BrowserPage> RelocateAsync(string address) => SetLocationAsync(address, true);
 
-        public virtual bool Activate() => _browser.PageSession.Activate(Id);
-        public virtual Task<bool> ActivateAsync() => _browser.PageSession.ActivateAsync(Id);
-        public virtual bool Close() => _browser.PageSession.Close(Id);
-        public virtual Task<bool> CloseAsync() => _browser.PageSession.CloseAsync(Id);
+        public virtual bool Activate() => _browser.Session.Activate(Id);
+        public virtual Task<bool> ActivateAsync() => _browser.Session.ActivateAsync(Id);
+        public virtual bool Close() => _browser.Session.Close(Id);
+        public virtual Task<bool> CloseAsync() => _browser.Session.CloseAsync(Id);
 
         public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
         {
