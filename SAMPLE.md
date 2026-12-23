@@ -121,6 +121,7 @@ The shared browser-object API is available through Chrome, Edge, and Firefox. Fu
 - `browser.open(url)` opens a new page and returns `BrowserPage`; `browser.page.open(url)` navigates the same page after clearing its complete history; `browser.close()` closes the browser instance.
 - `browser.page.close()` closes the owning page and refreshes the current-page reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
 - `browser.pages` returns the `BrowserPages` collection directly; each item is a `BrowserPage` handle. `browser.pages.get(id)` retrieves a page by ID.
+- `page.window` is the page's top-level JavaScript window. `page.windows` refreshes and returns a `BrowserWindows` collection of child-frame `BrowserWindow` handles; the collection has `Collection<BrowserWindow>` / `IList<BrowserWindow>` semantics and exposes `Refresh()` and `RefreshAsync()`.
 - `page.activate()` activates a page and updates the current-page reference.
 
 ### DEAL navigation commands and global state
