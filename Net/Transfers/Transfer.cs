@@ -37,6 +37,8 @@ namespace MiMFa.Net.Transfers
         /// <summary>Whether the latest Fetch operation produced a response.</summary>
         public bool IsComplete => Fetched;
         public bool IsCompleted => IsComplete;
+        public Task<bool> IsCompleteAsync => Task.FromResult(IsComplete);
+        public Task<bool> IsCompletedAsync => IsCompleteAsync;
 
         public Transfer()
         {
