@@ -8,31 +8,31 @@ namespace MiMFa.Net.Browsers.Objects
 {
     public sealed class BrowserWindows
     {
-        private readonly BrowserTab _tab;
+        private readonly BrowserPage _page;
 
-        public int Length => _tab.Execute<int>("window.frames.length");
+        public int Length => _page.Execute<int>("window.frames.length");
         public IList<BrowserFrame> All => GetAllAsync().GetAwaiter().GetResult();
-        internal BrowserWindows(BrowserTab tab) { _tab = tab; }
+        internal BrowserWindows(BrowserPage page) { _page = page; }
 
-        public string GetCount() => _tab.Evaluate("window.frames.length");
-        public Task<string> GetCountAsync() => _tab.EvaluateAsync("window.frames.length");
-        public string GetNames() => _tab.Evaluate("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
-        public Task<string> GetNamesAsync() => _tab.EvaluateAsync("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
-        public string GetFrameUrl(int index) => _tab.Evaluate("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
-        public Task<string> GetFrameUrlAsync(int index) => _tab.EvaluateAsync("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
+        public string GetCount() => _page.Evaluate("window.frames.length");
+        public Task<string> GetCountAsync() => _page.EvaluateAsync("window.frames.length");
+        public string GetNames() => _page.Evaluate("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
+        public Task<string> GetNamesAsync() => _page.EvaluateAsync("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
+        public string GetFrameUrl(int index) => _page.Evaluate("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
+        public Task<string> GetFrameUrlAsync(int index) => _page.EvaluateAsync("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
         public BrowserFrame Get(int index) => GetAsync(index).GetAwaiter().GetResult();
         public async Task<BrowserFrame> GetAsync(int index)
         {
             int count = int.Parse(await GetCountAsync().ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
             if (index < 0 || index >= count) throw new ArgumentOutOfRangeException(nameof(index));
-            return new BrowserFrame(_tab, index);
+            return new BrowserFrame(_page, index);
         }
         public IList<BrowserFrame> GetAll() => GetAllAsync().GetAwaiter().GetResult();
         public async Task<IList<BrowserFrame>> GetAllAsync()
         {
             int count = int.Parse(await GetCountAsync().ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
             var frames = new List<BrowserFrame>(count);
-            for (int i = 0; i < count; i++) frames.Add(new BrowserFrame(_tab, i));
+            for (int i = 0; i < count; i++) frames.Add(new BrowserFrame(_page, i));
             return frames;
         }
     }

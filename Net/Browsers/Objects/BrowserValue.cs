@@ -30,7 +30,7 @@ namespace MiMFa.Net.Browsers.Objects
                 case "-Infinity": return double.NegativeInfinity;
                 case "-0": return -0d;
             }
-            return BrowserTab.ToClrValue(Value);
+            return BrowserPage.ToClrValue(Value);
         }
     }
 }
