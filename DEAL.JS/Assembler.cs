@@ -824,7 +824,9 @@ namespace MiMFa.Engine.DEAL.JS
                     try { arguments = NormalSequenceAssembleNode(walker); }
                     finally { ByArgumentSwitch--; }
                     argumentList = Engine.CreatePackNode(arguments);
+                    System.Console.WriteLine("BYDBG argument node=" + arguments?.Token?.Value + " type=" + arguments?.Type + " count=" + arguments?.Count + " children=" + string.Join("|", arguments?.Children?.Select(item => item?.Token?.Value) ?? Enumerable.Empty<string>()));
                 }
+                System.Console.WriteLine("BYDBG pack count=" + argumentList.Count + " children=" + string.Join("|", argumentList.Children.Select(item => item?.Token?.Value)));
 
                 // Preserve FunctionKeyword so the JavaScript generator emits
                 // callee(...) rather than inserting whitespace before the pack.
