@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
 {
     /// <summary>Firefox page session implemented with WebDriver BiDi browsing contexts and script commands.</summary>
-    internal sealed class FirefoxPageSession : BrowserPageSession
+    internal sealed class FirefoxTabSession : BrowserTabSession
     {
         private readonly BiDiConnection _connection;
         private const string WindowProxyWrapper = "function(value){if(value==null||(typeof value!=='object'&&typeof value!=='function'))return value;try{if(value.window!==value)return value;}catch{return value;}const target=value;return new Proxy(Object.create(null),{get:(_,key)=>{const member=Reflect.get(target,key,target);return typeof member==='function'?member.bind(target):member;},set:(_,key,next)=>Reflect.set(target,key,next,target),deleteProperty:(_,key)=>Reflect.deleteProperty(target,key),has:(_,key)=>Reflect.has(target,key),ownKeys:()=>Reflect.ownKeys(target),getOwnPropertyDescriptor:(_,key)=>{const descriptor=Reflect.getOwnPropertyDescriptor(target,key);return descriptor?Object.assign({},descriptor,{configurable:true}):undefined;},defineProperty:(_,key,descriptor)=>Reflect.defineProperty(target,key,descriptor),getPrototypeOf:()=>Reflect.getPrototypeOf(target)});}";
@@ -29,7 +29,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
         public override string Url { get; protected set; }
         public override string Title { get; protected set; }
 
-        internal FirefoxPageSession(string contextId, BiDiConnection connection)
+        internal FirefoxTabSession(string contextId, BiDiConnection connection)
         {
             TargetId = contextId ?? throw new ArgumentNullException(nameof(contextId));
             _connection = connection ?? throw new ArgumentNullException(nameof(connection));
