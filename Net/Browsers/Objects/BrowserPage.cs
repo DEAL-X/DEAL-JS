@@ -50,6 +50,13 @@ namespace MiMFa.Net.Browsers.Objects
         public bool IsLoaded => Execute<bool>("document.readyState === 'complete'");
         public bool IsCompleted => PageSession.IsCompleted;
 
+        /// <summary>
+        /// Gets or sets whether navigation methods wait for the document to reach the completed state.
+        /// Navigation itself still waits for the normal document-loaded event.
+        /// </summary>
+        public bool WaitToComplete { get; set; } = false;
+
+
         public BrowserPage WaitForCompletion(int timeoutMilliseconds = 60000)
         {
             WaitForCompletionAsync(timeoutMilliseconds).GetAwaiter().GetResult();
@@ -66,6 +73,18 @@ namespace MiMFa.Net.Browsers.Objects
                 await Task.Delay(100).ConfigureAwait(false);
             }
             return this;
+        }
+
+        protected BrowserPage WaitForCompletion(BrowserPage page, int timeoutMilliseconds)
+        {
+            return WaitToComplete && page != null ? page.WaitForCompletion(timeoutMilliseconds) : page;
+        }
+
+        protected Task<BrowserPage> WaitForCompletionAsync(BrowserPage page, int timeoutMilliseconds)
+        {
+            return WaitToComplete && page != null
+                ? page.WaitForCompletionAsync(timeoutMilliseconds)
+                : Task.FromResult(page);
         }
         public Task<bool> IsCompletedAsync => Task.FromResult(IsCompleted);
         public Task<bool> IsActiveAsync => ExecuteAsync<bool>("document.hasFocus() && document.visibilityState === 'visible'");
