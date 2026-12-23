@@ -41,7 +41,7 @@ if (echo(value: undefined) !== undefined) throw new Error("An explicitly supplie
 // BY starts an invocation without requiring parentheses. Positional and named
 // arguments share the same DEAL.invoke normalization as parenthesized calls.
 function join(value, path = "") => value + path;
-if (join by "data", path: "/test" !== "data/test")
+if ((join by "data", path: "/test") !== "data/test")
     throw new Error("BY did not compile positional and named arguments into a callable invocation.");
 
 class ByInstructionFile {
