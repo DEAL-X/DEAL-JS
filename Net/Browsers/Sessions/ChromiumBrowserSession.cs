@@ -467,7 +467,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 new JObject { ["targetId"] = targetId }).ConfigureAwait(false);
             bool success = result["success"] == null || result["success"].Value<bool>();
             if (!success) return false;
-            if (_tabs.TryRemove(targetId, out var tab)) tab.DisposeSession();
+            if (_tabs.TryRemove(targetId, out var removedTab)) removedTab.DisposeSession();
             if (_currentTab != null && _currentTab.TargetId == targetId) _currentTab = null;
 
             if (wasCurrent)
