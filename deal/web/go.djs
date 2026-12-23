@@ -26,7 +26,7 @@ async command #goAsync:start() {
         const result = page
             ? (arguments.length > 1 ? await page.GoAsync(address, arguments[1]) : await page.GoAsync(address))
             : await browser.OpenAsync(address, arguments.length > 1 ? arguments[1] : 0);
-        const url = result == null ? null : String(result);
+        const url = result == null ? null : result == null ? null : result.Url;
         application.Engine.Browser.UpdateNavigation(url, goingBack);
         return result;
     } catch (reason) {

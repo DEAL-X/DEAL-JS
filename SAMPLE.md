@@ -253,7 +253,7 @@ The selected browser loads local files through `file://` and applies its normal 
 The browser's native file pickers are exposed through `browser.page.openFiles()` and `browser.page.saveFile()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
 
 ```deal
-Consider handles be browser.page.open();
+Consider handles be browser.page.openFiles();
 Consider selectedFile be handles[0].getFile();
 Consider selectedText be selectedFile.text();
 
