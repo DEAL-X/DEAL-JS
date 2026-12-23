@@ -808,8 +808,10 @@ namespace MiMFa.Engine.DEAL.JS
                 // BY is a delimiter token, but the first argument may be a
                 // literal (not a procedure). Advance exactly one raw token so
                 // separator trimming cannot skip that first argument.
+                System.Console.WriteLine("BYDBG before index=" + walker.Index + " raw=" + string.Join("|", walker.PeekCount(6).Select(item => item?.Token?.Value)) + " procedures=" + walker.PeekProcedure()?.Token?.Value + "|" + walker.PeekProcedure(1)?.Token?.Value + "|" + walker.PeekProcedure(2)?.Token?.Value);
                 var argumentStart = walker.Peek(1);
                 walker.Move(1);
+                System.Console.WriteLine("BYDBG after index=" + walker.Index + " raw=" + string.Join("|", walker.PeekCount(6).Select(item => item?.Token?.Value)));
                 Node argumentList;
                 if (argumentStart == null ||
                     Engine.IsSeparators(argumentStart) ||
