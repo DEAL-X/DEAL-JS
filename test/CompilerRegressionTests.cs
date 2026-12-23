@@ -33,7 +33,7 @@ try
     Console.WriteLine("Universal resource address regression tests: PASS");
     RunNestedUseResolutionTests();
     Console.WriteLine("Nested source-relative USE regression tests: PASS");
-    engine.Resource.ApplicationRootDirectory = root;
+    engine.Resource.ApplicationDirectory = root;
     engine.Resource.CurrentDirectory = root;
     var rootImportOutput = engine.Compile("use /deal/core;", null)?.Content ?? string.Empty;
     if (!rootImportOutput.Contains("Used", StringComparison.Ordinal))
@@ -225,7 +225,7 @@ static void RunResourceAddressRegressionTests()
 
         var resource = new UniversalResourceProvider
         {
-            ApplicationRootDirectory = appRoot,
+            ApplicationDirectory = appRoot,
             CurrentDirectory = sourceDirectory + Path.DirectorySeparatorChar,
             RootAddress = "https://example.com/app/"
         };
@@ -392,7 +392,7 @@ static void RunNestedUseResolutionTests()
     {
         Directory.SetCurrentDirectory(processDirectory);
         using var nestedEngine = new Engine();
-        nestedEngine.Resource.ApplicationRootDirectory = appRoot;
+        nestedEngine.Resource.ApplicationDirectory = appRoot;
         nestedEngine.Resource.CurrentDirectory = processDirectory;
 
         var output = nestedEngine.Compile(File.ReadAllText(mainFile), mainFile);
