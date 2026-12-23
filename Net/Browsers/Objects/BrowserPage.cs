@@ -171,7 +171,7 @@ namespace MiMFa.Net.Browsers.Objects
         {
             string operation = addHistoryEntry ? "pushState" : "replaceState";
             await EvaluateAsync("history." + operation + "(null, null, " + Json(address == null ? null : ResolveAddress(address)) + "); location.href").ConfigureAwait(false);
-            return WaitForCompletion(this);
+            return await WaitForCompletionAsync(this).ConfigureAwait(false);
         }
         public override BrowserPage Locate(string address) => SetLocation(address, false);
         public override Task<BrowserPage> LocateAsync(string address) => SetLocationAsync(address, false);
