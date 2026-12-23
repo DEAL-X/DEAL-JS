@@ -825,12 +825,14 @@ end;
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
+The browser object model has one public per-page object: `BrowserTab`. It combines tab identity and lifecycle with page evaluation, document access, navigation, and file-picker operations. The protocol-specific `BrowserPageSession` remains an internal transport/session implementation detail; there is no separate public `BrowserPage` wrapper.
+
 The common object hierarchy is:
 
 - `browser`: the `Browser` provider.
 - `browser.Driver`: the selected browser driver.
 - `browser.Session`: the active protocol-neutral browser session.
-- `browser.tab`: the currently displayed tab in the provider's browser session.
+- `browser.tab`: the currently displayed `BrowserTab`, which combines tab identity, document evaluation, navigation, file access, and completion state in one object.
 - `browser.tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.tabs.Current` resolves the current tab.
 - `browser.window`: the live dynamic proxy for the page's native JavaScript `window` object.
 - `browser.windows`: the child-frame collection.
@@ -840,7 +842,7 @@ The common object hierarchy is:
 
 Navigation methods are available at browser and tab scope. The `browser.window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.tab`.
 
-- `browser.load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the **currently active tab**.
+- `browser.load(url, timeout)` opens a **new tab** and returns its `BrowserTab`; `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the **currently active tab**.
 - `browser.tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
 - `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.tab.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
