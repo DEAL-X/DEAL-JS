@@ -17,8 +17,8 @@ namespace MiMFa.Net.Browsers.Sessions
         public abstract Task<bool> IsAvailableAsync();
         public abstract void CloseBrowser();
 
-        public abstract BrowserPages GetTabs();
-        public abstract Task<BrowserPages> GetTabsAsync();
+        public abstract BrowserPages GetPages();
+        public abstract Task<BrowserPages> GetPagesAsync();
         public abstract BrowserPage Get(string targetId);
         public abstract Task<BrowserPage> GetAsync(string targetId);
         public abstract BrowserPage OpenPage(string url = null, int timeoutMilliseconds = 0);

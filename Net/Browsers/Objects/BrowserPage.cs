@@ -103,13 +103,13 @@ namespace MiMFa.Net.Browsers.Objects
 
         public JObject SendCommand(string method, JObject parameters = null)
         {
-            if (Session is IDevToolsTabCommandSession commandSession)
+            if (Session is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommand(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
         public Task<JObject> SendCommandAsync(string method, JObject parameters = null)
         {
-            if (Session is IDevToolsTabCommandSession commandSession)
+            if (Session is IDevToolsPageCommandSession commandSession)
                 return commandSession.SendCommandAsync(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }

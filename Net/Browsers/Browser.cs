@@ -36,7 +36,7 @@ namespace MiMFa.Net.Browsers
 
         public int? WindowId => Session.WindowId;
         public BrowserPage Page => Session.Page;
-        public BrowserPages Pages => GetTabs();
+        public BrowserPages Pages => GetPages();
 
         public BrowserPage page => Page;
         public BrowserWindow window => Page?.Window;
@@ -143,8 +143,8 @@ namespace MiMFa.Net.Browsers
         public bool Close(string targetId) => Session.Close(targetId);
         public Task<bool> CloseAsync(string targetId) => Session.CloseAsync(targetId);
 
-        public BrowserPages GetTabs() => Session.GetTabs();
-        public Task<BrowserPages> GetTabsAsync() => Session.GetTabsAsync();
+        public BrowserPages GetPages() => Session.GetPages();
+        public Task<BrowserPages> GetPagesAsync() => Session.GetPagesAsync();
         public BrowserPage OpenPage(string url = null, int timeoutMilliseconds = 0) => Session.OpenPage(url, timeoutMilliseconds);
         public Task<BrowserPage> OpenPageAsync(string url = null, int timeoutMilliseconds = 0) => Session.OpenPageAsync(url, timeoutMilliseconds);
         public BrowserPage Open(string url = null, int timeoutMilliseconds = 0) => Session.OpenPage(url ?? "about:blank", timeoutMilliseconds);
