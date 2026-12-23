@@ -41,7 +41,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 }
                 _currentTabSession = GetTabSession(current.Id);
                 _currentContextId = current.Id;
-                return GetTab(Page);
+                return GetTab(_currentTabSession);
             }
         }
 
@@ -115,7 +115,7 @@ namespace MiMFa.Net.Browsers.Sessions
             var activeIds = new HashSet<string>(result.Select(item => item.Id), StringComparer.Ordinal);
             foreach (string staleId in _tabSessions.Keys.Concat(_tabs.Keys).Where(id => !activeIds.Contains(id)).Distinct().ToList())
             {
-                if (_tabSessions.TryRemove(staleId, out var stalePage)) stale_currentTabSession.DisposeSession();
+                if (_tabSessions.TryRemove(staleId, out var stalePage)) stalePage.DisposeSession();
                 _tabs.TryRemove(staleId, out _);
                 if (_currentTabSession?.TargetId == staleId) _currentTabSession = null;
                 if (_currentContextId == staleId) _currentContextId = null;
