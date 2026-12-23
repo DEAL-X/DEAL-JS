@@ -46,6 +46,7 @@ DEAL follows **five** main principles:
     * DEAL codes are readable as a simple Markdown document.
     ```md
     Use /deal;
+    Use /deal/data/file;
 
     # FillList
     Begin,
