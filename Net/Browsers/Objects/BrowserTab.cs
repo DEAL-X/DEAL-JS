@@ -14,12 +14,12 @@ namespace MiMFa.Net.Browsers.Objects
     public sealed class BrowserTab : IDisposable
     {
         private readonly Browser _browser;
-        private BrowserPageSession _session;
+        private BrowserTabSession _session;
         private readonly object _sessionLock = new object();
 
         internal bool HasSession { get { lock (_sessionLock) return _session != null; } }
 
-        internal void AttachSession(BrowserPageSession session)
+        internal void AttachSession(BrowserTabSession session)
         {
             if (session == null) throw new ArgumentNullException(nameof(session));
             lock (_sessionLock)
@@ -29,7 +29,7 @@ namespace MiMFa.Net.Browsers.Objects
             }
         }
 
-        internal BrowserPageSession Session
+        internal BrowserTabSession Session
         {
             get
             {
@@ -69,7 +69,7 @@ namespace MiMFa.Net.Browsers.Objects
             Windows = new BrowserWindows(this);
         }
 
-        internal BrowserTab(Browser browser, BrowserPageSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
+        internal BrowserTab(Browser browser, BrowserTabSession session, string id, string type = "page", string webSocketDebuggerUrl = null, bool isCurrent = false)
             : this(browser, id, type, webSocketDebuggerUrl, isCurrent)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -103,13 +103,13 @@ namespace MiMFa.Net.Browsers.Objects
 
         public JObject SendCommand(string method, JObject parameters = null)
         {
-            if (Session is IDevToolsPageCommandSession commandSession)
+            if (Session is IDevToolsTabCommandSession commandSession)
                 return commandSession.SendCommand(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
         public Task<JObject> SendCommandAsync(string method, JObject parameters = null)
         {
-            if (Session is IDevToolsPageCommandSession commandSession)
+            if (Session is IDevToolsTabCommandSession commandSession)
                 return commandSession.SendCommandAsync(method, parameters);
             throw new NotSupportedException("The selected browser page session does not support DevTools commands.");
         }
