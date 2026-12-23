@@ -28,6 +28,16 @@ namespace MiMFa.Net.Browsers
         public string Host { get => Driver.Host; set => Driver.Host = value; }
         public int Port { get => Driver.Port; set => Driver.Port = value; }
         public bool RandomizedPort { get => Driver.RandomizedPort; set => Driver.RandomizedPort = value; }
+        /// <summary>Disables Chromium QUIC/HTTP3 when launching the browser.</summary>
+        public bool DisableQuic
+        {
+            get => (Driver as ChromiumDriver)?.DisableQuic ?? false;
+            set
+            {
+                if (Driver is ChromiumDriver chromiumDriver) chromiumDriver.DisableQuic = value;
+                else throw new NotSupportedException("QUIC configuration is available only for Chromium-based browsers.");
+            }
+        }
         public string Endpoint => Driver.Endpoint;
         public int Timeout { get => Driver.Timeout; set => Driver.Timeout = value; }
         public bool IsAlive => Driver.IsAlive;
