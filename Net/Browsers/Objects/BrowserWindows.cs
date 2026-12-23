@@ -1,11 +1,11 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Objects
 {
-    /// <summary>A snapshot collection of a page's child-frame windows.</summary>
-    public sealed class BrowserWindows : List<BrowserWindow>
+    /// <summary>A refreshable collection of a page's child-frame windows.</summary>
+    public sealed class BrowserWindows : Collection<BrowserWindow>
     {
         private readonly BrowserPage _page;
 
