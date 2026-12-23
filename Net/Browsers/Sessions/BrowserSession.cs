@@ -9,7 +9,6 @@ namespace MiMFa.Net.Browsers.Sessions
     public abstract class BrowserSession : IDisposable
     {
         public abstract int? WindowId { get; }
-        public abstract BrowserTab Page { get; protected set; }
         public abstract BrowserTab Tab { get; }
 
         public abstract void Dispose();
@@ -20,13 +19,10 @@ namespace MiMFa.Net.Browsers.Sessions
 
         public abstract BrowserTabs GetTabs();
         public abstract Task<BrowserTabs> GetTabsAsync();
-        public abstract BrowserTab GetPage(string targetId);
-        public abstract Task<BrowserTab> GetPageAsync(string targetId);
         public abstract BrowserTab GetTab(string targetId);
         public abstract Task<BrowserTab> GetTabAsync(string targetId);
         public abstract BrowserTab OpenTab(string url = null, int timeoutMilliseconds = 0);
         public abstract Task<BrowserTab> OpenTabAsync(string url = null, int timeoutMilliseconds = 0);
-        public abstract BrowserTab OpenPage(string url = null, int timeoutMilliseconds = 0);
         public abstract Task<BrowserTab> OpenAsync(string url = null, int timeoutMilliseconds = 0);
         public abstract BrowserTab Load(string url, int timeoutMilliseconds = 0);
         public abstract Task<BrowserTab> LoadAsync(string url, int timeoutMilliseconds = 0);
