@@ -79,7 +79,7 @@ myFile clear by;
 
 The constructor form compiles to an ordinary JavaScript `new File(path, "utf8")`. A function call containing named arguments is normalized through `DEAL.invoke`, with positional values represented by numeric keys. The empty member form compiles to a normal method call such as `myFile.clear()`.
 
-## 4. Open pages, navigate pages, and access the native window
+## 3. Open pages, navigate pages, and access the native window
 
 `Browser` inherits from `BrowserPage`, exposing the complete page API directly alongside its browser-specific features. Page operations called on `browser` target its currently active page; `browser.open()` creates a new page, while `page.open()` navigates that same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Navigation operations return the affected `BrowserPage`, so calls can be chained. `WaitToComplete` defaults to `false` (wait for document loading); set it to `true` to additionally wait until tracked resources and network activity settle. The timeout defaults to the selected driver's setting.
 
