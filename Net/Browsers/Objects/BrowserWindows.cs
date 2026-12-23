@@ -20,9 +20,6 @@ namespace MiMFa.Net.Browsers.Objects
         public async Task<BrowserWindow> GetAsync(int index)
         {
             int count = int.Parse(await _page.EvaluateAsync("window.frames.length").ConfigureAwait(false), CultureInfo.InvariantCulture);
-            if (index < 0) index += count;
-            if (index < 0 || index >= count) return null;
-
             if (Count != count)
             {
                 Clear();
@@ -30,7 +27,8 @@ namespace MiMFa.Net.Browsers.Objects
                     Add(new BrowserWindow(_page, i));
             }
 
-            return this[index];
+            if (index < 0) index += count;
+            return index >= 0 && index < count ? this[index] : null;
         }
     }
 }
