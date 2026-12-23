@@ -8,8 +8,8 @@ command #go:start() {
         const page = browser.Page;
         const result = page
             ? (arguments.length > 1 ? page.Go(address, arguments[1]) : page.Go(address))
-            : browser.OpenPage(address, arguments.length > 1 ? arguments[1] : 0);
-        const url = result == null ? null : String(result);
+            : browser.Open(address, arguments.length > 1 ? arguments[1] : 0);
+        const url = result == null ? null : result.Url;
         application.Engine.Browser.UpdateNavigation(url, goingBack);
         return result;
     } catch (reason) {
@@ -25,7 +25,7 @@ async command #goAsync:start() {
         const page = browser.Page;
         const result = page
             ? (arguments.length > 1 ? await page.GoAsync(address, arguments[1]) : await page.GoAsync(address))
-            : await browser.OpenPageAsync(address, arguments.length > 1 ? arguments[1] : 0);
+            : await browser.OpenAsync(address, arguments.length > 1 ? arguments[1] : 0);
         const url = result == null ? null : String(result);
         application.Engine.Browser.UpdateNavigation(url, goingBack);
         return result;

@@ -64,7 +64,7 @@ The .NET host should set `engine.Resource.ApplicationDirectory` to the applicati
 
 ## 3. Navigate at browser and page scope; access the native window
 
-Navigation operations are available on `browser` and `browser.page`. The `browser.window` member is reserved for the page's live native JavaScript `window` object, so navigation and page lifecycle operations stay on `browser.page`. The timeout defaults to the selected driver's setting.
+Opening follows the browser-object hierarchy: `browser.open()` returns a `BrowserPage`, while `page.open()` opens another page and returns its `BrowserWindow`. Page navigation methods return the same `BrowserPage`, so calls can be chained. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use /deal/core;
@@ -95,13 +95,13 @@ The browser-facing convenience methods are synchronous. Their explicitly named `
 The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
 
 - `browser.open(url)` opens a new page and returns its `BrowserPage`.
-- `browser.page.navigate(url, timeout)` and `browser.page.navigate(url, timeout)` navigate the currently active page.
-- `browser.page` resolves the currently displayed `BrowserPage`. The page itself exposes the page execution, evaluation, document, navigation, file-picker, and completion APIs; there is no separate BrowserPage object.
+- `browser.page.navigate(url, timeout)` and `browser.page.load(url, timeout)` navigate the currently active page and return that same page.
+- `browser.page` resolves the currently displayed `BrowserPage`. Its navigation methods (`Load`, `Navigate`, `Go`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate`) return the same page. `Open` opens a new page and returns its `BrowserWindow`.
 - `browser.page` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
 - Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that page.
 - `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.page` for navigation and page lifecycle operations.
 - `go(url, timeout)` navigates to an address; `go(delta)` moves through the page's history. These are browser.page operations, not members of the native `window` object.
-- `browser.open(url)` is the page-handle convenience operation, while `browser.close()` closes the browser instance.
+- `browser.open(url)` opens a page and returns `BrowserPage`; `browser.page.open(url)` opens another page and returns `BrowserWindow`; `browser.close()` closes the browser instance.
 - `browser.page.close()` closes the owning page and refreshes the current-page reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
 - `browser.pages` returns the `BrowserPages` collection directly; each item is a `BrowserPage` handle. `browser.pages.get(id)` retrieves a page by ID.
 - `page.activate()` activates a page and updates the current-page reference.
@@ -118,7 +118,8 @@ Print(back);
 Print(next);
 Print(loaded);
 
-const secondUrl = go("https://example.org/");
+const secondPage = go("https://example.org/");
+const secondUrl = secondPage.url;
 Print(current);
 Print(back);
 Print(next);
@@ -178,7 +179,7 @@ Consider allHeadings be browser.window.document.querySelectorAll("h1");
 Consider stored be browser.window.localStorage.getItem("sample");
 browser.window.localStorage.setItem("sample", "value");
 
-Consider handles be browser.page.open();
+Consider handles be browser.page.openFiles();
 Consider file be handles[0].getFile();
 Consider content be file.text();
 ```
@@ -249,18 +250,18 @@ The selected browser loads local files through `file://` and applies its normal 
 
 ## 7. File System Access API
 
-The browser's native file pickers are exposed through `browser.page.open()` and `browser.page.save()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
+The browser's native file pickers are exposed through `browser.page.openFiles()` and `browser.page.saveFile()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
 
 ```deal
 Consider handles be browser.page.open();
 Consider selectedFile be handles[0].getFile();
 Consider selectedText be selectedFile.text();
 
-Consider saveHandle be browser.page.save("{\"suggestedName\":\"deal-output.txt\"}");
+Consider saveHandle be browser.page.saveFile("{\"suggestedName\":\"deal-output.txt\"}");
 saveHandle.writeText("Created through DEAL.JS.");
 ```
 
-The explicit asynchronous counterparts remain available as `OpenAsync()`, `SaveAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. The browser enforces its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
+The explicit asynchronous counterparts remain available as `OpenFilesAsync()`, `SaveFileAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. The browser enforces its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
 
 ## 8. Current-page tracking
 
