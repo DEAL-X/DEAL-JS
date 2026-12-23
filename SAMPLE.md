@@ -75,6 +75,7 @@ Use /deal/data/file;
 Consider path be Temporary.path("by-example.txt");
 Consider myFile be new File by path, "utf8";
 myFile clear by;
+myFile.clear by;
 ```
 
 The constructor form compiles to an ordinary JavaScript `new File(path, "utf8")`. A function call containing named arguments is normalized through `DEAL.invoke`, with positional values represented by numeric keys. The empty member form compiles to a normal method call such as `myFile.clear()`.
