@@ -107,7 +107,7 @@ namespace MiMFa.Net.Browsers.Protocols.WebDriverBiDi
             }).ConfigureAwait(false);
             JObject remote = GetRemoteValue(response);
             if (remote == null) return null;
-            return BrowserPage.ToClrValue(remote["value"]);
+            return BrowserTab.ToClrValue(remote["value"]);
         }
 
         public override async Task<string> EvaluateAsync(string expression)
