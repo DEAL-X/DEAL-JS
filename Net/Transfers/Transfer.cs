@@ -34,6 +34,9 @@ namespace MiMFa.Net.Transfers
 
         public bool IsAlive { get; private set; } = false;
         public bool Fetched { get; private set; } = false;
+        /// <summary>Whether the latest Fetch operation produced a response.</summary>
+        public bool IsComplete => Fetched;
+        public bool IsCompleted => IsComplete;
 
         public Transfer()
         {
@@ -113,6 +116,7 @@ namespace MiMFa.Net.Transfers
         public Task<JObject> FetchAsync(TransferRequest request)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
+            Fetched = false;
 
             // Resolve relative addresses against the caller's current document
             // when available; absolute URLs remain unchanged.
