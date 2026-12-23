@@ -142,14 +142,16 @@ namespace MiMFa.Net.Browsers
         public Task<BrowserPages> GetPagesAsync() => Session.GetPagesAsync();
         public override BrowserPage Open(string url = null, int timeoutMilliseconds = 0)
         {
+            bool waitToComplete = WaitToComplete;
             BrowserPage page = Session.Open(url ?? "about:blank", timeoutMilliseconds);
-            page.WaitToComplete = WaitToComplete;
+            page.WaitToComplete = waitToComplete;
             return WaitForCompletion(page, timeoutMilliseconds);
         }
         public override async Task<BrowserPage> OpenAsync(string url = null, int timeoutMilliseconds = 0)
         {
+            bool waitToComplete = WaitToComplete;
             BrowserPage page = await Session.OpenAsync(url ?? "about:blank", timeoutMilliseconds).ConfigureAwait(false);
-            page.WaitToComplete = WaitToComplete;
+            page.WaitToComplete = waitToComplete;
             return await WaitForCompletionAsync(page, timeoutMilliseconds).ConfigureAwait(false);
         }
 
