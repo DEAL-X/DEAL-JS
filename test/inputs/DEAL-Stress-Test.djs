@@ -51,7 +51,7 @@ Command normalized (value = "") is:
     * make string (value)
     * normalize ("nfkc")
     * replace (/\s+/gu   to the " ")
-    * trim it
+    * trim by
 
 Consider title const be equal:
     Normalized "  alpha   study ";
