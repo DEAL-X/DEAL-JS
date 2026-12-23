@@ -1483,9 +1483,6 @@ namespace MiMFa.Engine.DEAL.JS
             var next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
             string dot = before == null || before.Token.Value != "." ? "." : null;
-            if (next?.Is("by") == true)
-                return AssembleByInvocation(node, walker, GetMemberReceiverName(node, walker));
-
             if (
                 before != null &&
                 (
@@ -1679,6 +1676,11 @@ namespace MiMFa.Engine.DEAL.JS
 
                         return Engine.CreateNode(childrenOrder.Count > 0 ? "" : $"{dot}sort(function () {{ return ({MainArgumentName}+'').localeCompare({AlternativeArgumentName}+''{otherArgs}); }})", NodeType.Line, TokenType.Unknown, childrenOrder.ToArray());
                 }
+
+            // Built-in suffix instructions (notably DISTINCT BY and ORDER BY)
+            // must consume their own BY grammar before generic invocation syntax.
+            if (next?.Is("by") == true)
+                return AssembleByInvocation(node, walker, GetMemberReceiverName(node, walker));
 
             return base.AssembleSuffixNode(node, walker);
         }
