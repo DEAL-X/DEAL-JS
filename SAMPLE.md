@@ -1,6 +1,6 @@
 # DEAL.JS quick-start and practical guide
 
-This guide introduces DEAL.JS through executable DEAL source. The browser API follows the familiar JavaScript browser-object shape, and ClearScript resolves public .NET member names without regard to casing. Therefore, DEAL examples use conventional JavaScript-style names such as `browser.tab`, `window.document`, and `getFile()`; PascalCase remains the public .NET naming convention.
+This guide introduces DEAL.JS through executable DEAL source. The browser API follows the familiar JavaScript browser-object shape, and ClearScript resolves public .NET member names without regard to casing. Therefore, DEAL examples use conventional JavaScript-style names such as `browser.page`, `window.document`, and `getFile()`; PascalCase remains the public .NET naming convention.
 
 ## 1. Your first DEAL program
 
@@ -62,53 +62,53 @@ A plain address such as `lib/file` is intentionally not source-relative and does
 
 The .NET host should set `engine.Resource.ApplicationDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
-## 3. Navigate at browser and tab scope; access the native window
+## 3. Navigate at browser and page scope; access the native window
 
-Navigation operations are available on `browser` and `browser.tab`. The `browser.window` member is reserved for the page's live native JavaScript `window` object, so navigation and tab lifecycle operations stay on `browser.tab`. The timeout defaults to the selected driver's setting.
+Navigation operations are available on `browser` and `browser.page`. The `browser.window` member is reserved for the page's live native JavaScript `window` object, so navigation and page lifecycle operations stay on `browser.page`. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use /deal/core;
 Use /deal/web;
 
-// Browser scope: Load opens a new tab; Go/Navigate use the active tab.
+// Browser scope: Load opens a new page; Go/Navigate use the active page.
 Consider openedPage be browser.load("https://example.com", 60000);
 browser.go("https://example.org/results", 60000);
 
-// Tab scope: all operations below stay in this tab.
-Consider tab be browser.tab;
-tab.load("https://example.net", 60000);
-tab.navigate("https://example.org", 60000);
-tab.goBack();
-tab.goNext();
-tab.go(-1);
-tab.reload();
+// Tab scope: all operations below stay in this page.
+Consider page be browser.page;
+page.load("https://example.net", 60000);
+page.navigate("https://example.org", 60000);
+page.goBack();
+page.goNext();
+page.go(-1);
+page.reload();
 
 // Window scope: access the page's native JavaScript window and its objects.
-tab.window.document.title;
-tab.window.location.href;
+page.window.document.title;
+page.window.location.href;
 
-// browser.tab always resolves the currently displayed tab.
+// browser.page always resolves the currently displayed page.
 ```
 
 The browser-facing convenience methods are synchronous. Their explicitly named `...Async()` counterparts are awaitable.
 
 The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
 
-- `browser.load(url, timeout)` opens a new tab and returns its `BrowserTab`.
-- `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
-- `browser.tab` resolves the currently displayed `BrowserTab`. The tab itself exposes the page execution, evaluation, document, navigation, file-picker, and completion APIs; there is no separate BrowserPage object.
-- `browser.tab` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
-- Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
-- `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.tab` for navigation and tab lifecycle operations.
-- `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history. These are browser.tab operations, not members of the native `window` object.
-- `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
-- `browser.tab.close()` closes the owning tab and refreshes the current-tab reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
-- `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle. `browser.tabs.get(id)` retrieves a tab by ID.
-- `browser.activate(tab)` activates a tab and updates the current-tab reference.
+- `browser.load(url, timeout)` opens a new page and returns its `BrowserPage`.
+- `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active page.
+- `browser.page` resolves the currently displayed `BrowserPage`. The page itself exposes the page execution, evaluation, document, navigation, file-picker, and completion APIs; there is no separate BrowserPage object.
+- `browser.page` also exposes `IsLoaded` for document readiness and `IsCompleted` for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval.
+- Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that page.
+- `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.page` for navigation and page lifecycle operations.
+- `go(url, timeout)` navigates to an address; `go(delta)` moves through the page's history. These are browser.page operations, not members of the native `window` object.
+- `browser.open(url)` is the page-handle convenience operation, while `browser.close()` closes the browser instance.
+- `browser.page.close()` closes the owning page and refreshes the current-page reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
+- `browser.pages` returns the `BrowserPages` collection directly; each item is a `BrowserPage` handle. `browser.pages.get(id)` retrieves a page by ID.
+- `browser.activate(page)` activates a page and updates the current-page reference.
 
 ### DEAL navigation commands and global state
 
-The DEAL `load` and `go` commands are synchronous by default and update global navigation handlers before returning. Their `loadAsync` and `goAsync` counterparts return Promises and update the same handlers when navigation completes. Both forms refresh the global `tab`, `window`, and `document` references to the browser's newly current tab.
+The DEAL `load` and `go` commands are synchronous by default and update global navigation handlers before returning. Their `loadAsync` and `goAsync` counterparts return Promises and update the same handlers when navigation completes. Both forms refresh the global `page`, `window`, and `document` references to the browser's newly current page.
 
 ```deal
 // The default load/go commands are synchronous.
@@ -150,7 +150,7 @@ engine.Browser.Dispose();
 engine.Browser = new Browser(driver: new FirefoxDriver());
 ```
 
-`BrowserTabs` is itself the tab collection (`List<BrowserTab>`); there is no separate tab-info DTO. Each `BrowserTab` is a lightweight handle that resolves its page session only when a page operation or page-backed property is used.
+`BrowserPages` is itself the page collection (`List<BrowserPage>`); there is no separate page-info DTO. Each `BrowserPage` is a lightweight handle that resolves its page session only when a page operation or page-backed property is used.
 
 The browser provider delegates common operations to a protocol-neutral browser session. Chromium-only services such as download behavior, permission overrides, and browser runtime information are optional capabilities; unsupported capabilities throw `NotSupportedException` rather than sending CDP commands to Firefox.
 
@@ -165,20 +165,20 @@ Consider historyLength be browser.window.history.length;
 Consider isOnline be browser.window.navigator.onLine;
 Consider screenWidth be browser.window.screen.width;
 Consider frameCount be browser.windows.length;
-Consider tabs be browser.tabs;
+Consider pages be browser.pages;
 ```
 
 The non-`Async` convenience methods are synchronous too:
 
 ```deal
-Consider tab be browser.open("https://example.com");
+Consider page be browser.open("https://example.com");
 Consider heading be browser.window.document.querySelector("h1");
 Consider allHeadings be browser.window.document.querySelectorAll("h1");
 
 Consider stored be browser.window.localStorage.getItem("sample");
 browser.window.localStorage.setItem("sample", "value");
 
-Consider handles be browser.tab.open();
+Consider handles be browser.page.open();
 Consider file be handles[0].getFile();
 Consider content be file.text();
 ```
@@ -232,7 +232,7 @@ The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConver
 Browser navigation, Fetch, the legacy `Send` helper, and module resolution share the configured `Router`:
 
 ```deal
-browser.tab.load("./SAMPLE.md");
+browser.page.load("./SAMPLE.md");
 
 Consider response be fetch("./SAMPLE.md");
 Consider html be response.text();
@@ -249,24 +249,24 @@ The selected browser loads local files through `file://` and applies its normal 
 
 ## 7. File System Access API
 
-The browser's native file pickers are exposed through `browser.tab.open()` and `browser.tab.save()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
+The browser's native file pickers are exposed through `browser.page.open()` and `browser.page.save()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
 
 ```deal
-Consider handles be browser.tab.open();
+Consider handles be browser.page.open();
 Consider selectedFile be handles[0].getFile();
 Consider selectedText be selectedFile.text();
 
-Consider saveHandle be browser.tab.save("{\"suggestedName\":\"deal-output.txt\"}");
+Consider saveHandle be browser.page.save("{\"suggestedName\":\"deal-output.txt\"}");
 saveHandle.writeText("Created through DEAL.JS.");
 ```
 
 The explicit asynchronous counterparts remain available as `OpenAsync()`, `SaveAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. The browser enforces its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
 
-## 8. Current-tab tracking
+## 8. Current-page tracking
 
-The provider does not assume that the first item returned by a browser protocol is active. Reading `browser.tab` resolves the page the selected browser currently displays. Chromium uses CDP and Firefox uses WebDriver BiDi; both resolve the visible page through `document.visibilityState`. This also tracks tab switches performed directly in the browser UI.
+The provider does not assume that the first item returned by a browser protocol is active. Reading `browser.page` resolves the page the selected browser currently displays. Chromium uses CDP and Firefox uses WebDriver BiDi; both resolve the visible page through `document.visibilityState`. This also tracks page switches performed directly in the browser UI.
 
-After `browser.tab.close()` closes the current tab, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-tab reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent tab. Closing the last tab creates a replacement blank tab so the browser remains available.
+After `browser.page.close()` closes the current page, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-page reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent page. Closing the last page creates a replacement blank page so the browser remains available.
 
 ## 9. Built-in collection instructions
 

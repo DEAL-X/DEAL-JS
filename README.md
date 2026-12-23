@@ -771,11 +771,11 @@ There are multiple defined variables accessible globally, which users can intera
 
 **Browser objects (accessed via `browser`):**
     ```ts
-    browser.tab              // The current tab
-    browser.window       // The current tab window
-    browser.window.document    // The current loaded document in the tab window
-    browser.window.navigator   // The current tab window navigator
-    browser.window.history     // The current tab window navigator history
+    browser.page              // The current page
+    browser.window       // The current page window
+    browser.window.document    // The current loaded document in the page window
+    browser.window.navigator   // The current page window navigator
+    browser.window.history     // The current page window navigator history
     ```
 
 **Fetch state (accessed via `transfer`):**
@@ -783,7 +783,7 @@ There are multiple defined variables accessible globally, which users can intera
     transfer.Fetched  // Whether the latest fetch produced a Response successfully
     ```
 
-The navigation values (`Current`, `Back`, `Next`) contain URL strings or `null`. The `load` command opens a new tab, sets `browser.Current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current tab, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `browser.Current`, `browser.Back`, and `browser.Next` from the adjacent known entries.
+The navigation values (`Current`, `Back`, `Next`) contain URL strings or `null`. The `load` command opens a new page, sets `browser.Current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current page, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `browser.Current`, `browser.Back`, and `browser.Next` from the adjacent known entries.
 
 `browser.Loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `application.Engine.Transfer.Fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
 
@@ -825,32 +825,32 @@ end;
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
-The browser object model has one public per-page object: `BrowserTab`. It combines tab identity and lifecycle with page evaluation, document access, navigation, and file-picker operations. The protocol-specific `BrowserTabSession` remains an internal transport/session implementation detail; there is no separate public `BrowserPage` wrapper.
+The browser object model has one public per-page object: `BrowserPage`. It combines page identity and lifecycle with page evaluation, document access, navigation, and file-picker operations. The protocol-specific `BrowserPageSession` remains an internal transport/session implementation detail; there is no separate public `BrowserPage` wrapper.
 
 The common object hierarchy is:
 
 - `browser`: the `Browser` provider.
 - `browser.Driver`: the selected browser driver.
 - `browser.Session`: the active protocol-neutral browser session.
-- `browser.tab`: the currently displayed `BrowserTab`, which combines tab identity, document evaluation, navigation, file access, and completion state in one object.
-- `browser.tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.tabs.Current` resolves the current tab.
+- `browser.page`: the currently displayed `BrowserPage`, which combines page identity, document evaluation, navigation, file access, and completion state in one object.
+- `browser.pages`: the synchronous `BrowserPages` collection of `BrowserPage` handles; `browser.pages.Current` resolves the current page.
 - `browser.window`: the live dynamic proxy for the page's native JavaScript `window` object.
 - `browser.windows`: the child-frame collection.
 - `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-Navigation methods are available at browser and tab scope. The `browser.window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.tab`.
+Navigation methods are available at browser and page scope. The `browser.window` member is reserved for the page's live native JavaScript `window` object; navigation and page lifecycle operations stay on `browser.page`.
 
-- `browser.load(url, timeout)` opens a **new tab** and returns its `BrowserTab`; `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the **currently active tab**.
-- `browser.tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
-- `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.tab.
+- `browser.load(url, timeout)` opens a **new page** and returns its `BrowserPage`; `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the **currently active page**.
+- `browser.page` resolves the currently active `BrowserPage`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that page.
+- `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.page.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
 
 The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
 
 ```deal
-Consider tab be browser.open("https://example.com/");
+Consider page be browser.open("https://example.com/");
 Consider title be browser.window.document.title;
 Consider address be browser.window.location.href;
 Consider heading be browser.window.document.querySelector("h1").innerText;
@@ -861,7 +861,7 @@ browser.window.localStorage.setItem("key", "value");
 Consider value be browser.window.localStorage.getItem("key");
 
 go https://example.org/;
-browser.tab.goBack();
+browser.page.goBack();
 ```
 
 Synchronous property and method access waits for the remote browser operation to complete. Explicitly named `...Async()` navigation helpers remain awaitable. Chromium and Firefox drivers execute the same generic object operations using their respective protocols; neither driver contains DOM-specific object models.
@@ -872,11 +872,11 @@ Downloads, permission overrides, browser command-line information, and other ven
 
 Navigation handler checks are in the current browser-object and named/mixed-argument smoke tests are documented in the [compiler and runtime test guide](test/README.md). The browser smoke test requires a configured ClearScript host and browser provider; it is not a substitute for running the browser against each supported driver.
 
-#### Current-tab tracking and closing
+#### Current-page tracking and closing
 
-The provider does not assume that the first item returned by a protocol is the active tab, and it does not treat an arbitrary available tab as the current tab. Reading `browser.tab` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI tab switches are reflected the next time `browser.tab` is accessed.
+The provider does not assume that the first item returned by a protocol is the active page, and it does not treat an arbitrary available page as the current page. Reading `browser.page` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI page switches are reflected the next time `browser.page` is accessed.
 
-When `browser.tab.close()` closes the current tab, the provider waits for the closed context to disappear and updates its current-tab reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent tab. Closing the last tab creates a replacement blank tab so the provider remains usable.
+When `browser.page.close()` closes the current page, the provider waits for the closed context to disappear and updates its current-page reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent page. Closing the last page creates a replacement blank page so the provider remains usable.
 
 #### Address resolution and local files
 
@@ -885,7 +885,7 @@ The `UniversalResourceProvider` delegates local filesystem addresses to the Engi
 ```deal
 Use /deal/web;
 
-browser.tab.load("./SAMPLE.md");
+browser.page.load("./SAMPLE.md");
 
 Consider response be fetch("./SAMPLE.md");
 Consider html be response.text();
