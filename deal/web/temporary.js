@@ -1,5 +1,5 @@
 Temporary.keep = function (key, value, expires = 0, path = "/", $secure = false) {
-    time = "";
+    let time = "";
     if (expires) {
         var date = new Date();
         date.setTime(date.getTime() + expires);
@@ -7,7 +7,7 @@ Temporary.keep = function (key, value, expires = 0, path = "/", $secure = false)
     }
     if ($secure) $secure = "; Secure";
     else $secure = "";
-    browser.window.document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value || "")}${time}${$secure}; path=${path}`;
+    browser.window.document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value ?? "")}${time}${$secure}; path=${path}`;
 };
 
 Temporary.give = function(key) {
