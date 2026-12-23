@@ -43,7 +43,7 @@ use /deal/web;
             throw new Error("Dynamic window property access failed.");
         delete window.__dealObjectProxySmokeTest;
 
-        log info ("BrowserTab completion state: " + tab.IsCompleted);
+        Print { browserTabCompleted: tab.IsCompleted };
         log success "This smoke test is done successfully!";
     }
     finally {
