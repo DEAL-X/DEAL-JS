@@ -75,12 +75,12 @@ namespace MiMFa.Net.Browsers.Objects
             return this;
         }
 
-        protected BrowserPage WaitForCompletion(BrowserPage page, int timeoutMilliseconds)
+        protected BrowserPage WaitForCompletion(BrowserPage page, int timeoutMilliseconds = 60000)
         {
             return WaitToComplete && page != null ? page.WaitForCompletion(timeoutMilliseconds) : page;
         }
 
-        protected Task<BrowserPage> WaitForCompletionAsync(BrowserPage page, int timeoutMilliseconds)
+        protected Task<BrowserPage> WaitForCompletionAsync(BrowserPage page, int timeoutMilliseconds = 60000)
         {
             return WaitToComplete && page != null
                 ? page.WaitForCompletionAsync(timeoutMilliseconds)
