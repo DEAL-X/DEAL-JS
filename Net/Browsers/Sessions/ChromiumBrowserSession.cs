@@ -33,8 +33,6 @@ namespace MiMFa.Net.Browsers.Sessions
         private int? _windowId;
         private string _currentTargetId;
         public override int? WindowId => _windowId;
-        private readonly ConcurrentDictionary<string, BrowserTab> _tabSessions =
-            new ConcurrentDictionary<string, BrowserTab>();
         private readonly ConcurrentDictionary<string, BrowserTab> _tabs =
             new ConcurrentDictionary<string, BrowserTab>();
         public override BrowserTab Tab
@@ -69,9 +67,7 @@ namespace MiMFa.Net.Browsers.Sessions
 
         public override void Dispose()
         {
-            foreach (var item in _tabSessions.Values)
-                item.DisposeSession();
-            _tabSessions.Clear();
+            foreach (var item in _tabs.Values) item.DisposeSession();
             _tabs.Clear();
             _currentTabSession = null;
             _currentTargetId = null;
@@ -88,8 +84,7 @@ namespace MiMFa.Net.Browsers.Sessions
         /// <summary>Closes the Chromium browser process while keeping this provider reusable.</summary>
         public override void CloseBrowser()
         {
-            foreach (var page in _tabSessions.Values) page.DisposeSession();
-            _tabSessions.Clear();
+            foreach (var tab in _tabs.Values) tab.DisposeSession();
             _tabs.Clear();
             _currentTabSession = null;
             _currentTargetId = null;
@@ -244,10 +239,9 @@ namespace MiMFa.Net.Browsers.Sessions
                 var currentTab = result.FirstOrDefault(item => item.Id == _currentTargetId);
                 _currentTabSession = currentTab == null ? null : await GetTabSessionAsync(currentTab).ConfigureAwait(false);
                 var activeIds = new HashSet<string>(result.Select(x => x.Id));
-                foreach (var id in _tabSessions.Keys.Concat(_tabs.Keys).Where(x => !activeIds.Contains(x)).Distinct().ToList())
+                foreach (var id in _tabs.Keys.Where(x => !activeIds.Contains(x)).Distinct().ToList())
                 {
-                    if (_tabSessions.TryRemove(id, out var stale)) stale.DisposeSession();
-                    _tabs.TryRemove(id, out _);
+                    if (_tabs.TryRemove(id, out var stale)) stale.DisposeSession();
                     if (_currentTabSession != null && _currentTabSession.TargetId == id) _currentTabSession = null;
                     if (_currentTargetId == id) _currentTargetId = null;
                 }
@@ -258,7 +252,7 @@ namespace MiMFa.Net.Browsers.Sessions
         private async Task<BrowserTab> GetTabSessionAsync(BrowserTab tab)
         {
             if (tab == null) throw new ArgumentNullException(nameof(tab));
-            if (_tabSessions.TryGetValue(tab.Id, out var existing)) return existing;
+            if (tab.HasSession) return tab;
             if (!Uri.TryCreate(tab.WebSocketDebuggerUrl, UriKind.Absolute, out Uri wsUri))
                 throw new InvalidOperationException("The browser returned an invalid DevTools WebSocket URL.");
 
@@ -266,14 +260,10 @@ namespace MiMFa.Net.Browsers.Sessions
             try
             {
                 await connection.ConnectAsync(wsUri, CancellationToken.None).ConfigureAwait(false);
-                var page = new BrowserTab(_browser, new DevToolsPageSession(tab.Id, connection), tab.Id, tab.Type, tab.WebSocketDebuggerUrl, tab.IsCurrent);
-                await page.InitializeAsync().ConfigureAwait(false);
-                if (!_tabSessions.TryAdd(tab.Id, page))
-                {
-                    page.DisposeSession();
-                    page = _tabSessions[tab.Id];
-                }
-                return page;
+                var session = new DevToolsPageSession(tab.Id, connection);
+                await session.InitializeAsync().ConfigureAwait(false);
+                tab.AttachSession(session);
+                return tab;
             }
             catch
             {
@@ -288,18 +278,16 @@ namespace MiMFa.Net.Browsers.Sessions
         {
             if (string.IsNullOrWhiteSpace(targetId))
                 throw new ArgumentException("A browser.tab identifier is required.", nameof(targetId));
-            if (_tabSessions.TryGetValue(targetId, out var existing)) return existing;
-
             var tabs = await GetTabsAsync().ConfigureAwait(false);
             var tab = tabs.FirstOrDefault(item => item.Id == targetId);
             if (tab == null) throw new KeyNotFoundException("The browser.tab was not found: " + targetId);
             return await GetTabSessionAsync(tab).ConfigureAwait(false);
         }
 
-        private BrowserTab GetTab(BrowserTab page)
+        private BrowserTab GetTab(BrowserTab tab)
         {
-            var tab = _tabs.GetOrAdd(page.TargetId, _ => new BrowserTab(_browser, page));
-            tab.IsCurrent = page.TargetId == _currentTargetId;
+            tab = _tabs.GetOrAdd(tab.Id, tab);
+            tab.IsCurrent = tab.Id == _currentTargetId;
             return tab;
         }
 
@@ -315,8 +303,8 @@ namespace MiMFa.Net.Browsers.Sessions
 
         public override async Task<BrowserTab> OpenTabAsync(string url, int timeoutMilliseconds = 0)
         {
-            var page = await OpenAsync(url, timeoutMilliseconds).ConfigureAwait(false);
-            return GetTab(page);
+            var tab = await OpenAsync(url, timeoutMilliseconds).ConfigureAwait(false);
+            return GetTab(tab);
         }
 
         public override async Task<BrowserTab> OpenAsync(string url, int timeoutMilliseconds = 0)
@@ -417,7 +405,7 @@ namespace MiMFa.Net.Browsers.Sessions
                     var page = new BrowserTab(_browser, new DevToolsPageSession(id, connection), id, info.Type, info.WebSocketDebuggerUrl, info.IsCurrent);
                     await page.InitializeAsync().ConfigureAwait(false);
                     await page.NavigateAsync(url, timeoutMilliseconds).ConfigureAwait(false);
-                    _tabSessions[id] = page;
+                    _tabs[id] = page;
                     _currentTabSession = page;
                     _currentTargetId = id;
                     return page;
@@ -479,8 +467,7 @@ namespace MiMFa.Net.Browsers.Sessions
                 new JObject { ["targetId"] = targetId }).ConfigureAwait(false);
             bool success = result["success"] == null || result["success"].Value<bool>();
             if (!success) return false;
-            if (_tabSessions.TryRemove(targetId, out var page)) page.DisposeSession();
-            _tabs.TryRemove(targetId, out _);
+            if (_tabs.TryRemove(targetId, out var tab)) tab.DisposeSession();
             if (_currentTabSession != null && _currentTabSession.TargetId == targetId) _currentTabSession = null;
 
             if (wasCurrent)
