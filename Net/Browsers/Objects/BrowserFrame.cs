@@ -13,7 +13,7 @@ namespace MiMFa.Net.Browsers.Objects
         public int Index { get; }
 
         private string Prefix => "window.frames[" + Index.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
-        public object Name => _tab.Page.Execute(Prefix + ".name");
+        public object Name => _tab.Execute(Prefix + ".name");
         public object Url => _tab.Page.Execute("(function(w){try{return w.location.href}catch(e){return null}})(" + Prefix + ")");
         public object Title => _tab.Page.Execute("(function(w){try{return w.document.title}catch(e){return null}})(" + Prefix + ")");
         internal BrowserFrame(BrowserTab tab, int index) { _tab = tab; Index = index; }
