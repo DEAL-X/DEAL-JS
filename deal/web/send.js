@@ -170,58 +170,68 @@ static request(method = "POST", url = null, data = null, selector = "body",
             throw new TypeError("FormData uploads require XMLHttpRequest in this runtime; the ClearScript host transport accepts byte or text bodies.");
         if (typeof fetch !== "function")
             throw new Error("Neither XMLHttpRequest nor fetch is available in this runtime.");
-        const fetchOperation = typeof fetchAsync === "function" ? fetchAsync : fetch;
-        const readArrayBuffer = response => typeof response.arrayBufferAsync === "function"
-            ? response.arrayBufferAsync()
-            : response.arrayBuffer();
-        const readText = response => typeof response.textAsync === "function"
-            ? response.textAsync()
-            : response.text();
+
+        const readResult = async response => {
+            if (requestedMethod === "FILE" || requestedMethod === "STREAM") {
+                const bytes = typeof response.arrayBufferAsync === "function"
+                    ? await response.arrayBufferAsync()
+                    : await response.arrayBuffer();
+                return new Uint8Array(bytes);
+            }
+            const raw = typeof response.textAsync === "function"
+                ? await response.textAsync()
+                : await response.text();
+            if (raw) { try { return JSON.parse(raw); } catch { } }
+            return raw;
+        };
+        const notifyResponse = (response, result) => {
+            Send._RECEIVED = response;
+            if (response.ok) Send._notify(onSuccess, result, null, response);
+            else Send._notify(onError, result, response.status, response);
+            return response;
+        };
         const headers = {};
         if (contentType) headers["Content-Type"] = contentType;
         const options = { method, headers, timeout: timeout == null ? 0 : Number(timeout) };
         if (data != null) options.body = data;
+
+        if (asynchronous === false) {
+            try {
+                const response = fetch(url, options);
+                if (response && typeof response.then === "function")
+                    throw new TypeError("Synchronous requests require the host's synchronous fetch implementation.");
+                const result = response.arrayBufferAsync || response.textAsync
+                    ? null
+                    : requestedMethod === "FILE" || requestedMethod === "STREAM"
+                        ? new Uint8Array(response.arrayBuffer())
+                        : response.text();
+                if (result && typeof result.then === "function")
+                    throw new TypeError("The host returned an asynchronous response body for a synchronous request.");
+                let value = result;
+                if (typeof value === "string" && value) { try { value = JSON.parse(value); } catch { } }
+                return notifyResponse(response, value);
+            } catch (exception) {
+                Send._notify(onError, exception.message, exception, null);
+                if (hasErrorCallback) return null;
+                throw exception;
+            }
+        }
+
+        const fetchOperation = typeof fetchAsync === "function" ? fetchAsync : fetch;
+        let timeoutId = null;
         if (timeout > 0 && typeof AbortController !== "undefined") {
             const controller = new AbortController();
             options.signal = controller.signal;
-            const timeoutId = setTimeout(() => controller.abort(), timeout);
-            return fetchOperation(url, options).then(async response => {
-                Send._RECEIVED = response;
-                let result;
-                if (requestedMethod === "FILE" || requestedMethod === "STREAM") {
-                    result = new Uint8Array(await readArrayBuffer(response));
-                } else {
-                    const raw = await readText(response);
-                    result = raw;
-                    if (raw) { try { result = JSON.parse(raw); } catch { } }
-                }
-                if (response.ok) Send._notify(onSuccess, result, null, response);
-                else Send._notify(onError, result, response.status, response);
-                return response;
-            }).catch(exception => {
-                Send._notify(onError, exception.message, exception, null);
-                if (hasErrorCallback) return null;
-                throw exception;
-            }).finally(() => clearTimeout(timeoutId));
+            timeoutId = setTimeout(() => controller.abort(), timeout);
         }
-        return fetchOperation(url, options).then(async response => {
-            Send._RECEIVED = response;
-            let result;
-            if (requestedMethod === "FILE" || requestedMethod === "STREAM") {
-                result = new Uint8Array(await readArrayBuffer(response));
-            } else {
-                const raw = await readText(response);
-                result = raw;
-                if (raw) { try { result = JSON.parse(raw); } catch { } }
-            }
-            if (response.ok) Send._notify(onSuccess, result, null, response);
-            else Send._notify(onError, result, response.status, response);
-            return response;
-        }).catch(exception => {
+        return Promise.resolve().then(() => fetchOperation(url, options))
+            .then(async response => notifyResponse(response, await readResult(response)))
+            .catch(exception => {
                 Send._notify(onError, exception.message, exception, null);
                 if (hasErrorCallback) return null;
                 throw exception;
-        });
+            })
+            .finally(() => { if (timeoutId !== null) clearTimeout(timeoutId); });
     }
 
     const xhr = new XMLHttpRequest();
