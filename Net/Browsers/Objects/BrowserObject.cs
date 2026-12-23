@@ -11,7 +11,7 @@ namespace MiMFa.Net.Browsers.Objects
     /// <summary>A live, protocol-independent proxy for an arbitrary JavaScript object in a browser page.</summary>
     public class BrowserObject : DynamicObject, IDisposable
     {
-        private BrowserPage _page;
+        private BrowserTab _page;
         private readonly BrowserTab _tab;
         private readonly bool _isWindow;
         private string _objectId;
@@ -20,7 +20,7 @@ namespace MiMFa.Net.Browsers.Objects
         private readonly BrowserObject _receiver;
 
         internal BrowserTab Tab => _tab;
-        internal BrowserPage Page => _page ?? (_page = _tab.Page);
+        internal BrowserTab Page => _page ?? (_page = _tab);
 
         internal BrowserObject(BrowserTab tab, bool isWindow = false)
         {
@@ -28,7 +28,7 @@ namespace MiMFa.Net.Browsers.Objects
             _isWindow = isWindow;
         }
 
-        internal BrowserObject(BrowserTab tab, BrowserPage page, string objectId, int contextVersion, BrowserObject receiver = null)
+        internal BrowserObject(BrowserTab tab, BrowserTab page, string objectId, int contextVersion, BrowserObject receiver = null)
         {
             _tab = tab ?? throw new ArgumentNullException(nameof(tab));
             _page = page ?? throw new ArgumentNullException(nameof(page));
@@ -64,7 +64,7 @@ namespace MiMFa.Net.Browsers.Objects
         private string GetObjectId()
         {
             if (_disposed) throw new ObjectDisposedException(nameof(BrowserObject));
-            BrowserPage page = Page;
+            BrowserTab page = Page;
             int version = page.ContextVersion;
             if (_isWindow && (_objectId == null || _contextVersion != version))
             {
@@ -84,7 +84,7 @@ namespace MiMFa.Net.Browsers.Objects
         private async Task<string> GetObjectIdAsync()
         {
             if (_disposed) throw new ObjectDisposedException(nameof(BrowserObject));
-            BrowserPage page = Page;
+            BrowserTab page = Page;
             int version = page.ContextVersion;
             if (_isWindow && (_objectId == null || _contextVersion != version))
             {
@@ -108,7 +108,7 @@ namespace MiMFa.Net.Browsers.Objects
                 string.Equals(value.Type, "function", StringComparison.Ordinal) ? receiver : null);
         }
 
-        private static JArray ToArguments(IEnumerable<object> values, BrowserPage page)
+        private static JArray ToArguments(IEnumerable<object> values, BrowserTab page)
         {
             var result = new JArray();
             foreach (object value in values ?? Enumerable.Empty<object>())
