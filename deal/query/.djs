@@ -95,14 +95,46 @@ command select_XPath(query, source) {
 
 // Select using a CSS selector from a document, element, or browser proxy.
 command select_CSS(query, source) {
-    if (!source || source.querySelectorAll == null) return [];
-    return selector_ToArray(source.querySelectorAll(query));
+    if (!source) return [];
+
+    if (source.querySelectorAll != null)
+        return selector_ToArray(source.querySelectorAll(query));
+
+    // A collection of documents/elements can be searched as one logical root.
+    if (typeof source !== "string"
+        && (Array.isArray(source) || typeof source[Symbol.iterator] === "function")) {
+        let result = [];
+        let seen = new Set();
+        for (let root of selector_ToArray(source)) {
+            for (let item of select_CSS(query, root)) {
+                if (!seen.has(item)) {
+                    seen.add(item);
+                    result.push(item);
+                }
+            }
+        }
+        return result;
+    }
+
+    return [];
 }
 
 // Return the first CSS match without materializing the complete NodeList.
 command select_CSS_One(query, source) {
-    if (!source || source.querySelector == null) return null;
-    return source.querySelector(query) || null;
+    if (!source) return null;
+
+    if (source.querySelector != null)
+        return source.querySelector(query) || null;
+
+    if (typeof source !== "string"
+        && (Array.isArray(source) || typeof source[Symbol.iterator] === "function")) {
+        for (let root of selector_ToArray(source)) {
+            let item = select_CSS_One(query, root);
+            if (item != null) return item;
+        }
+    }
+
+    return null;
 }
 
 // Resolve a property or index path through objects and arrays.
