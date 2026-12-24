@@ -124,7 +124,7 @@ namespace MiMFa.Engine.JavaScript
                         TokenType.Start | TokenType.Scope
                     ) &&
                     (
-                        !(Engine as Engine).IsSeparators(latest.LastLeaf) ||
+                        !(Engine as Engine).IsSeparators(latest.LastProcedureLeaf) ||
                         (latest.LastLeaf.Parent != null && latest.LastLeaf.Ancestor(v=>v.Is(NodeType.BlockStructure)) != null)
                     )
                 )
@@ -298,10 +298,10 @@ namespace MiMFa.Engine.JavaScript
                         if (node.Last != null)
                         {
                             if ((Engine as Engine).IsSeparators(n))
-                                if (node.Last.Is(NodeType.BlockStructure)) node.Add(n);
-                                else node.Last.Add(n);
+                                if (node.LastProcedure.Is(NodeType.BlockStructure)) node.Add(n);
+                                else node.LastProcedure.Add(n);
                             else if (n.Is(NodeType.Append))
-                                node.Last.Add(n);
+                                node.LastProcedure.Add(n);
                             else node.Add(n);
                         }
                         else node.Add(n);

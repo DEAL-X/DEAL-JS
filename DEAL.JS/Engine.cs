@@ -148,8 +148,8 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (node == null) return CreateNode(";", TokenType.TerminatorSymbol, NodeType.Append);
             if (node.Seek(n=>n.Parent != null && !n.Is(TokenType.Comment)) == null) return node.Update(node.Type | NodeType.Line);
-            if (node.LastLeaf.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
-                node.LastLeaf.Token.Update(TokenType.TerminatorSymbol, ";");
+            if (node.LastProcedureLeaf.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
+                node.LastProcedureLeaf.Token.Update(TokenType.TerminatorSymbol, ";");
             else if (!node.Is(NodeType.BlockStructure))
                 return node.Add(CreateNode(";", TokenType.TerminatorSymbol, NodeType.Append));
             return node.Update(node.Type | NodeType.Line);
@@ -172,7 +172,7 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual Node CreateReturnedBlockNode(Node child)
         {
-            if ((child.Is(NodeType.BlockStructure) && child.Token.Is("{")) || (child.Token.IsEmpty() && child.First.Is(NodeType.BlockStructure) && child.First.Is("{")))
+            if ((child.Is(NodeType.BlockStructure) && child.Token.Is("{")) || (child.Token.IsEmpty() && child.FirstProcedure.Is(NodeType.BlockStructure) && child.FirstProcedure.Is("{")))
                 return child;
             return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), 
                 NodeType.BlockStructure | NodeType.Region | NodeType.Line,

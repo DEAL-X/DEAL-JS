@@ -35,7 +35,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         public override object Transform(object input, MiMFa.Engine.Engine compiler)
         {
-            return base.Transform(Regex.Replace((string)input, @"(\n[\t ]*)[\*\+\-]([\t ])(?!\s)", "$1 $2"), compiler);
+            return base.Transform(Regex.Replace((string)input, @"(^[\t ]*)[\*\+\-><]([\t ])(?!\s)", "$1 $2",RegexOptions.Multiline), compiler);
         }
         public override IEnumerable<Token> Tokenize(CodeWalker walker, MiMFa.Engine.Engine engine = null)
         {
@@ -379,16 +379,15 @@ namespace MiMFa.Engine.DEAL.JS
                 if (address.IsFile) resolved = address.LocalPath;
                 else throw new NotSupportedException($"A DEAL source cannot be loaded from URI scheme '{address.Scheme}'.");
             }
-            var val = resolved;
             var provider = Engine.Resource as UniversalResourceProvider;
             var previousRemoteAddress = provider?.CurrentRemoteAddress;
             if (provider != null && !remoteSource) provider.CurrentRemoteAddress = null;
             try
             {
-                if (!string.IsNullOrEmpty(val) && (val.EndsWith(Path.DirectorySeparatorChar.ToString()) || val.EndsWith(Path.AltDirectorySeparatorChar.ToString())))
-                    return UseFolder(val, force);
+                if (!string.IsNullOrEmpty(resolved) && (resolved.EndsWith(Path.DirectorySeparatorChar.ToString()) || resolved.EndsWith(Path.AltDirectorySeparatorChar.ToString())))
+                    return UseFolder(resolved, force);
                 int num;
-                return (num = UseFile(val, force)) > 0 ? num : UseFolder(val, force);
+                return (num = UseFile(resolved, force)) > 0 ? num : UseFolder(resolved, force);
             }
             finally
             {
@@ -430,7 +429,7 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 if (Engine.Resource.Exists(folder))
                 {
-                    results = UseFile(Path.Combine(folder, Engine.Resource.DefaultFullName), force);
+                    results = UseFile(Path.Combine(folder, Engine.Resource.DefaultName), force);
                     if (results > 0) return results;
 
                     foreach (var address in Engine.Resource.GetFolderContents(folder))
@@ -452,8 +451,9 @@ namespace MiMFa.Engine.DEAL.JS
 
             int num = 0;
             bool isRemote = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress != null;
-            bool isDefaultEntry = string.Equals(Path.GetFileName(file), Engine.Resource.DefaultFullName, StringComparison.OrdinalIgnoreCase);
-            if (!isRemote && !Path.HasExtension(file) && !isDefaultEntry)
+            string name = Path.GetFileNameWithoutExtension(file);
+            bool isDefaultEntry = string.IsNullOrEmpty(name) || string.Equals(name, Engine.Resource.DefaultName, StringComparison.OrdinalIgnoreCase);
+            if (!isRemote && !Path.HasExtension(file))
             {
                 num = UseFile(file + ".js", force);
                 if (num > 0) return num;
@@ -473,13 +473,11 @@ namespace MiMFa.Engine.DEAL.JS
                 // caused unbounded UseFile -> UseFolder -> UseFile recursion.
                 if (!isRemote && !isDefaultEntry)
                 {
-                    var parentEntry = Path.Combine(Engine.Resource.ParentDirectory(file), Engine.Resource.DefaultFullName);
-                    if (Engine.Resource.Exists(parentEntry) && !Engine.HasDependency(parentEntry))
-                        num += UseFile(parentEntry, force);
+                    num += UseFile(Engine.Resource.ParentDirectory(file), force);
 
                     // The parent entry may already import this file. Check again before
                     // executing it so directory initialization cannot redeclare its symbols.
-                    if (Engine.HasDependency(file)) return num > 0 ? num : 1;
+                    if (Engine.HasDependency(file) && !force) return num > 0 ? num : 1;
                 }
 
                 int count = Engine.Dependencies.Count;

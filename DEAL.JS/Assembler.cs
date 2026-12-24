@@ -70,7 +70,7 @@ namespace MiMFa.Engine.DEAL.JS
                                 yield return node;
                         else if (en.Current?.Is(TokenType.TerminatorSymbol) != true)
                         {
-                            next = walker.PeekProcedure();
+                            next = walker.ProcedureFront;
                             if (next != null && !Engine.IsFlag(next))
                                 if (
                                     (en.Current?.Is(NodeType.Prepend) == true && en.Current.Count <= 0) ||
@@ -88,7 +88,6 @@ namespace MiMFa.Engine.DEAL.JS
             }
             while (true);
         }
-
 
         protected virtual Node TrimmedSequenceAssembleNode(NodeWalker walker)
         {
@@ -120,8 +119,8 @@ namespace MiMFa.Engine.DEAL.JS
                                 yield return node;
                         else if (en.Current?.Is(TokenType.End, TokenType.TerminatorSymbol) != true)
                         {
-                            next = walker.PeekProcedure();
-                            var next2 = walker.PeekProcedure(1);
+                            next = walker.ProcedureFront;
+                            var next2 = walker.ProcedureAfter;
                             if (next != null && !Engine.IsFlag(next) && !Engine.IsFinalizers(next) && !Engine.IsOrganizers(next))
                                 if (
                                     (en.Current?.Is(NodeType.Prepend) == true && en.Current.Count <= 0) ||
@@ -162,10 +161,10 @@ namespace MiMFa.Engine.DEAL.JS
                 if (LastIndex != walker.Index) yield break;
             var latest = AssembleNode(walker);
             LastIndex = walker.Index;
-            if (!IsSelectProjection && walker.PeekProcedure()?.Is("as") == true)
+            if (!IsSelectProjection && walker.ProcedureFront?.Is("as") == true)
                 yield return Engine.CreatePairBlockNode(AssembleNode(walker.MoveProcedure()), latest);
             else yield return latest;
-            if (IsSelectProjection && walker.PeekProcedure()?.Is("as") == true)
+            if (IsSelectProjection && walker.ProcedureFront?.Is("as") == true)
                 yield break;
             if (BreakSequenceSwitch > 0)
                 yield break;
@@ -180,7 +179,7 @@ namespace MiMFa.Engine.DEAL.JS
                         yield return node;
                 else if (latest?.Is(TokenType.DelimiterSymbol, TokenType.End, TokenType.TerminatorSymbol) != true)
                 {
-                    next = walker.PeekProcedure();
+                    next = walker.ProcedureFront;
                     if (next != null && !Engine.IsFlag(next) && !Engine.IsSeparators(next) && !Engine.IsFinalizers(next) && !Engine.IsOrganizers(next))
                         if (
                             (latest.Is(NodeType.Prepend) && latest.Count <= 0) ||
@@ -201,7 +200,7 @@ namespace MiMFa.Engine.DEAL.JS
                                 TokenType.Start | TokenType.Scope
                             ) &&
                             (
-                                !Engine.IsSeparators(latest.LastLeaf) ||
+                                !Engine.IsSeparators(latest.LastProcedureLeaf) ||
                                 (latest.LastLeaf.Parent != null && latest.LastLeaf.Ancestor(v => v.Is(NodeType.BlockStructure)) != null)
                             )
                         )
@@ -211,7 +210,7 @@ namespace MiMFa.Engine.DEAL.JS
                             latest != null &&
                             (latest.Token.Is(TokenType.Keyword) || latest.Token.Is("[", "(")) &&
                             !latest.Is(NodeType.DefineStructure) &&
-                            !Engine.IsSeparators(latest.LastLeaf.Token) &&
+                            !Engine.IsSeparators(latest.LastProcedureLeaf.Token) &&
                             next.Is(TokenType.Keyword) &&
                             !Engine.IsOrganizers(next)
                         )
@@ -234,8 +233,8 @@ namespace MiMFa.Engine.DEAL.JS
             if (token != null &&
                 System.Text.RegularExpressions.Regex.IsMatch(token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$"))
             {
-                var next = walker.PeekProcedure();
-                var before = walker.PeekProcedure(-2);
+                var next = walker.ProcedureFront;
+                var before = walker.ProcedureBefore;
                 bool inObjectLiteral = NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true);
                 bool isObjectKey = inObjectLiteral && next?.Is(":") == true;
                 bool isObjectValue = inObjectLiteral && before?.Is(":") == true;
@@ -305,9 +304,9 @@ namespace MiMFa.Engine.DEAL.JS
 
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
-            var before = walker.PeekProcedure(-2);
-            var next = walker.PeekProcedure();
-            var next2 = walker.PeekProcedure(1);
+            var before = walker.ProcedureBefore;
+            var next = walker.ProcedureFront;
+            var next2 = walker.ProcedureAfter;
 
             var lname = node.Token.Value.ToLower();
             switch (lname)
@@ -343,12 +342,12 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         if (next?.Is("*") == true) node.Token.Value += walker.WalkProcedure().Value;
                         else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
-                        next = walker.PeekProcedure();
+                        next = walker.ProcedureFront;
                     }
                     if (next?.Is("(") == true)
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                             AssembleNode(walker),
-                            walker.PeekProcedure()?.Is(AssignSigns) == true ?
+                            walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
                                 NormalSectionAssembleNode(
                                     MoveToStartProcedure(ref walker)
@@ -358,7 +357,7 @@ namespace MiMFa.Engine.DEAL.JS
                     if (next?.Is("{") == true)
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                             Engine.CreatePackNode(),
-                            walker.PeekProcedure()?.Is(AssignSigns) == true ?
+                            walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
                                 NormalSectionAssembleNode(
                                     MoveToStartProcedure(ref walker)
@@ -366,12 +365,12 @@ namespace MiMFa.Engine.DEAL.JS
                             ) : AssembleNode(walker)
                         );
                     var cname = walker.WalkProcedure();
-                    next = walker.PeekProcedure();
+                    next = walker.ProcedureFront;
                     while (next?.Is("*", "async") == true)
                     {
                         if (next?.Is("*") == true) node.Token.Value += walker.WalkProcedure().Value;
                         else if (next?.Is("async") == true) node.Token.Value = walker.WalkProcedure().Value + " " + node.Token.Value;
-                        next = walker.PeekProcedure();
+                        next = walker.ProcedureFront;
                     }
                     object metadata = null;
                     Node m;
@@ -385,8 +384,8 @@ namespace MiMFa.Engine.DEAL.JS
                         if (!cname.Value.Contains("."))
                             return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                                 cname.Add(parameterList),
-                                cname.Last.Count > 1 && walker.PeekProcedure()?.Is(AssignSigns) != true ? null :
-                                        walker.PeekProcedure()?.Is(AssignSigns) == true ?
+                                cname.LastProcedure.Count > 1 && walker.ProcedureFront?.Is(AssignSigns) != true ? null :
+                                        walker.ProcedureFront?.Is(AssignSigns) == true ?
                                             Engine.CreateReturnedBlockNode(
                                                 NormalSectionAssembleNode(
                                                         MoveToStartProcedure(ref walker)
@@ -506,7 +505,7 @@ namespace MiMFa.Engine.DEAL.JS
                     var cond = Engine.CreatePackNode(TrimmedCompactAssembleNode(walker));
                     var onTrue = NormalSectionAssembleNode(MoveToStartProcedure(ref walker));
                     Node onFalse = null;
-                    if (TrimSeparators(walker).PeekProcedure()?.Is("else") == true)
+                    if (TrimSeparators(walker).ProcedureFront?.Is("else") == true)
                     {
                         walker.MoveProcedure();
                         MoveToStartProcedure(ref walker);
@@ -544,12 +543,12 @@ namespace MiMFa.Engine.DEAL.JS
                     if (next?.Is("(") == true) break;
                     MoveToStartProcedure(ref walker);
                     if (
-                        walker.PeekProcedure(1)?.Is("of", "in") == true ||
+                        walker.ProcedureAfter?.Is("of", "in") == true ||
                         walker.PeekProcedure(2)?.Is("of", "in") == true ||
                         walker.PeekProcedure(3)?.Is("of", "in") == true
                     )
                     {
-                        if (walker.PeekProcedure().Is("var", "const", "let"))
+                        if (walker.ProcedureFront.Is("var", "const", "let"))
                             return node.Update(NodeType.IterationStructure).AddRange(
                                  Engine.CreatePackNode(TrimmedCompactAssembleNode(walker)),
                                  NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
@@ -604,7 +603,7 @@ namespace MiMFa.Engine.DEAL.JS
                     MoveToStartProcedure(ref walker);
 
                     var nname = walker.Walk();
-                    next = walker.PeekProcedure();
+                    next = walker.ProcedureFront;
 
                     if (next?.Is("const", "constant") == true)
                     {
@@ -643,21 +642,21 @@ namespace MiMFa.Engine.DEAL.JS
                 case "catch":
                     if (next?.Is("(", "{") == true) break;
                     MoveToStartProcedure(ref walker);
-                    next = walker.PeekProcedure();
-                    next2 = walker.PeekProcedure(1);
+                    next = walker.ProcedureFront;
+                    next2 = walker.ProcedureAfter;
                     if (next?.Is(TokenType.Keyword) == true && Engine.IsDelimiters(next2))
                         return node.AddRange(
                                 Engine.CreatePackNode(TrimmedCompactAssembleNode(walker)),
                                 Engine.CreateBlockNode(NormalSectionAssembleNode(MoveToStartProcedure(ref walker))),
-                                walker.PeekProcedure()?.Is("finally", "catch") == true ? AssembleNode(walker) : null);
+                                walker.ProcedureFront?.Is("finally", "catch") == true ? AssembleNode(walker) : null);
                     else return node.AddRange(
                              (next.Is("(") ? new[] {
                                 AssembleNode(walker),
                                 Engine.CreateBlockNode(NormalSectionAssembleNode(walker)),
-                                walker.PeekProcedure()?.Is("finally", "catch") == true ? AssembleNode(walker) : null
+                                walker.ProcedureFront?.Is("finally", "catch") == true ? AssembleNode(walker) : null
                              } : new[] {
                                 Engine.CreateBlockNode(NormalSectionAssembleNode(walker)),
-                                walker.PeekProcedure()?.Is("finally", "catch") == true ? AssembleNode(walker) : null}
+                                walker.ProcedureFront?.Is("finally", "catch") == true ? AssembleNode(walker) : null}
                              )
                      );
                 case "finally":
@@ -666,7 +665,7 @@ namespace MiMFa.Engine.DEAL.JS
 
                     return node.AddRange(
                         Engine.CreateBlockNode(NormalSectionAssembleNode(walker)),
-                        walker.PeekProcedure()?.Is("finally", "catch") == true ? AssembleNode(walker) : null
+                        walker.ProcedureFront?.Is("finally", "catch") == true ? AssembleNode(walker) : null
                     );
 
                 case "private":
@@ -700,8 +699,8 @@ namespace MiMFa.Engine.DEAL.JS
             if (node.Is("from") || node.Is("by"))
                 return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
 
-            var before = walker.PeekProcedure(-2);
-            var next = walker.PeekProcedure();
+            var before = walker.ProcedureBefore;
+            var next = walker.ProcedureFront;
 
             if (
                 before?.Is(TokenType.Keyword) == true &&
@@ -752,11 +751,11 @@ namespace MiMFa.Engine.DEAL.JS
      
         protected override Node AssembleKeywordNode(Node node, NodeWalker walker)
         {
-            var before = walker.PeekProcedure(-2);
+            var before = walker.ProcedureBefore;
             if (before?.Is("class", "interface", "enum", "implements", "extends", "static") == true)
                 return node;
 
-            var next = walker.PeekProcedure();
+            var next = walker.ProcedureFront;
             if (next?.Is(":") == true && Inwrap())
                 return node;
 
@@ -782,8 +781,8 @@ namespace MiMFa.Engine.DEAL.JS
             bool isFunctionCommand = fcKeyword != null;
             if (isFunctionCommand) node.Token.Update(fcKeyword.Type, fcKeyword.Namespace(0, "."));
 
-            next = walker.PeekProcedure();
-            var next2 = walker.PeekProcedure(1);
+            next = walker.ProcedureFront;
+            var next2 = walker.ProcedureAfter;
 
             isPureFunction = isPureFunction && node.Token.Is(TokenType.FunctionKeyword);
             isPureIdentifier = isPureIdentifier && node.Token.Is(TokenType.Keyword);
@@ -839,8 +838,8 @@ namespace MiMFa.Engine.DEAL.JS
                         : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
                     return AssembleFunctionInvocation(node.Update(NodeType.CallStructure), argumentsNode, receiverName);
                 }
-                else if (!isDirect && isBounded && isFunctionCommand)
-                    return node.Add(Engine.CreatePackNode());
+                //else if (!isDirect && isBounded && isFunctionCommand)
+                //    return node.Add(Engine.CreatePackNode());
             }
 
             if (node.Is(TokenType.NamespaceKeyword))
@@ -853,7 +852,7 @@ namespace MiMFa.Engine.DEAL.JS
                 {
                     var receiverName = GetMemberReceiverName(node, walker);
                     var argumentsNode = AssembleNode(walker);
-                    if (walker.PeekProcedure()?.Is("{") == true)
+                    if (walker.ProcedureFront?.Is("{") == true)
                         return node.Add(argumentsNode).Update(NodeType.DefineStructure).Add(AssembleNode(walker));
                     return AssembleFunctionInvocation(node, argumentsNode, receiverName);
                 }
@@ -1042,7 +1041,6 @@ namespace MiMFa.Engine.DEAL.JS
                 ? callee.Add(argumentList)
                 : AssembleFunctionInvocation(callee, argumentList, receiverName);
         }
-
         private bool IsNamedArgumentKey(Node node)
         {
             return node?.Token != null &&
@@ -1063,13 +1061,13 @@ namespace MiMFa.Engine.DEAL.JS
 
             if (node.Is(":") && node.Count > 0)
             {
-                value = node.Last;
+                value = node.LastProcedure;
                 return true;
             }
 
-            if (node.Is(NodeType.Depend) && node.Count > 1 && node.First.Is(":"))
+            if (node.Is(NodeType.Depend) && node.Count > 1 && node.FirstProcedure.Is(":"))
             {
-                value = node.Last;
+                value = node.LastProcedure;
                 return true;
             }
 
@@ -1122,7 +1120,7 @@ namespace MiMFa.Engine.DEAL.JS
             // (h.j.k.f) or another identifier (h j k f). Normalize both
             // forms to a dotted receiver path.
             var parts = new List<string>();
-            var previousToken = walker?.PeekProcedure(-2);
+            var previousToken = walker?.ProcedureBefore;
             int offset;
 
             if (previousToken?.Is(TokenType.ConcatenatorSymbol) == true || previousToken?.Is(".") == true)
@@ -1204,19 +1202,19 @@ namespace MiMFa.Engine.DEAL.JS
 
                     var parameter = new Dictionary<string, object> { ["name"] = nameNode.Token.Value.TrimStart('*') };
                     var assignment = item.Seek(n => n.Token != null && n.Token.Is("="));
-                    if (assignment != null && assignment.LastLeaf != null)
+                    var tkn = assignment?.LastProcedureLeaf?.Token;
+                    if (tkn != null)
                     {
-                        var value = assignment.LastLeaf.Token.Value;
-                        if (assignment.LastLeaf.Is(TokenType.StringData))
-                            parameter["default"] = value.Trim('"', '\'');
-                        else if (bool.TryParse(value, out var booleanValue))
+                        if (tkn.Is(TokenType.StringData))
+                            parameter["default"] = tkn.Value.Trim('"', '\'');
+                        else if (bool.TryParse(tkn.Value, out var booleanValue))
                             parameter["default"] = booleanValue;
-                        else if (value == "null")
+                        else if (tkn.Value == "null")
                             parameter["default"] = null;
-                        else if (double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numberValue))
+                        else if (double.TryParse(tkn.Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numberValue))
                             parameter["default"] = numberValue;
                         else
-                            parameter["default"] = value;
+                            parameter["default"] = tkn.Value;
                     }
                     parameters.Add(parameter);
                 }
@@ -1236,11 +1234,11 @@ namespace MiMFa.Engine.DEAL.JS
             Keywords current = keyword.Get(names.ToArray());
             if (consumed < 0) consumed = names.Count - 1;
             if (current != null && names.Count <= 1) // Continue if it is commands
-                while (walker.PeekProcedure()?.Is(TokenType.Keyword, TokenType.ConcatenatorSymbol) == true)
+                while (walker.ProcedureFront?.Is(TokenType.Keyword, TokenType.ConcatenatorSymbol) == true)
                 {
                     names.AddRange((ignoreCase ? walker.WalkProcedure().Token.Value.ToLower() : walker.WalkProcedure().Token.Value).Split(new[] { '.' }, System.StringSplitOptions.RemoveEmptyEntries));
                     var m = keyword.Get(names.ToArray());
-                    var next = walker.PeekProcedure();
+                    var next = walker.ProcedureFront;
                     if (next?.Is(EqualSigns) == true)
                     {
                         current = null;
@@ -1280,14 +1278,14 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override Node AssemblePrefixNode(Node node, NodeWalker walker)
         {
-            if (walker.PeekProcedure()?.Is(":") == true)
+            if (walker.ProcedureFront?.Is(":") == true)
                 return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             return base.AssemblePrefixNode(node, walker);
         }
         protected override Node AssembleStartNode(Node node, NodeWalker walker)
         {
-            var next = walker.PeekProcedure();
-            var next2 = walker.PeekProcedure(1);
+            var next = walker.ProcedureFront;
+            var next2 = walker.ProcedureAfter;
             if (next?.Is(":") == true)
                 return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             switch (node.Token.Value.ToLower())
@@ -1304,7 +1302,7 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         string extension = walker.WalkProcedure().Token.Value;
                         node.Token.Update(TokenType.FunctionKeyword, "select." + extension);
-                        next = walker.PeekProcedure();
+                        next = walker.ProcedureFront;
                         var extensionArguments = next?.Is("(") == true
                             ? AssembleNode(walker)
                             : Engine.CreatePackNode(NormalSequenceAssembleNode(walker));
@@ -1328,8 +1326,8 @@ namespace MiMFa.Engine.DEAL.JS
                     node.Token.Update(TokenType.FunctionKeyword, "new Promise");
                     if (next == null) return new Node();
                     MoveToStartProcedure(ref walker);
-                    next = walker.PeekProcedure();
-                    next2 = walker.PeekProcedure(1);
+                    next = walker.ProcedureFront;
+                    next2 = walker.ProcedureAfter;
                     if (next.Is("("))
                         return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
                     else if (next.Is(TokenType.Keyword) && (Engine.IsDelimiters(next2) || Engine.IsComplementors(next2) || Engine.IsOrganizers(next2)))
@@ -1368,7 +1366,7 @@ namespace MiMFa.Engine.DEAL.JS
                 IsSelectProjection = previous;
             }
 
-            if (walker.PeekProcedure()?.Is("as") != true)
+            if (walker.ProcedureFront?.Is("as") != true)
                 return projection;
 
             walker.WalkProcedure();
@@ -1417,7 +1415,7 @@ namespace MiMFa.Engine.DEAL.JS
             // explicit { key, value } mappings before assembling the source.
             while (!walker.IsEnded)
             {
-                var next = walker.PeekProcedure();
+                var next = walker.ProcedureFront;
                 if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
                     break;
                 if (next.Is("from"))
@@ -1429,7 +1427,7 @@ namespace MiMFa.Engine.DEAL.JS
 
                 AddArgument(AssembleSelectProjection(walker));
 
-                next = walker.PeekProcedure();
+                next = walker.ProcedureFront;
                 if (next?.Is("from") == true)
                 {
                     walker.WalkProcedure();
@@ -1480,21 +1478,21 @@ namespace MiMFa.Engine.DEAL.JS
 
         protected override Node AssembleMiddleNode(Node node, NodeWalker walker)
         {
-            if (walker.PeekProcedure()?.Is(":") == true)
+            if (walker.ProcedureFront?.Is(":") == true)
                 return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             return base.AssembleMiddleNode(node, walker);
         }
         protected override Node AssembleEndNode(Node node, NodeWalker walker)
         {
-            if (walker.PeekProcedure()?.Is(":") == true)
+            if (walker.ProcedureFront?.Is(":") == true)
                 return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             return base.AssembleEndNode(node, walker);
         }
         protected override Node AssembleSuffixNode(Node node, NodeWalker walker)
         {
-            var before = walker.PeekProcedure(-2);
-            var next = walker.PeekProcedure();
-            var next2 = walker.PeekProcedure(1);
+            var before = walker.ProcedureBefore;
+            var next = walker.ProcedureFront;
+            var next2 = walker.ProcedureAfter;
             string dot = before == null || before.Token.Value != "." ? "." : null;
             if (
                 before != null &&
@@ -1526,8 +1524,8 @@ namespace MiMFa.Engine.DEAL.JS
                         if (Engine.IsDelimiters(next) || next.Is(BreakSigns))
                         {
                             walker.Walk();
-                            next = walker.PeekProcedure();
-                            next2 = walker.PeekProcedure(1);
+                            next = walker.ProcedureFront;
+                            next2 = walker.ProcedureAfter;
                         }
                         if (next.Is("("))
                             return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
@@ -1566,12 +1564,12 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [7,5,1,3,6,5,9,1] distinct
                     // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
                     case "distinct":
-                        bool hasDistinctKeys = walker.PeekProcedure()?.Is("by") == true;
+                        bool hasDistinctKeys = walker.ProcedureFront?.Is("by") == true;
                         var distinctItems = new List<Node>();
                         if (hasDistinctKeys)
                         {
                             MoveToStartProcedure(ref walker);
-                            if (walker.PeekProcedure()?.Is("by") == true)
+                            if (walker.ProcedureFront?.Is("by") == true)
                                 walker.WalkProcedure();
 
                             while (!walker.IsEnded)
@@ -1580,7 +1578,7 @@ namespace MiMFa.Engine.DEAL.JS
                                 if (key != null && !key.IsEmpty())
                                     distinctItems.Add(key);
 
-                                var nextKey = walker.PeekProcedure();
+                                var nextKey = walker.ProcedureFront;
                                 if (nextKey != null && Engine.IsDelimiters(nextKey))
                                 {
                                     walker.WalkProcedure();
