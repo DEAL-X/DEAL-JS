@@ -31,6 +31,7 @@ command trigger(eventName, elements, options = {}) {
     const results = [];
     const mouseEvents = /^(click|dblclick|mousedown|mouseup|mouseover|mouseout|mouseenter|mouseleave|mousemove|contextmenu)$/;
     const keyboardEvents = /^(keydown|keyup|keypress)$/;
+    const standardEvents = /^(input|change|submit|focus|blur|reset|invalid)$/;
 
     for (const element of targets) {
         if (element == null || typeof element.dispatchEvent !== "function") continue;
@@ -50,7 +51,13 @@ command trigger(eventName, elements, options = {}) {
             ? view.MouseEvent
             : keyboardEvents.test(eventName)
                 ? view.KeyboardEvent
-                : view.CustomEvent;
+                : eventName === "input" && view.InputEvent
+                    ? view.InputEvent
+                    : eventName === "submit" && view.SubmitEvent
+                        ? view.SubmitEvent
+                        : standardEvents.test(eventName)
+                            ? view.Event
+                            : view.CustomEvent;
 
         if (typeof EventType === "function") {
             event = new EventType(eventName, settings);
