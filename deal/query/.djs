@@ -74,13 +74,10 @@ command is_XPath(query) {
 command select_XPath(query, source) {
     let result = [];
     let root = source;
-
-    if (!root || !root.ownerDocument && root.nodeType != 9) {
-        return result;
-    }
+    if (!root) return result;
 
     let doc = root.nodeType == 9 ? root : root.ownerDocument;
-    if (typeof doc.evaluate !== "function") return result;
+    if (!doc || doc.evaluate == null) return result;
 
     let snapshotType = 7;
     if (typeof XPathResult !== "undefined")
@@ -89,18 +86,23 @@ command select_XPath(query, source) {
         snapshotType = doc.defaultView.XPathResult.ORDERED_NODE_SNAPSHOT_TYPE;
 
     let evaluated = doc.evaluate(query, root, null, snapshotType, null);
-    for (let i = 0; i < evaluated.snapshotLength; i++)
-        result.push(evaluated.snapshotItem(i));
+    let length = Number(evaluated.snapshotLength) || 0;
+    for (let index = 0; index < length; index++)
+        result.push(evaluated.snapshotItem(index));
 
     return result;
 }
 
-// Select using a CSS selector from a DOM document or element.
+// Select using a CSS selector from a document, element, or browser proxy.
 command select_CSS(query, source) {
-    if (!source) return [];
-    if (typeof source.querySelectorAll == "function")
-        return Array.from(source.querySelectorAll(query));
-    return [];
+    if (!source || source.querySelectorAll == null) return [];
+    return selector_ToArray(source.querySelectorAll(query));
+}
+
+// Return the first CSS match without materializing the complete NodeList.
+command select_CSS_One(query, source) {
+    if (!source || source.querySelector == null) return null;
+    return source.querySelector(query) || null;
 }
 
 // Resolve a property or index path through objects and arrays.
