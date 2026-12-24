@@ -147,8 +147,7 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual Node CreateLineNode(Node node)
         {
             if (node == null) return CreateNode(";", TokenType.TerminatorSymbol, NodeType.Append);
-            node.Type |= NodeType.Line;
-            if (node.Seek(n=>n.Parent != null && !n.Is(TokenType.Comment)) == null) return node;
+            if (node.Seek(n=>n.Parent != null && !n.Is(TokenType.Comment)) == null) return node.Update(node.Type | NodeType.Line);
             if (node.LastLeaf.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
                 node.LastLeaf.Token.Update(TokenType.TerminatorSymbol, ";");
             else if (!node.Is(NodeType.BlockStructure))

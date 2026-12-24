@@ -340,6 +340,14 @@ namespace MiMFa.Engine.DEAL.JS
             }
             else return base.TokenizeCode(walker);
         }
+        protected override Token TokenizeNumber(CodeWalker walker, Position location)
+        {
+            var value = string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"[\-\+_0-9.ebxo]", RegexOptions.IgnoreCase)).ToArray());
+            if(value.ToLower() == "0x") value += string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, "[0-9.a-f]", RegexOptions.IgnoreCase)).ToArray());
+            else value += string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, "[0-9.]", RegexOptions.IgnoreCase)).ToArray());
+            if(!value.EndsWith(".")) walker.WalkWhile(ch => Regex.IsMatch(ch, @"\w", RegexOptions.IgnoreCase)).ToArray();
+            return new Token(TokenType.NumberData, value, location);
+        }
 
         protected virtual Token TokenizeXPath(CodeWalker walker, Position location)
         {

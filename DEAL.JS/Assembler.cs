@@ -531,6 +531,15 @@ namespace MiMFa.Engine.DEAL.JS
                         cond.AddRange(Engine.CreateNode("?", TokenType.Symbol | TokenType.Middle, NodeType.Depend, Engine.TrimSeparators(onTrue), Engine.CreateNode(":", TokenType.Symbol | TokenType.Middle, NodeType.Depend, Engine.TrimSeparators(onFalse))))
                     );
 
+                case "else":
+                    if (TernariesStack.Count > 0 && TernariesStack.First() == Location)
+                    {
+                        node.Update(TokenType.Symbol, ":", NodeType.Depend);
+                        TernariesStack.Pop();
+                        return node.Add(CompactAssembleNode(walker));
+                    }
+                    else break;
+
                 case "for":
                     if (next?.Is("(") == true) break;
                     MoveToStartProcedure(ref walker);
@@ -1007,8 +1016,12 @@ namespace MiMFa.Engine.DEAL.JS
             walker.Move(1);
             Node argumentList;
             if (argumentStart == null ||
+                argumentStart.Is(TokenType.Symbol) ||
                 Engine.IsSeparators(argumentStart) ||
-                argumentStart.Is(")", "]", "}"))
+                Engine.IsComplementors(argumentStart) ||
+                Engine.IsMediators(argumentStart) ||
+                Engine.IsFinalizers(argumentStart) ||
+                Engine.IsOrganizers(argumentStart))
                 argumentList = Engine.CreatePackNode();
             else
             {
@@ -1506,8 +1519,9 @@ namespace MiMFa.Engine.DEAL.JS
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}catch");
                         else if (node.Token.Is("anyway"))
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}finally");
-                        else
-                            node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
+                        else if (NodesStack.ElementAtOrDefault(1).Is("if") == true)
+                            return AssembleNode(walker.Walk(), walker);
+                        else node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
                         if (next == null) return new Node();
                         if (Engine.IsDelimiters(next) || next.Is(BreakSigns))
                         {
