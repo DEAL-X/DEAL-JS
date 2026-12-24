@@ -14,6 +14,15 @@ function selector_DefaultSource() {
     }
 }
 
+function selector_IsIterable(value) {
+    if (value == null || typeof value === "string") return false;
+    try {
+        return typeof value[Symbol.iterator] === "function";
+    } catch (error) {
+        return false;
+    }
+}
+
 function selector_ToArray(value) {
     if (value == null) return [];
     if (Array.isArray(value)) return value;
@@ -28,7 +37,7 @@ function selector_ToArray(value) {
         return result;
     }
 
-    if (typeof value !== "string" && typeof value[Symbol.iterator] === "function")
+    if (selector_IsIterable(value))
         return Array.from(value);
 
     return [];
@@ -41,7 +50,7 @@ function selector_ToCandidates(value) {
     let length = Number(value.length);
     if (typeof value !== "string"
         && (Number.isSafeInteger(length) && length >= 0
-            || typeof value[Symbol.iterator] === "function"))
+            || selector_IsIterable(value)))
         return selector_ToArray(value);
 
     return [value];
@@ -117,7 +126,7 @@ command select_CSS(query, source) {
     let sourceLength = Number(source.length);
     let isArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
     if (typeof source !== "string"
-        && (Array.isArray(source) || isArrayLike || typeof source[Symbol.iterator] === "function")) {
+        && (Array.isArray(source) || isArrayLike || selector_IsIterable(source))) {
         let result = [];
         let seen = new Set();
         for (let root of selector_ToArray(source)) {
