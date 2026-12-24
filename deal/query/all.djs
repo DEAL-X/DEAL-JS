@@ -31,7 +31,10 @@ command #All:start:string() {
 
         let sourceLength = source == null ? NaN : Number(source.length);
         let sourceIsArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
-        if (source != null && (source.querySelectorAll != null || sourceIsArrayLike))
+        let firstSourceItem = sourceIsArrayLike && sourceLength > 0 ? source[0] : null;
+        let sourceIsDomCollection = sourceIsArrayLike
+            && firstSourceItem != null && firstSourceItem.querySelectorAll != null;
+        if (source != null && (source.querySelectorAll != null || sourceIsDomCollection))
             return select_CSS(query, source);
 
         if (source != null && typeof source === "object"
