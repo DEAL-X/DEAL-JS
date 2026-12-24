@@ -34,6 +34,19 @@ function selector_ToArray(value) {
     return [];
 }
 
+function selector_ToCandidates(value) {
+    if (value == null) return [];
+    if (Array.isArray(value)) return value;
+
+    let length = Number(value.length);
+    if (typeof value !== "string"
+        && (Number.isSafeInteger(length) && length >= 0
+            || typeof value[Symbol.iterator] === "function"))
+        return selector_ToArray(value);
+
+    return [value];
+}
+
 function detect_Selector_Arguments() {
     let source = selector_DefaultSource();
     if (arguments.length <= 0) return [null, source];
@@ -179,31 +192,18 @@ command select_Path(path, source) {
     return current;
 }
 
-// Match a regular expression against strings, object keys, or iterable vals.
+// Match a regular expression against string values and object keys.
 command select_Regex(pattern, source) {
     let result = [];
-    let vals = source != null && typeof source != "string"
-        && typeof source[Symbol.iterator] == "function" ? Array.from(source) : source;
-
-    if (Array.isArray(vals)) {
-        for (let value of vals) {
-            if (typeof value == "string") {
-                pattern.lastIndex = 0;
-                if (pattern.test(value)) result.push(value);
-            } else if (value != null && typeof value == "object") {
-                for (let key of Object.keys(value)) {
-                    pattern.lastIndex = 0;
-                    if (pattern.test(key)) result.push(value[key]);
-                }
-            }
-        }
-    } else if (typeof vals == "string") {
-        pattern.lastIndex = 0;
-        if (pattern.test(vals)) result.push(vals);
-    } else if (vals != null && typeof vals == "object") {
-        for (let key of Object.keys(vals)) {
+    for (let value of selector_ToCandidates(source)) {
+        if (typeof value === "string") {
             pattern.lastIndex = 0;
-            if (pattern.test(key)) result.push(vals[key]);
+            if (pattern.test(value)) result.push(value);
+        } else if (value != null && typeof value === "object") {
+            for (let key of Object.keys(value)) {
+                pattern.lastIndex = 0;
+                if (pattern.test(key)) result.push(value[key]);
+            }
         }
     }
     return result;
