@@ -235,7 +235,15 @@ command select_Regex(pattern, source) {
         } else if (value != null && typeof value === "object") {
             for (let key of Object.keys(value)) {
                 pattern.lastIndex = 0;
-                if (pattern.test(key)) result.push(value[key]);
+                if (pattern.test(key)) {
+                    result.push(value[key]);
+                    continue;
+                }
+
+                if (typeof value[key] === "string") {
+                    pattern.lastIndex = 0;
+                    if (pattern.test(value[key])) result.push(value[key]);
+                }
             }
         }
     }
