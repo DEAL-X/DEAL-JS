@@ -5,23 +5,50 @@ use /deal/query/all;
 use /deal/query/any;
 use /deal/query/one;
 
+function selector_DefaultSource() {
+    if (typeof browser === "undefined" || browser == null) return null;
+    try {
+        return browser.window.document || null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function selector_ToArray(value) {
+    if (value == null) return [];
+    if (Array.isArray(value)) return value;
+
+    // BrowserObject proxies expose remote NodeList length/index access, but are
+    // not necessarily iterable in the host JavaScript runtime.
+    let length = Number(value.length);
+    if (Number.isSafeInteger(length) && length >= 0 && length <= 100000) {
+        let result = [];
+        for (let index = 0; index < length; index++)
+            result.push(value[index]);
+        return result;
+    }
+
+    if (typeof value !== "string" && typeof value[Symbol.iterator] === "function")
+        return Array.from(value);
+
+    return [];
+}
+
 function detect_Selector_Arguments() {
-    if (arguments.length <= 0) return [null, typeof browser.window.document !== "undefined" ? browser.window.document : null];
+    let source = selector_DefaultSource();
+    if (arguments.length <= 0) return [null, source];
 
     let query = arguments[0];
-    let source = typeof browser.window.document !== "undefined" ? browser.window.document : null;
 
     switch (arguments.length) {
         case 1:
-            const argumentType = typeof arguments[0];
-            if(argumentType === "array" || argumentType === "object") {
+            if (query instanceof RegExp) break;
+            if (Array.isArray(query) || query != null && typeof query === "object") {
+                source = query;
                 query = null;
-                source = arguments[0];
             }
-            else query = arguments[0];
             break;
         case 2:
-            query = arguments[0];
             source = arguments[1];
             break;
         case 3:
