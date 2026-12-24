@@ -56,6 +56,30 @@ function selector_ToCandidates(value) {
     return [value];
 }
 
+function selector_Matches(value, query) {
+    if (typeof query === "function") return !!query(value);
+
+    if (query instanceof RegExp) {
+        query.lastIndex = 0;
+        return query.test(value == null ? "" : String(value));
+    }
+
+    if (query == null || typeof query !== "object")
+        return value === query;
+
+    if (Array.isArray(query)) {
+        if (!Array.isArray(value) || query.length > value.length) return false;
+        for (let index = 0; index < query.length; index++)
+            if (!selector_Matches(value[index], query[index])) return false;
+        return true;
+    }
+
+    if (value == null || typeof value !== "object") return false;
+    return Object.keys(query).every(key =>
+        Object.prototype.hasOwnProperty.call(value, key)
+        && selector_Matches(value[key], query[key]));
+}
+
 function detect_Selector_Arguments() {
     // Do not touch the live browser when the caller supplied an explicit source.
     let source = arguments.length >= 2 ? null : selector_DefaultSource();
