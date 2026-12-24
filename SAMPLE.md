@@ -342,7 +342,7 @@ Consider active be all ({ Active: true } from people);
 Consider projected be select Name, Profile from people;
 ```
 
-`all` returns an array of matches. `one` returns the first match or `null`. `any` returns a scalar only when exactly one match exists; zero or multiple matches remain arrays. Selectors support CSS, XPath, regular expressions, property names, nested path arrays, numeric indexes, object predicates, and function predicates. The built-in `select` instruction projects record fields independently of the optional selector commands.
+`all` returns an array of matches. `one` returns the first match or `null`. `any` returns a scalar only when exactly one match exists; zero or multiple matches remain arrays. Selectors support CSS, XPath, regular expressions, property names, nested path arrays, numeric indexes, nested partial-object predicates, regular-expression matching, and function predicates. The built-in `select` instruction projects record fields independently of the optional selector commands.
 
 ## 11. Runnable samples and compiler tests
 
