@@ -153,7 +153,7 @@ command select_CSS_One(query, source) {
     let sourceLength = Number(source.length);
     let isArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
     if (typeof source !== "string"
-        && (Array.isArray(source) || isArrayLike || typeof source[Symbol.iterator] === "function")) {
+        && (Array.isArray(source) || isArrayLike || selector_IsIterable(source))) {
         for (let root of selector_ToArray(source)) {
             let item = select_CSS_One(query, root);
             if (item != null) return item;
@@ -178,8 +178,7 @@ command select_Path(path, source) {
                 if (Number.isInteger(index) && index >= 0 && index < value.length)
                     next.push(value[index]);
             } else if (Array.isArray(value)
-                || typeof value !== "string" && value != null
-                    && typeof value[Symbol.iterator] === "function") {
+                || typeof value !== "string" && selector_IsIterable(value)) {
                 let items = Array.isArray(value) ? value : Array.from(value);
                 if (isIndex) {
                     let index = Number(part);
