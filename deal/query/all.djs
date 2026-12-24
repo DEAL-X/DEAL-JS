@@ -80,10 +80,7 @@ command #All:start:string() {
 
     if (qt === "object" && query != null) {
         return selector_ToCandidates(source).filter(item =>
-            item != null && typeof item === "object"
-            && Object.keys(query).every(key =>
-                Object.prototype.hasOwnProperty.call(item, key)
-                && item[key] === query[key]));
+            selector_Matches(item, query));
     }
 
     return [];
