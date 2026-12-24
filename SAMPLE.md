@@ -317,6 +317,33 @@ Bare identifiers before `from` are compiled as property-name strings. `AS` assig
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/query/select`.
 
+## 10.1. Selector commands
+
+Load the selector commands with `Use /deal/query;`. They work with DOM documents/elements and ordinary data collections. Browser remote `NodeList` and `HTMLCollection` values are handled through their `length` and numeric indexes, without relying on `Symbol.iterator`.
+
+```deal
+Use /deal/core;
+Use /deal/web;
+Use /deal/query;
+Use /deal/query/select;
+
+Consider page be browser.open("https://example.com");
+Consider headings be all ("h1, h2, h3" from page.window.document);
+Consider firstHeading be one ("h1" from page.window.document);
+Consider nextLink be any ("a#next" from page.window.document);
+
+Consider people be [
+    { Name: "Ada", Profile: { City: "London" } },
+    { Name: "Grace", Profile: { City: "New York" } }
+];
+Consider names be all ("Name" from people);
+Consider cities be all (["Profile", "City"] from people);
+Consider active be all ({ Active: true } from people);
+Consider projected be select Name, Profile from people;
+```
+
+`all` returns an array of matches. `one` returns the first match or `null`. `any` returns a scalar only when exactly one match exists; zero or multiple matches remain arrays. Selectors support CSS, XPath, regular expressions, property names, nested path arrays, numeric indexes, object predicates, and function predicates. The built-in `select` instruction projects record fields independently of the optional selector commands.
+
 ## 11. Runnable samples and compiler tests
 
 The executable tutorials and practical workflows are maintained in the [DEAL Console sample collection](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md), then follow the numbered lessons. The collection includes language fundamentals, built-in collection instructions, browser and Fetch workflows, local files, asynchronous operations, and practical data-processing examples.
