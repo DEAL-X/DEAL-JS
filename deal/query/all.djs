@@ -42,7 +42,7 @@ command #All:start:string() {
             return [source[query]];
 
         if (source != null && typeof source !== "string"
-            && typeof source[Symbol.iterator] === "function") {
+            && selector_IsIterable(source)) {
             let result = [];
             for (let item of selector_ToArray(source)) {
                 if (item == null) continue;
