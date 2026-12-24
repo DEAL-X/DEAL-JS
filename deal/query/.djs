@@ -112,23 +112,30 @@ command select_Path(path, source) {
         let next = [];
         for (let value of current) {
             if (value == null) continue;
-            if (typeof value == "string" && /^\d+$/.test(String(part))) {
+            let isIndex = /^-?\\d+$/.test(String(part));
+
+            if (typeof value === "string" && isIndex) {
                 let index = Number(part);
-                if (index >= 0 && index < value.length) next.push(value[index]);
+                if (index < 0) index += value.length;
+                if (Number.isInteger(index) && index >= 0 && index < value.length)
+                    next.push(value[index]);
             } else if (Array.isArray(value)
-                || typeof value != "string" && typeof value[Symbol.iterator] == "function") {
-                let items = Array.from(value);
-                if (/^\d+$/.test(String(part))) {
+                || typeof value !== "string" && value != null
+                    && typeof value[Symbol.iterator] === "function") {
+                let items = Array.isArray(value) ? value : Array.from(value);
+                if (isIndex) {
                     let index = Number(part);
-                    if (index >= 0 && index < items.length) next.push(items[index]);
+                    if (index < 0) index += items.length;
+                    if (Number.isInteger(index) && index >= 0 && index < items.length)
+                        next.push(items[index]);
                 } else {
                     for (let item of items)
-                        if (item != null && Object.prototype.hasOwnProperty.call(item, part))
+                        if (item != null && Object.prototype.hasOwnProperty.call(Object(item), part))
                             next.push(item[part]);
                 }
-            } else if (typeof value == "object"
-                && Object.prototype.hasOwnProperty.call(value, part)) {
-                next.push(value[part]);
+            } else if (typeof value === "object") {
+                if (Object.prototype.hasOwnProperty.call(value, part))
+                    next.push(value[part]);
             }
         }
         current = next;
