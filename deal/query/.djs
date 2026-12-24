@@ -101,8 +101,10 @@ command select_CSS(query, source) {
         return selector_ToArray(source.querySelectorAll(query));
 
     // A collection of documents/elements can be searched as one logical root.
+    let sourceLength = Number(source.length);
+    let isArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
     if (typeof source !== "string"
-        && (Array.isArray(source) || typeof source[Symbol.iterator] === "function")) {
+        && (Array.isArray(source) || isArrayLike || typeof source[Symbol.iterator] === "function")) {
         let result = [];
         let seen = new Set();
         for (let root of selector_ToArray(source)) {
@@ -126,8 +128,10 @@ command select_CSS_One(query, source) {
     if (source.querySelector != null)
         return source.querySelector(query) || null;
 
+    let sourceLength = Number(source.length);
+    let isArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
     if (typeof source !== "string"
-        && (Array.isArray(source) || typeof source[Symbol.iterator] === "function")) {
+        && (Array.isArray(source) || isArrayLike || typeof source[Symbol.iterator] === "function")) {
         for (let root of selector_ToArray(source)) {
             let item = select_CSS_One(query, root);
             if (item != null) return item;
@@ -144,7 +148,7 @@ command select_Path(path, source) {
         let next = [];
         for (let value of current) {
             if (value == null) continue;
-            let isIndex = /^-?\\d+$/.test(String(part));
+            let isIndex = /^-?\d+$/.test(String(part));
 
             if (typeof value === "string" && isIndex) {
                 let index = Number(part);
