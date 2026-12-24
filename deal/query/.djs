@@ -57,7 +57,8 @@ function selector_ToCandidates(value) {
 }
 
 function detect_Selector_Arguments() {
-    let source = selector_DefaultSource();
+    // Do not touch the live browser when the caller supplied an explicit source.
+    let source = arguments.length >= 2 ? null : selector_DefaultSource();
     if (arguments.length <= 0) return [null, source];
 
     let query = arguments[0];
