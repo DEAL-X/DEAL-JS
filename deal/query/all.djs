@@ -29,7 +29,9 @@ command #All:start:string() {
         if (is_XPath(query))
             return select_XPath(query, source);
 
-        if (source != null && source.querySelectorAll != null)
+        let sourceLength = source == null ? NaN : Number(source.length);
+        let sourceIsArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
+        if (source != null && (source.querySelectorAll != null || sourceIsArrayLike))
             return select_CSS(query, source);
 
         if (source != null && typeof source === "object"
@@ -71,10 +73,10 @@ command #All:start:string() {
     }
 
     if (qt === "function")
-        return selector_ToArray(source).filter(query);
+        return selector_ToCandidates(source).filter(query);
 
     if (qt === "object" && query != null) {
-        return selector_ToArray(source).filter(item =>
+        return selector_ToCandidates(source).filter(item =>
             item != null && typeof item === "object"
             && Object.keys(query).every(key =>
                 Object.prototype.hasOwnProperty.call(item, key)
