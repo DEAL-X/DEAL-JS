@@ -14,8 +14,12 @@ function action_Elements(value) {
         return result;
     }
 
-    if (typeof value !== "string" && value[Symbol.iterator] != null)
-        return Array.from(value);
+    try {
+        if (typeof value !== "string" && typeof value[Symbol.iterator] === "function")
+            return Array.from(value);
+    } catch (error) {
+        // Remote DOM proxies may not expose a host-side iterator.
+    }
 
     return [];
 }
@@ -118,8 +122,16 @@ command submit() {
     const results = [];
     for (const element of action_Elements(arguments[0])) {
         if (element == null) continue;
-        if (typeof element.requestSubmit === "function") {
-            results.push(element.requestSubmit());
+        const form = element.tagName && String(element.tagName).toLowerCase() === "form"
+            ? element
+            : element.form || null;
+
+        if (form != null && typeof form.requestSubmit === "function") {
+            results.push(form === element
+                ? form.requestSubmit()
+                : form.requestSubmit(element));
+        } else if (form != null && typeof form.dispatchEvent === "function") {
+            results.push(...trigger("submit", form, arguments[1]));
         } else if (typeof element.dispatchEvent === "function") {
             results.push(...trigger("submit", element, arguments[1]));
         }
