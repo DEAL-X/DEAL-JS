@@ -750,7 +750,7 @@ Selectors support:
 - **Regular expressions** against string values and object keys.
 - **Property names and nested paths**, using a string property name or an explicit path array such as `["Profile", "City"]`.
 - **Numeric indexes**, including negative indexes, against arrays and array-like values.
-- **Object and function predicates** against arrays, iterables, or a single object.
+- **Nested partial-object and function predicates** against arrays, iterables, or a single object.
 
 The built-in `select` instruction is a separate projection operation. It projects fields from records and does not require the optional selector module; import `/deal/query/select` only when using the optional `Select` namespace and its `select all`, `select any`, or `select one` extensions.
 
