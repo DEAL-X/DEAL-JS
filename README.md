@@ -716,58 +716,43 @@ DEAL allows optional readability words that improve the natural flow of the lang
 
 ---
 
-### Selectors:
-Selectors describe what should be selected, but not only DOM elements, potentially anything.
-* Built into the compiler.
-* They define how resources are identified (CSS, XPath, RegEx, Id, Class, Index, Location, ...)
-* You have multiple special predefined DEAL commands in core, to extract elements from the resource too:
-    ```ts
-    ALL selector						// To select all elements using the specified selector from the document/elements/object/array
-    ```
-    ```ts
-    ONE selector						// To select one element using the specified selector from the document/elements/object/array
-    ```
-    ```ts
-    ANY selector				    	// An enumerator to select all/one elements using the specified selector from the document/elements/object/array
-    ```
-    ```ts
-    ALL/ONE/ANY selector FROM parent 	// To select all/one from the parent document/elements/object/array
-    ```
-* Selectors effectively makes DEAL a universal extraction language, not just a scripting language, Because you can use one of the DEAL Selectors with the syntax below, everywhere you need:
-    * CSS:
-        ```ts
-        table>tbody>tr			    // Write CSS selector directly, But if it has spaces or {} should wrapped by single/double quotes
-        ```
-    * XPath:
-        ```ts
-        \table/tbody/tr\	        // Using backslash wrapped path to use a XPath route
-        ```
-    * RegEx:
-        ```ts
-        /(?<=<tr>)(?=<\/tr>)/gi		// You can use a Regular Expression Pattern to filter elements based on their outerHTML
-        ```
-    * Tag:
-        ```ts
-        tagName					    // Select element/s using type directly the elementName
-        ```
-    * Id:
-        ```ts
-        #tagId				    // Select an element using type element Id after a #
-        ```
-    * Class:
-        ```ts
-        .tagClass					// Select element/s using type element class after a dot('.')
-        ```
-    * Location:
-        ```ts
-        500, 700, 999				// The location of element on the screen(x,y,z) or a dimensional array or object
-        ```
-    * Index:
-        ```ts
-        12							// The index of the child
-        ```
+### Selectors
 
----
+The optional `deal/query` module provides selector commands for browser DOM nodes and ordinary JavaScript data. Load it with `Use /deal/query;`. The commands share one selector model and can operate on documents, elements, array-like browser collections, arrays, iterables, and objects.
+
+- `all` returns every match as an array.
+- `one` returns the first match, or `null` when nothing matches. For CSS selectors it uses the root's `querySelector` directly.
+- `any` returns the single value when exactly one match exists; otherwise it returns an array (including an empty array when there are no matches).
+
+```deal
+Use /deal/core;
+Use /deal/web;
+Use /deal/query;
+Use /deal/query/select;
+
+Consider page be browser.open("https://example.com");
+Consider headings be all ("h1, h2, h3" from page.window.document);
+Consider firstHeading be one ("h1" from page.window.document);
+Consider nextLink be any ("a#next" from page.window.document);
+
+Consider records be [
+    { Name: "Ada", Profile: { City: "London" } },
+    { Name: "Grace", Profile: { City: "New York" } }
+];
+Consider names be all ("Name" from records);
+Consider cities be all (["Profile", "City"] from records);
+Consider selected be select Name, Profile from records;
+```
+
+Selectors support:
+- **CSS** strings against a document, element, or a collection of DOM roots. Remote browser `NodeList` and `HTMLCollection` values are read through their `length` and numeric indexes, so they do not need to implement JavaScript iteration.
+- **XPath** expressions when the supplied DOM root supports `document.evaluate`.
+- **Regular expressions** against string values and object keys.
+- **Property names and nested paths**, using a string property name or an explicit path array such as `["Profile", "City"]`.
+- **Numeric indexes**, including negative indexes, against arrays and array-like values.
+- **Object and function predicates** against arrays, iterables, or a single object.
+
+The built-in `select` instruction is a separate projection operation. It projects fields from records and does not require the optional selector module; import `/deal/query/select` only when using the optional `Select` namespace and its `select all`, `select any`, or `select one` extensions.
 
 ### Handlers
 There are multiple defined variables accessible globally, which users can interact with.
