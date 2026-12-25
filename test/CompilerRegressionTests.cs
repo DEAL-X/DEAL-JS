@@ -24,7 +24,6 @@ if (inputs.Length == 0)
 }
 
 using var engine = new Engine();
-engine.Resource.CurrentDirectory = root;
 
 var failed = 0;
 try
@@ -305,7 +304,6 @@ static void RunResourceAddressRegressionTests()
         var resource = new UniversalResourceProvider
         {
             ApplicationDirectory = appRoot,
-            CurrentDirectory = sourceDirectory + Path.DirectorySeparatorChar,
             RootAddress = "https://example.com/app/"
         };
 
@@ -340,8 +338,8 @@ static void RunResourceAddressRegressionTests()
             resource.Normalize("http://example.org/absolute/path"),
             "absolute HTTP address");
         AssertAddress(Path.Combine(processDirectory, "lib", "file"), resource.Normalize("lib/file"), "plain process-relative address");
-        AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file"), "source-relative address");
-        AssertAddress(Path.Combine(appRoot, "scripts", "lib", "file"), resource.Normalize("../lib/file"), "parent-relative address");
+        AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file", sourceFile), "source-relative address");
+        AssertAddress(Path.Combine(appRoot, "scripts", "lib", "file"), resource.Normalize("../lib/file", sourceFile), "parent-relative address");
         AssertAddress(Path.Combine(sourceDirectory, "lib", "file"), resource.Normalize("./lib/file", sourceFile), "explicit source-file base");
         AssertAddress(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "deal", "core"),
             resource.Normalize("~/deal/core"), "user-home-relative address");
@@ -472,7 +470,6 @@ static void RunNestedUseResolutionTests()
         Directory.SetCurrentDirectory(processDirectory);
         using var nestedEngine = new Engine();
         nestedEngine.Resource.ApplicationDirectory = appRoot;
-        nestedEngine.Resource.CurrentDirectory = processDirectory;
 
         var output = nestedEngine.Compile(File.ReadAllText(mainFile), mainFile);
         if (output == null || output.Errors.Count > 0 || nestedEngine.Errors.Any())
