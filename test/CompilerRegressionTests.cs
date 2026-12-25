@@ -127,6 +127,40 @@ if (addressOnly)
     return failed == 0 ? 0 : 1;
 }
 
+var runtimeDirectory = Path.Combine(root, "test", "runtimes");
+var runtimeInputs = Directory.GetFiles(runtimeDirectory, "*.djs", SearchOption.TopDirectoryOnly)
+    .Where(path => !Path.GetFileName(path).Equals("..djs", StringComparison.Ordinal))
+    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
+var runtimeFailed = 0;
+foreach (var runtimePath in runtimeInputs)
+{
+    var runtimeName = Path.GetFileNameWithoutExtension(runtimePath);
+    Console.Write($"[runtime:{runtimeName}] ");
+    try
+    {
+        engine.Logs.Clear();
+        engine.Resource.CurrentDirectory = root;
+        var runtimeOutput = engine.Compile(File.ReadAllText(runtimePath), runtimePath);
+        if (engine.Errors.Any() || runtimeOutput == null || string.IsNullOrWhiteSpace(runtimeOutput.Content))
+            throw new InvalidOperationException("Runtime source did not compile: " + string.Join(" | ", engine.Errors));
+
+        Console.WriteLine("COMPILE PASS");
+    }
+    catch (Exception error)
+    {
+        runtimeFailed++;
+        Console.WriteLine("COMPILE FAILED");
+        Console.Error.WriteLine(error);
+    }
+}
+
+if (runtimeFailed > 0)
+    failed += runtimeFailed;
+
+Console.WriteLine($"Runtime source compilation tests: {runtimeInputs.Length - runtimeFailed}/{runtimeInputs.Length} passed.");
+
 foreach (var inputPath in inputs)
 {
     var name = Path.GetFileNameWithoutExtension(inputPath);
