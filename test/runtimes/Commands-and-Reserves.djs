@@ -33,6 +33,11 @@ use /deal/core;
         if (runtimeAlias !== 42)
             throw new Error("A custom reserved-word replacement was not applied.");
 
+        reserve please;
+        const please runtimeNoiseValue = 11;
+        if (runtimeNoiseValue !== 11)
+            throw new Error("A custom noise word was not ignored by the parser.");
+
         log.success(`${_test_name} runtime test passed!`);
     } catch (error) {
         log.error(`${_test_name}: ${error.message || error}`);
