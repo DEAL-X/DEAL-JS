@@ -2,7 +2,7 @@ use /deal/query;
 use ./elements;
 
 // Dispatch an event using the target element's own document/window context.
-command actionTrigger(eventName, value, options = {}) {
+command trigger(eventName, value, options = {}) {
     const targets = elements(value);
     const results = [];
     const mouseEvents = /^(click|dblclick|mousedown|mouseup|mouseover|mouseout|mouseenter|mouseleave|mousemove|contextmenu)$/;
@@ -49,7 +49,7 @@ command actionTrigger(eventName, value, options = {}) {
 }
 
 // Native click preserves browser-default behavior for links and form controls.
-command actionClick(value) {
+command click(value) {
     const results = [];
     for (const element of elements(value)) {
         if (element != null && typeof element.click === "function")
@@ -58,25 +58,25 @@ command actionClick(value) {
     return results;
 }
 
-command actionDblclick(value, options) {
-    return actionTrigger("dblclick", value, options);
+command dblclick(value, options) {
+    return trigger("dblclick", value, options);
 }
 
-command actionHover(value, options) {
-    const over = actionTrigger("mouseover", value, options);
-    const entered = actionTrigger("mouseenter", value, options);
+command hover(value, options) {
+    const over = trigger("mouseover", value, options);
+    const entered = trigger("mouseenter", value, options);
     return { over: over, entered: entered };
 }
 
-command actionEnter(value, options) {
-    return actionTrigger("mouseenter", value, options);
+command enter(value, options) {
+    return trigger("mouseenter", value, options);
 }
 
-command actionLeave(value, options) {
-    return actionTrigger("mouseleave", value, options);
+command leave(value, options) {
+    return trigger("mouseleave", value, options);
 }
 
-command actionFocus(value, options) {
+command focus(value, options) {
     const results = [];
     for (const element of elements(value)) {
         if (element != null && typeof element.focus === "function")
@@ -85,7 +85,7 @@ command actionFocus(value, options) {
     return results;
 }
 
-command actionBlur(value) {
+command blur(value) {
     const results = [];
     for (const element of elements(value)) {
         if (element != null && typeof element.blur === "function")
@@ -94,15 +94,15 @@ command actionBlur(value) {
     return results;
 }
 
-command actionChange(value, options) {
-    return actionTrigger("change", value, options);
+command change(value, options) {
+    return trigger("change", value, options);
 }
 
-command actionInput(value, options) {
-    return actionTrigger("input", value, options);
+command input(value, options) {
+    return trigger("input", value, options);
 }
 
-command actionSubmit(value, options) {
+command submit(value, options) {
     const results = [];
     for (const element of elements(value)) {
         if (element == null) continue;
@@ -115,22 +115,10 @@ command actionSubmit(value, options) {
                 ? form.requestSubmit()
                 : form.requestSubmit(element));
         } else if (form != null && typeof form.dispatchEvent === "function") {
-            results.push(...actionTrigger("submit", form, options));
+            results.push(...trigger("submit", form, options));
         } else if (typeof element.dispatchEvent === "function") {
-            results.push(...actionTrigger("submit", element, options));
+            results.push(...trigger("submit", element, options));
         }
     }
     return results;
 }
-
-command #Trigger:start|function:string = (actionTrigger);
-command #Click:start|function:string = (actionClick);
-command #DblClick:start|function:string = (actionDblclick);
-command #Hover:start|function:string = (actionHover);
-command #Enter:start|function:string = (actionEnter);
-command #Leave:start|function:string = (actionLeave);
-command #Focus:start|function:string = (actionFocus);
-command #Blur:start|function:string = (actionBlur);
-command #Change:start|function:string = (actionChange);
-command #Input:start|function:string = (actionInput);
-command #Submit:start|function:string = (actionSubmit);
