@@ -49,6 +49,28 @@ use /deal/query;
         if (!Array.isArray(several) || several.length !== 2)
             throw new Error("ANY did not return an array for multiple matches.");
 
+        const queryRecords = [
+            { a: 2, b: 22, c: 230 },
+            { a: 1, b: 23, c: 301 },
+            { a: 1, b: 21, c: 130 },
+            { a: 4, b: 24, c: 140 }
+        ];
+        const middleValues = queryRecords order by a des, b asc, limit 2, 1;
+        const expectedMiddle = [
+            { a: 2, b: 22, c: 230 },
+            { a: 1, b: 21, c: 130 }
+        ];
+        const filteredAndPaged = queryRecords where a is 1 and b > 2, order by b, limit 1;
+        const largeValues = [7, 5, 1, 3, 6, 5, 9, 1] where > 5;
+        if (JSON.stringify(middleValues) !== JSON.stringify(expectedMiddle) ||
+            filteredAndPaged.length !== 1 || filteredAndPaged[0].b !== 21 ||
+            JSON.stringify(largeValues) !== JSON.stringify([7, 6, 9]))
+            throw new Error("WHERE, ORDER BY, or LIMIT query instructions failed.");
+
+        const regexNames = all (/Ada/ from names);
+        if (regexNames.length !== 2)
+            throw new Error("Regular-expression selectors failed.");
+
         const summary = collect({ Category: "people" }, { Count: people.length });
         if (summary.Category !== "people" || summary.Count !== 3)
             throw new Error("COLLECT did not merge object properties.");
