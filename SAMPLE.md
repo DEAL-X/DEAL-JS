@@ -293,6 +293,8 @@ After `browser.page.close()` closes the current page, the provider waits for the
 
 `select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/query` selector library.
 
+`by` is the core callable-invocation instruction. The contextual words `on`, `to`, `from`, `into`, and `that` are accepted as equivalent invocation introducers: immediately after a callable they open the same argument scope as `by`; in other argument sequences they act as comma separators. This is a contextual alias relationship rather than a global textual reserve: `from` must retain its separate source-delimiter role in `select ... from ...`, and the words must remain ordinary text or identifiers where the surrounding syntax requires them.
+
 ```deal
 Use /deal/core;
 
