@@ -1,7 +1,7 @@
 use /deal/query;
 
 // Resolve a selector, a single element, or an array-like DOM collection.
-command #elements:start(value) {
+command actionElements(value) {
     if (value == null) return [];
     if (typeof value === "string") return all(value);
     if (typeof value.dispatchEvent === "function") return [value];
@@ -25,8 +25,8 @@ command #elements:start(value) {
 }
 
 // Dispatch a DOM event in the element's own document/window context.
-command #trigger:start(eventName, elems, options = {}) {
-    const targets = elements(elems);
+command actionTrigger(eventName, elems, options = {}) {
+    const targets = actionElements(elems);
     const results = [];
     const mouseEvents = /^(click|dblclick|mousedown|mouseup|mouseover|mouseout|mouseenter|mouseleave|mousemove|contextmenu)$/;
     const keyboardEvents = /^(keydown|keyup|keypress)$/;
@@ -73,62 +73,62 @@ command #trigger:start(eventName, elems, options = {}) {
 
 // Use the element's native click method so links, buttons, and form controls
 // perform their browser-default behavior (not merely receive a synthetic event).
-command #click:start() {
+command actionClick() {
     const results = [];
-    for (const element of elements(arguments[0])) {
+    for (const element of actionElements(arguments[0])) {
         if (element != null && typeof element.click === "function")
             results.push(element.click());
     }
     return results;
 }
 
-command #dblclick:start() {
-    return trigger("dblclick", ...arguments);
+command actionDblclick() {
+    return actionTrigger("dblclick", ...arguments);
 }
 
-command #hover:start() {
-    const entered = trigger("mouseenter", ...arguments);
-    const left = trigger("mouseleave", ...arguments);
+command actionHover() {
+    const entered = actionTrigger("mouseenter", ...arguments);
+    const left = actionTrigger("mouseleave", ...arguments);
     return { entered: entered, left: left };
 }
 
-command #enter:start() {
-    return trigger("mouseenter", ...arguments);
+command actionEnter() {
+    return actionTrigger("mouseenter", ...arguments);
 }
 
-command #leave:start() {
-    return trigger("mouseleave", ...arguments);
+command actionLeave() {
+    return actionTrigger("mouseleave", ...arguments);
 }
 
-command #focus:start() {
+command actionFocus() {
     const results = [];
-    for (const element of elements(arguments[0])) {
+    for (const element of actionElements(arguments[0])) {
         if (element != null && typeof element.focus === "function")
             results.push(element.focus());
     }
     return results;
 }
 
-command #blur:start() {
+command actionBlur() {
     const results = [];
-    for (const element of elements(arguments[0])) {
+    for (const element of actionElements(arguments[0])) {
         if (element != null && typeof element.blur === "function")
             results.push(element.blur());
     }
     return results;
 }
 
-command #change:start() {
-    return trigger("change", ...arguments);
+command actionChange() {
+    return actionTrigger("change", ...arguments);
 }
 
-command #input:start() {
-    return trigger("input", ...arguments);
+command actionInput() {
+    return actionTrigger("input", ...arguments);
 }
 
-command #submit:start() {
+command actionSubmit() {
     const results = [];
-    for (const element of elements(arguments[0])) {
+    for (const element of actionElements(arguments[0])) {
         if (element == null) continue;
         const form = element.tagName && String(element.tagName).toLowerCase() === "form"
             ? element
@@ -139,9 +139,9 @@ command #submit:start() {
                 ? form.requestSubmit()
                 : form.requestSubmit(element));
         } else if (form != null && typeof form.dispatchEvent === "function") {
-            results.push(...trigger("submit", form, arguments[1]));
+            results.push(...actionTrigger("submit", form, arguments[1]));
         } else if (typeof element.dispatchEvent === "function") {
-            results.push(...trigger("submit", element, arguments[1]));
+            results.push(...actionTrigger("submit", element, arguments[1]));
         }
     }
     return results;
