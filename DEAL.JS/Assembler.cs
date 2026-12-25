@@ -1731,7 +1731,7 @@ namespace MiMFa.Engine.DEAL.JS
 
             // Built-in suffix instructions (notably DISTINCT BY and ORDER BY)
             // must consume their own BY grammar before generic invocation syntax.
-            if (next?.Is("by") == true)
+            if (next?.Is("by") == true && !IsInsideCallArguments(walker))
                 return AssembleByInvocation(node, walker, GetMemberReceiverName(node, walker));
 
             return base.AssembleSuffixNode(node, walker);
