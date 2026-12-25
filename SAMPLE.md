@@ -64,12 +64,15 @@ The .NET host should set `engine.Resource.ApplicationDirectory` to the applicati
 
 ## 3. Invoke functions and methods with BY
 
-Use `by` to begin an argument list without writing parentheses. Positional and named arguments can be mixed; an empty `by` invokes a member with no arguments.
+Use `by` to begin an argument list without writing parentheses. The core operators module registers `on`, `to`, `from`, `into`, and `that` as contextual aliases of `by`. Immediately after a callable, each word opens its argument scope; in other positions, these words remain ordinary comma separators. Their original spelling is preserved in the syntax nodes so constructs such as `select Name from people` can retain their grammar. Load `/deal/core` to enable the aliases. Positional and named arguments can be mixed; an empty `by` invokes a member with no arguments.
 
 ```deal
+Use /deal/core;
+
 function combine(value, path) => value + path;
 
 Consider result be combine by "data", path: "/test";
+Consider same be combine on "data", path: "/test";
 
 Use /deal/data/file;
 Consider path be Temporary.path("by-example.txt");
