@@ -107,6 +107,15 @@ command Elements.fromData(value, document) {
     } else if (value.children != null) {
         for (let child of elements(value.children, document))
             element.appendChild(child);
+    } else if (value.tag == null && value.tagName == null) {
+        // Preserve otherwise-unrecognized data instead of returning an empty wrapper.
+        try {
+            let output = document.createElement("pre");
+            output.textContent = JSON.stringify(value, null, 2);
+            return output;
+        } catch (error) {
+            element.textContent = String(value);
+        }
     }
 
     return element;
