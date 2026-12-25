@@ -45,9 +45,9 @@ use /deal/data/object;
             throw new Error("Array.distinct or Array.count failed.");
 
         if (Make.normal("  DEAL   JS  ", "NFKCTB") !== "DEAL JS" ||
-            Make.normal("A B\\tC", "b") !== "ABC" ||
-            Make.normal("A B\\nC", "t", "-") !== "A-B-C" ||
-            Make.normal("  A\\tB  \\n C  ", "T") !== "A B\\nC" ||
+            Make.normal("A B\tC", "b") !== "ABC" ||
+            Make.normal("A B\nC", "t", "-") !== "A-B-C" ||
+            Make.normal("  A\tB  \n C  ", "T") !== "A B\nC" ||
             Make.normal("A-1 B_2", "w") !== "- " ||
             Make.normal("A-1 B_2", "W") !== "A1B_2" ||
             Make.normal("A1 B2", "v") !== "A B" ||
