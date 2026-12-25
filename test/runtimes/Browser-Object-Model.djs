@@ -2,6 +2,9 @@
 use /deal/web;
 
 {
+    let _test_name = local.name(".");
+    log.subject(`${_test_name} SMOKE TEST STARTED!`);
+
     browser.page.Load("about:blank");
 
     try {
@@ -44,7 +47,7 @@ use /deal/web;
         delete window.__dealObjectProxySmokeTest;
 
         Print { browserPageCompleted: page.IsCompleted };
-        log success "This smoke test is done successfully!";
+        log.success(`${_test_name} smoke test is done successfully!`);
     }
     finally {
         browser.page.Close();

@@ -1,8 +1,8 @@
 Use /deal/core;
-Use console/handler;
+Use /console/handler;
 
 Handler.folder(
-    application.Engine.Resource.Normalize("./"),
+    "./",
     title: "DEAL.JS Test Outputs",
     unit: "File",
     alwaysPrint: true,

@@ -409,10 +409,10 @@
     <None Update="test\runtimes\..djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="test\runtimes\Named-Mixed-Arguments-Smoke-Test.djs">
+    <None Update="test\runtimes\Named-Mixed-Arguments.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="test\runtimes\Browser-Object-Model-Smoke-Test.djs">
+    <None Update="test\runtimes\Browser-Object-Model.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
 </ItemGroup>
