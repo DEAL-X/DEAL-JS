@@ -40,8 +40,8 @@ Every `.djs` file in `runtimes/` is a separate executable test. The folder's `..
 | `Core-Language.djs` | `Consider`, `For each`, logical aliases, functions, commands, classes, constructors, and exception handling. |
 | `Commands-and-Reserves.djs` | Action, function, and definition commands; case-insensitive delegation; acceptor declarations; and custom reserved-word replacement. |
 | `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
-| `Data-Operations.djs` | `Make` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
-| `Collection-Queries.djs` | `select`, `collect`, `distinct by`, and `all`, `any`, `one` over records and nested paths. |
+| `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
+| `Collection-Queries.djs` | `select`, `collect`, `distinct by`, `where`, `order by`, `limit`, and `all`, `any`, `one` over records, nested paths, and regular expressions. |
 | `File-Resources.djs` | `File`, `Temporary`, and `Local` creation, reading, writing, line/record operations, searching, and cleanup. |
 | `Fetch-Request-Response.djs` | `Headers`, `Request`, `Response`, body-use rules, byte decoding, and abort signals. |
 | `Fetch-Transport.djs` | Synchronous Fetch GET/HEAD transport against a temporary local file, without an external network dependency. |
