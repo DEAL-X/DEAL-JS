@@ -12,22 +12,24 @@
 
 // Select all elements or values matching the specified selector
 // from a document, element, object, array, or iterable.
+use ./select;
+
 command #All:start:string() {
-    let [query, source] = detect_Selector_Arguments(...arguments);
+    let [query, source] = Select.fragment(...arguments);
 
     if (query == null) return source == null ? [] : source;
 
     let qt = typeof query;
 
     if (Array.isArray(query))
-        return select_Path(query, source);
+        return Select.byPath(query, source);
 
     if (query instanceof RegExp)
-        return select_Regex(query, source);
+        return Select.byPattern(query, source);
 
     if (qt === "string") {
-        if (is_XPath(query))
-            return select_XPath(query, source);
+        if (Accept.isXPath(query))
+            return Select.byXPath(query, source);
 
         let sourceLength = source == null ? NaN : Number(source.length);
         let sourceIsArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
@@ -35,16 +37,16 @@ command #All:start:string() {
         let sourceIsDomCollection = sourceIsArrayLike
             && firstSourceItem != null && firstSourceItem.querySelectorAll != null;
         if (source != null && (source.querySelectorAll != null || sourceIsDomCollection))
-            return select_CSS(query, source);
+            return Select.byQuery(query, source);
 
         if (source != null && typeof source === "object"
             && Object.prototype.hasOwnProperty.call(source, query))
             return [source[query]];
 
         if (source != null && typeof source !== "string"
-            && selector_IsIterable(source)) {
+            && Accept.isIterable(source)) {
             let result = [];
-            for (let item of selector_ToArray(source)) {
+            for (let item of Make.arrayTry(source)) {
                 if (item == null) continue;
                 if (typeof item === "object"
                     && Object.prototype.hasOwnProperty.call(item, query)) {
@@ -52,7 +54,7 @@ command #All:start:string() {
                 } else if (typeof item === "string" && item.includes(query)) {
                     result.push(item);
                 } else if (typeof item === "object" && query.includes(".")) {
-                    result.push(...select_Path(query.split("."), item));
+                    result.push(...Select.byPath(query.split("."), item));
                 }
             }
             return result;
@@ -62,13 +64,13 @@ command #All:start:string() {
             return source.includes(query) ? [source] : [];
 
         if (source != null && typeof source === "object" && query.includes("."))
-            return select_Path(query.split("."), source);
+            return Select.byPath(query.split("."), source);
 
         return [];
     }
 
     if (qt === "number") {
-        let items = selector_ToArray(source);
+        let items = Make.arrayTry(source);
         let index = query < 0 ? items.length + query : query;
         return Number.isInteger(index) && index >= 0 && index < items.length
             ? [items[index]]
@@ -76,12 +78,14 @@ command #All:start:string() {
     }
 
     if (qt === "function")
-        return selector_ToCandidates(source).filter(query);
+        return Make.array(source).filter(query);
 
     if (qt === "object" && query != null) {
-        return selector_ToCandidates(source).filter(item =>
-            selector_Matches(item, query));
+        return Make.array(source).filter(item =>
+            Select.matches(query, item));
     }
 
     return [];
 }
+
+command #Select.all:start|function:string = (all);

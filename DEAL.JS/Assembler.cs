@@ -1298,10 +1298,10 @@ namespace MiMFa.Engine.DEAL.JS
                     break;
                 case "select":
                     if (next == null) return new Node();
-                    if (next.Is(TokenType.Keyword) && Engine.GetFunctionCommand("select", next.Token.Value.ToLowerInvariant()) != null)
+                    if (next.Is(TokenType.Keyword) && Engine.GetFunctionCommand("Select", next.Token.Value.ToLowerInvariant()) != null)
                     {
                         string extension = walker.WalkProcedure().Token.Value;
-                        node.Token.Update(TokenType.FunctionKeyword, "select." + extension);
+                        node.Token.Update(TokenType.FunctionKeyword, "Select." + extension);
                         next = walker.ProcedureFront;
                         var extensionArguments = next?.Is("(") == true
                             ? AssembleNode(walker)
@@ -1626,22 +1626,22 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}, {a:11,b:254, c:132}] offset 1, 2 // To get two result from the 1st offset
                     case "offset":
                         MoveToStartProcedure(ref walker);
-                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}map(d=>d).splice");
+                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}.slice");
                         var noffset = TrimmedSequenceAssembleNode(walker);
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
-                                noffset.Count > 1 ? noffset.Children.ToArray() : new[] { noffset }
+                                noffset.Count > 1 ? noffset.Children.Concat(new Node[] { Engine.CreateNode("+", noffset.Children.First()) }).ToArray() : new[] { noffset }
                             )
                         );
 
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}, {a:11,b:254, c:132}] limit 2, 1 // To get two result from the 1st offset
                     case "limit":
                         MoveToStartProcedure(ref walker);
-                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}map(d=>d).splice");
+                        node.Token.Update(TokenType.FunctionKeyword, $"{dot}slice");
                         var nlimit = TrimmedSequenceAssembleNode(walker);
                         return node.Update(NodeType.CallStructure).Add(
                             Engine.CreatePackNode(
-                                nlimit.Count > 1 ? nlimit.Children.Reverse().ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), Engine.CreateNode(",", NodeType.Append, TokenType.DelimiterSymbol), nlimit }
+                                nlimit.Count > 1 ? nlimit.Children.Reverse().Concat(new Node[]{Engine.CreateNode("+", nlimit.Children.Last()) }).ToArray() : new[] { Engine.CreateNode("0", NodeType.Chunk, TokenType.NumberData), Engine.CreateNode(",", NodeType.Append, TokenType.DelimiterSymbol), nlimit }
                             )
                         );
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}]  order by a, b

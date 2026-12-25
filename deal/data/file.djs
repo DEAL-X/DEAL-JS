@@ -63,7 +63,7 @@ command File = class File {
     }
 
     get count() {
-        return Make.array(application.Engine.Resource.GetFileLines(this.path, this.encoding)).length;
+        return Make.arrayForce(application.Engine.Resource.GetFileLines(this.path, this.encoding)).length;
     }
     set count(length) {
         const current = this.count;
@@ -73,7 +73,7 @@ command File = class File {
         } else {
             return application.Engine.Resource.SetFileLines(
                 this.path,
-                Make.array(application.Engine.Resource.GetFileLines(this.path, this.encoding)).slice(0, length),
+                Make.arrayForce(application.Engine.Resource.GetFileLines(this.path, this.encoding)).slice(0, length),
                 this.encoding
             );
         }
@@ -112,7 +112,7 @@ command File = class File {
     set records(values) {
         return application.Engine.Resource.SetFileLines(
             this.path,
-            Make.array(values).map(Make.string),
+            Make.arrayForce(values).map(Make.string),
             this.encoding
         );
     }
@@ -127,7 +127,7 @@ command File = class File {
     set lines(values) {
         return application.Engine.Resource.SetFileLines(
             this.path,
-            Make.array(values).map(value => Make.string(value)),
+            Make.arrayForce(values).map(value => Make.string(value)),
             this.encoding
         );
     }
@@ -212,7 +212,7 @@ command File = class File {
         const textQuery = ((typeof query === "string" && !Accept.isXPath(query)) || query instanceof RegExp);
         const lines = forward
             ? application.Engine.Resource.GetFileLines(this.path, this.encoding)
-            : Make.array(application.Engine.Resource.GetFileLines(this.path, this.encoding)).reverse();
+            : Make.arrayForce(application.Engine.Resource.GetFileLines(this.path, this.encoding)).reverse();
 
         for (const line of lines) {
             if (query === null || query === undefined) {

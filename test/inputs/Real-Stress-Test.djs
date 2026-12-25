@@ -13,7 +13,7 @@
 //     an HTMLDocument, an XMLDocument,
 //     an HTMLElement, or an XMLElement.
 
-function detect_Selector_Arguments() {
+function Select.fragment() {
     if (arguments.length <= 0) return [null, browser.window.document];
 
     let query = arguments[0];
@@ -41,13 +41,13 @@ function detect_Selector_Arguments() {
 }
 
 // Determine whether a string represents an XPath expression.
-Command is_XPath(query) {
+Command Accept.isXPath(query) {
     return typeof query == "string"
         && /^(\.\/|\.\/\/|\/|\/\/|\().*/.test(query);
 }
 
 // Return the XPath matches relative to a document or element.
-Command select_XPath(query, source) {
+Command Select.xpath(query, source) {
     let result = [];
     let root = source;
 
@@ -72,7 +72,7 @@ Command select_XPath(query, source) {
 }
 
 // Select using a CSS selector from a DOM document or element.
-Command select_CSS(query, source) {
+Command Select.byQuery(query, source) {
     if (!source) return [];
 
     if (typeof source.querySelectorAll == "function") {
@@ -83,7 +83,7 @@ Command select_CSS(query, source) {
 }
 
 // Resolve a property or index path through objects and arrays.
-Command select_Path(path, source) {
+Command Select.byPath(path, source) {
     let current = [source];
 
     for (let part of path) {
@@ -131,7 +131,7 @@ Command select_Path(path, source) {
 
 // Match a regular expression against strings, object keys,
 // or values contained in arrays and iterable objects.
-Command select_Regex(pattern, source) {
+Command Select.byPattern(pattern, source) {
     let result = [];
     let values = source != null
         && typeof source != "string"
@@ -167,7 +167,7 @@ Command select_Regex(pattern, source) {
 // Select all elements or values matching the specified selector
 // from a document, element, object, array, or iterable.
 Command #all::string() {
-    let [query, source] = detect_Selector_Arguments(...arguments);
+    let [query, source] = Select.fragment(...arguments);
 
     if (query == null) return source;
 
@@ -176,13 +176,13 @@ Command #all::string() {
 
     if (Array.isArray(query)) {
         // A location/path is sent.
-        result = select_Path(query, source);
+        result = Select.byPath(query, source);
     } else if (qt == "string") {
-        if (is_XPath(query)) {
-            result = select_XPath(query, source);
+        if (Accept.isXPath(query)) {
+            result = Select.xpath(query, source);
         } else if (source
             && typeof source.querySelectorAll == "function") {
-            result = select_CSS(query, source);
+            result = Select.byQuery(query, source);
         } else if (source != null
             && typeof source == "object"
             && Object.prototype.hasOwnProperty.call(source, query)) {
@@ -214,7 +214,7 @@ Command #all::string() {
         }
     } else if (query instanceof RegExp) {
         // A regular-expression selector is sent.
-        result = select_Regex(query, source);
+        result = Select.byPattern(query, source);
     }
 
     return result;
@@ -223,7 +223,7 @@ Command #all::string() {
 // Select the first matching element or value.
 // Return null when no match exists.
 Command #one::string() {
-    let [query, source] = detect_Selector_Arguments(...arguments);
+    let [query, source] = Select.fragment(...arguments);
 
     if (query == null) return source;
 
@@ -235,7 +235,7 @@ Command #one::string() {
 // Return the single value when exactly one match exists;
 // otherwise return the result array.
 Command #any::string() {
-    let [query, source] = detect_Selector_Arguments(...arguments);
+    let [query, source] = Select.fragment(...arguments);
 
     if (query == null) return source;
 

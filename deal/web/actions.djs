@@ -1,7 +1,7 @@
 use /deal/query;
 
 // Resolve a selector, a single element, or an array-like DOM collection.
-function action_Elements(value) {
+function elements(value) {
     if (value == null) return [];
     if (typeof value === "string") return all(value);
     if (typeof value.dispatchEvent === "function") return [value];
@@ -26,8 +26,8 @@ function action_Elements(value) {
 
 // Dispatch a DOM event in the element's own document/window context.
 // This avoids relying on host-side Element constructors or cross-context instanceof.
-command trigger(eventName, elements, options = {}) {
-    const targets = action_Elements(elements);
+command trigger(eventName, elems, options = {}) {
+    const targets = elements(elems);
     const results = [];
     const mouseEvents = /^(click|dblclick|mousedown|mouseup|mouseover|mouseout|mouseenter|mouseleave|mousemove|contextmenu)$/;
     const keyboardEvents = /^(keydown|keyup|keypress)$/;
@@ -74,7 +74,7 @@ command trigger(eventName, elements, options = {}) {
 
 command click() {
     const results = [];
-    for (const element of action_Elements(arguments[0])) {
+    for (const element of elements(arguments[0])) {
         if (element != null && typeof element.click === "function")
             results.push(element.click());
     }
@@ -101,7 +101,7 @@ command leave() {
 
 command focus() {
     const results = [];
-    for (const element of action_Elements(arguments[0])) {
+    for (const element of elements(arguments[0])) {
         if (element != null && typeof element.focus === "function")
             results.push(element.focus());
     }
@@ -110,7 +110,7 @@ command focus() {
 
 command blur() {
     const results = [];
-    for (const element of action_Elements(arguments[0])) {
+    for (const element of elements(arguments[0])) {
         if (element != null && typeof element.blur === "function")
             results.push(element.blur());
     }
@@ -127,7 +127,7 @@ command input() {
 
 command submit() {
     const results = [];
-    for (const element of action_Elements(arguments[0])) {
+    for (const element of elements(arguments[0])) {
         if (element == null) continue;
         const form = element.tagName && String(element.tagName).toLowerCase() === "form"
             ? element

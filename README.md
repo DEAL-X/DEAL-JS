@@ -455,7 +455,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
     It will compile to:
     ```js
-    js-array.splice(js-number, js-count)
+    js-array.slice(js-number, js-count + js-number)
     ```
 * To distinct a collection by value:
     ```ts
