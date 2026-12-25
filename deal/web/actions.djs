@@ -150,14 +150,14 @@ command submit() {
 // Register natural-language DEAL instructions. The function aliases above
 // are implementation helpers; these declarations make the verbs executable
 // as DEAL commands such as: click on one a#pnnext.
-command #Trigger:start|function:string = (trigger);
-command #Click:start|function:string = (click);
-command #DblClick:start|function:string = (dblclick);
-command #Hover:start|function:string = (hover);
-command #Enter:start|function:string = (enter);
-command #Leave:start|function:string = (leave);
-command #Focus:start|function:string = (focus);
-command #Blur:start|function:string = (blur);
-command #Change:start|function:string = (change);
-command #Input:start|function:string = (input);
-command #Submit:start|function:string = (submit);
+command #Trigger:start () { return trigger(...arguments); }
+command #Click:start () { return click(...arguments); }
+command #DblClick:start () { return dblclick(...arguments); }
+command #Hover:start () { return hover(...arguments); }
+command #Enter:start () { return enter(...arguments); }
+command #Leave:start () { return leave(...arguments); }
+command #Focus:start () { return focus(...arguments); }
+command #Blur:start () { return blur(...arguments); }
+command #Change:start () { return change(...arguments); }
+command #Input:start () { return input(...arguments); }
+command #Submit:start () { return submit(...arguments); }
