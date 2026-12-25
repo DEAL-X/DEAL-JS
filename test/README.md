@@ -43,6 +43,8 @@ Every `.djs` file in `runtimes/` is a separate executable test. The folder's `..
 | `Collection-Queries.djs` | `select`, `collect`, `distinct by`, and `all`, `any`, `one` over records and nested paths. |
 | `File-Resources.djs` | `File`, `Temporary`, and `Local` creation, reading, writing, line/record operations, searching, and cleanup. |
 | `Fetch-Request-Response.djs` | `Headers`, `Request`, `Response`, body-use rules, byte decoding, and abort signals. |
+| `Fetch-Transport.djs` | Synchronous Fetch GET/HEAD transport against a temporary local file, without an external network dependency. |
+| `Async-Workflows.djs` | `WILL` Promise continuations and `STAY` waiting for a host .NET Task. |
 | `Web-Elements-Actions.djs` | DOM-backed selectors, `Elements` conversion, event dispatch, and click/focus/input/change actions. |
 | `Browser-Object-Model.djs` | Native `window`/`document` proxy access, nested properties, indexed collections, assignments, and page cleanup. |
 | `Browser-Navigation.djs` | `BrowserPage` lifecycle, `BrowserPages`, activation, readiness properties, and chainable navigation. |
