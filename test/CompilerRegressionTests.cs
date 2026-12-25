@@ -33,7 +33,6 @@ try
     RunNestedUseResolutionTests();
     Console.WriteLine("Nested source-relative USE regression tests: PASS");
     engine.Resource.ApplicationDirectory = root;
-    engine.Resource.CurrentDirectory = root;
     var rootImportOutput = engine.Compile("use /deal/core;", null)?.Content ?? string.Empty;
     if (!rootImportOutput.Contains("Used", StringComparison.Ordinal))
         throw new InvalidOperationException("The compiler did not load a slash-prefixed application-root module address.");
@@ -140,7 +139,6 @@ foreach (var runtimePath in runtimeInputs)
     try
     {
         engine.Logs.Clear();
-        engine.Resource.CurrentDirectory = root;
         var runtimeOutput = engine.Compile(File.ReadAllText(runtimePath), runtimePath);
         if (engine.Errors.Any() || runtimeOutput == null || string.IsNullOrWhiteSpace(runtimeOutput.Content))
             throw new InvalidOperationException("Runtime source did not compile: " + string.Join(" | ", engine.Errors));
@@ -171,7 +169,6 @@ foreach (var inputPath in inputs)
     try
     {
         engine.Logs.Clear();
-        engine.Resource.CurrentDirectory = root;
         var output = engine.Compile(File.ReadAllText(inputPath), null);
         File.WriteAllText(outputPath, output?.Content ?? string.Empty);
 
