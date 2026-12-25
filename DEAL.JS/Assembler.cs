@@ -646,7 +646,8 @@ namespace MiMFa.Engine.DEAL.JS
                     MoveToStartProcedure(ref walker);
                     next = walker.ProcedureFront;
                     next2 = walker.ProcedureAfter;
-                    if (next?.Is(TokenType.Keyword) == true && Engine.IsDelimiters(next2))
+                    if (next == null) return node;
+                    if (next.Is(TokenType.Keyword) && Engine.IsDelimiters(next2))
                         return node.AddRange(
                                 Engine.CreatePackNode(TrimmedCompactAssembleNode(walker)),
                                 Engine.CreateBlockNode(NormalSectionAssembleNode(MoveToStartProcedure(ref walker))),
@@ -1368,6 +1369,7 @@ namespace MiMFa.Engine.DEAL.JS
                     MoveToStartProcedure(ref walker);
                     next = walker.ProcedureFront;
                     next2 = walker.ProcedureAfter;
+                    if (next == null) return new Node();
                     if (next.Is("("))
                         return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
                     else if (next.Is(TokenType.Keyword) && (Engine.IsDelimiters(next2) || Engine.IsComplementors(next2) || Engine.IsOrganizers(next2)))
@@ -1567,6 +1569,7 @@ namespace MiMFa.Engine.DEAL.JS
                             next = walker.ProcedureFront;
                             next2 = walker.ProcedureAfter;
                         }
+                        if (next == null) return new Node();
                         if (next.Is("("))
                             return node.Update(NodeType.CallStructure).Add(AssembleNode(walker));
                         else if (next.Is(TokenType.Keyword) && (next2 == null || Engine.IsSeparators(next2) || Engine.IsComplementors(next2) || Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2)))
