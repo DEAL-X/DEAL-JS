@@ -1036,7 +1036,8 @@ namespace MiMFa.Engine.DEAL.JS
                     return callable?.Is(
                         TokenType.FunctionKeyword,
                         TokenType.IdentifierKeyword,
-                        TokenType.NamespaceKeyword
+                        TokenType.NamespaceKeyword,
+                        TokenType.Keyword
                     ) == true;
                 }
 
