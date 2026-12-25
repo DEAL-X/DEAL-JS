@@ -14,7 +14,7 @@ namespace MiMFa.Engine.DEAL.JS
         public int LastIndex { get; set; } = -1;
         private bool IsSelectProjection { get; set; }
         private int ByArgumentSwitch { get; set; }
-        private static readonly string[] ByInstructionWords = { "by", "on", "to", "from", "into", "that" };
+
 
         public int BreakSectionSwitch { get; set; } = 0;
         public int BreakSequenceSwitch { get; set; } = 0;
@@ -1011,7 +1011,7 @@ namespace MiMFa.Engine.DEAL.JS
             var metadataNameNode = Engine.CreateNode(string.IsNullOrWhiteSpace(metadataName)? metadataName : $"\"{metadataName}\"", TokenType.StringData);
             return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
-        private static bool IsByInstruction(Node node) => node != null && node.Is(ByInstructionWords);
+        private bool IsByInstruction(Node node) => Engine?.IsInvocationInstruction(node) == true;
 
         private Node AssembleByInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
         {
