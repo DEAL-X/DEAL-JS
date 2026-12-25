@@ -810,7 +810,7 @@ namespace MiMFa.Engine.DEAL.JS
 
             // The canonical BY token immediately after a callable starts its
             // argument list, including an empty one.
-            if (next?.Is("by") == true)
+            if (!IsSelectProjection && next?.Is("by") == true)
                 return AssembleByInvocation(
                     node,
                     walker,
