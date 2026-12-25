@@ -15,11 +15,11 @@ use /deal/core;
             promiseValue = argument;
         end;
         otherwise begin:
-            Log.error(its);
+            log.error(its);
         end;
         anyway begin:
             if (promiseValue === "DEAL")
-                Log.success(`${_test_name} WILL Promise continuation passed!`);
+                log.success(`${_test_name} WILL Promise continuation passed!`);
             else
                 Log.error(`${_test_name} WILL Promise continuation did not produce the expected value.`);
         end;
