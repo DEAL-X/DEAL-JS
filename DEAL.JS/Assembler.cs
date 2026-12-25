@@ -808,11 +808,13 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
                 Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
 
-            // BY immediately after a callable starts an argument list. Inside
-            // an already-open call, however, it is an argument separator (for
-            // example: all(person => person.Active from people)).
-            bool isInsideCall = NodesStack.Skip(1).FirstOrDefault()?.Is(NodeType.CallStructure) == true;
-            if (!IsSelectProjection && !isInsideCall && next?.Is("by") == true)
+            // BY immediately after a callable starts an argument list. In
+            // collection-query calls, BY is also the normalized FROM separator,
+            // including after an inline predicate (all(person => person.Active from people)).
+            bool isInsideQueryCall = NodesStack.Skip(1).Any(parent =>
+                parent?.Is(NodeType.CallStructure) == true &&
+                parent.Token?.Is("all", "any", "one", "select", "collect", "distinct") == true);
+            if (!IsSelectProjection && !isInsideQueryCall && next?.Is("by") == true)
                 return AssembleByInvocation(
                     node,
                     walker,
