@@ -18,6 +18,10 @@ use /deal/core;
         if (!(true and !false) || !(false or true))
             throw new Error("DEAL logical aliases AND/OR did not compile correctly.");
 
+        const withValues = [1 with 2 with 3];
+        if (JSON.stringify(withValues) !== "[1,2,3]")
+            throw new Error("The WITH comma alias did not separate values.");
+
         function multiply(value, factor = 2) => value * factor;
         if (multiply(4) !== 8 || multiply(4, 3) !== 12)
             throw new Error("Function declarations or default parameters failed.");
