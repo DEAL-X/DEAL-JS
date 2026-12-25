@@ -1,7 +1,7 @@
 use /deal/query;
 
 // Resolve a selector, a single element, or an array-like DOM collection.
-function elements(value) {
+command #elements:start(value) {
     if (value == null) return [];
     if (typeof value === "string") return all(value);
     if (typeof value.dispatchEvent === "function") return [value];
@@ -25,7 +25,7 @@ function elements(value) {
 }
 
 // Dispatch a DOM event in the element's own document/window context.
-command trigger(eventName, elems, options = {}) {
+command #trigger:start(eventName, elems, options = {}) {
     const targets = elements(elems);
     const results = [];
     const mouseEvents = /^(click|dblclick|mousedown|mouseup|mouseover|mouseout|mouseenter|mouseleave|mousemove|contextmenu)$/;
@@ -73,7 +73,7 @@ command trigger(eventName, elems, options = {}) {
 
 // Use the element's native click method so links, buttons, and form controls
 // perform their browser-default behavior (not merely receive a synthetic event).
-command click() {
+command #click:start() {
     const results = [];
     for (const element of elements(arguments[0])) {
         if (element != null && typeof element.click === "function")
@@ -82,25 +82,25 @@ command click() {
     return results;
 }
 
-command dblclick() {
+command #dblclick:start() {
     return trigger("dblclick", ...arguments);
 }
 
-command hover() {
+command #hover:start() {
     const entered = trigger("mouseenter", ...arguments);
     const left = trigger("mouseleave", ...arguments);
     return { entered: entered, left: left };
 }
 
-command enter() {
+command #enter:start() {
     return trigger("mouseenter", ...arguments);
 }
 
-command leave() {
+command #leave:start() {
     return trigger("mouseleave", ...arguments);
 }
 
-command focus() {
+command #focus:start() {
     const results = [];
     for (const element of elements(arguments[0])) {
         if (element != null && typeof element.focus === "function")
@@ -109,7 +109,7 @@ command focus() {
     return results;
 }
 
-command blur() {
+command #blur:start() {
     const results = [];
     for (const element of elements(arguments[0])) {
         if (element != null && typeof element.blur === "function")
@@ -118,15 +118,15 @@ command blur() {
     return results;
 }
 
-command change() {
+command #change:start() {
     return trigger("change", ...arguments);
 }
 
-command input() {
+command #input:start() {
     return trigger("input", ...arguments);
 }
 
-command submit() {
+command #submit:start() {
     const results = [];
     for (const element of elements(arguments[0])) {
         if (element == null) continue;
@@ -146,18 +146,3 @@ command submit() {
     }
     return results;
 }
-
-// Register natural-language DEAL instructions. The function aliases above
-// are implementation helpers; these declarations make the verbs executable
-// as DEAL commands such as: click on one a#pnnext.
-command #Trigger:start () { return trigger(...arguments); }
-command #Click:start () { return click(...arguments); }
-command #DblClick:start () { return dblclick(...arguments); }
-command #Hover:start () { return hover(...arguments); }
-command #Enter:start () { return enter(...arguments); }
-command #Leave:start () { return leave(...arguments); }
-command #Focus:start () { return focus(...arguments); }
-command #Blur:start () { return blur(...arguments); }
-command #Change:start () { return change(...arguments); }
-command #Input:start () { return input(...arguments); }
-command #Submit:start () { return submit(...arguments); }
