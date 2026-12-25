@@ -138,10 +138,11 @@ foreach (var runtimePath in runtimeInputs)
     Console.Write($"[runtime:{runtimeName}] ");
     try
     {
-        engine.Logs.Clear();
-        var runtimeOutput = engine.Compile(File.ReadAllText(runtimePath), runtimePath);
-        if (engine.Errors.Any() || runtimeOutput == null || string.IsNullOrWhiteSpace(runtimeOutput.Content))
-            throw new InvalidOperationException("Runtime source did not compile: " + string.Join(" | ", engine.Errors));
+        using var runtimeEngine = new Engine();
+        runtimeEngine.Resource.ApplicationDirectory = root;
+        var runtimeOutput = runtimeEngine.Compile(File.ReadAllText(runtimePath), runtimePath);
+        if (runtimeEngine.Errors.Any() || runtimeOutput == null || string.IsNullOrWhiteSpace(runtimeOutput.Content))
+            throw new InvalidOperationException("Runtime source did not compile: " + string.Join(" | ", runtimeEngine.Errors));
 
         Console.WriteLine("COMPILE PASS");
     }
