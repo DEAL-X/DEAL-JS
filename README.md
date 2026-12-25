@@ -174,7 +174,7 @@ DEAL follows **five** main principles:
 
 ## BY invocation instruction
 
-The reserved DEAL instruction `by` explicitly starts an invocation argument list. It supports positional arguments, named arguments, constructors, and empty method calls without requiring JavaScript parentheses:
+The reserved DEAL instruction `by` is the canonical way to start an invocation argument list. The core operators module registers `on`, `to`, `from`, `into`, and `that` as contextual aliases: immediately after a callable they open the same argument scope, while elsewhere they remain comma separators. Their original spelling is preserved through parsing so grammar-specific uses such as `from` in `select Name from people` remain distinguishable. Load `/deal/core` to register these aliases. The instruction supports positional arguments, named arguments, constructors, and empty method calls without requiring JavaScript parentheses:
 
 ```deal
 // Constructor invocation: compile to new File(path, "utf8").
