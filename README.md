@@ -83,7 +83,7 @@ DEAL follows **five** main principles:
 
     End;
     ```
-    * It will compile to the pure JavaScript code below:
+    * It will compile to standard JavaScript output:
     ```js
     // Used multiple libraries from "deal"
 
@@ -989,3 +989,8 @@ The `limit count, offset` form is useful for paging. `order by` accepts multiple
 - **Browser and network:** `load`, `go`, browser.window objects, and `fetch`.
 
 The tutorials are DEAL-first: ordinary JavaScript is retained only where it demonstrates intentional interoperability with the host runtime.
+
+
+### Query mutation status
+
+The `INSERT`, `UPDATE`, and `DELETE` query modules currently contain compatibility entrypoints and TODO scaffolding only. Their mutation implementations and `.all`/`.one`/`.any` variants are not implemented yet, so they are not included in the supported runtime capability matrix. The implemented collection operations are filtering (`where`), sorting (`order by`), paging (`limit`), projection (`select`), aggregation (`collect`), duplicate removal (`distinct`), and the `all`/`any`/`one` selectors.
