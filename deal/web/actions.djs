@@ -25,7 +25,6 @@ function elements(value) {
 }
 
 // Dispatch a DOM event in the element's own document/window context.
-// This avoids relying on host-side Element constructors or cross-context instanceof.
 command trigger(eventName, elems, options = {}) {
     const targets = elements(elems);
     const results = [];
@@ -40,14 +39,13 @@ command trigger(eventName, elems, options = {}) {
         const view = document && document.defaultView;
         if (view == null) continue;
 
-        const defaults = {
+        const settings = Object.assign({
             bubbles: !/^(focus|blur|mouseenter|mouseleave)$/.test(eventName),
             cancelable: true,
             composed: true
-        };
-        const settings = Object.assign(defaults, options || {});
-        let event;
-        let EventType = mouseEvents.test(eventName)
+        }, options || {});
+
+        const EventType = mouseEvents.test(eventName)
             ? view.MouseEvent
             : keyboardEvents.test(eventName)
                 ? view.KeyboardEvent
@@ -59,6 +57,7 @@ command trigger(eventName, elems, options = {}) {
                             ? view.Event
                             : view.CustomEvent;
 
+        let event;
         if (typeof EventType === "function") {
             event = new EventType(eventName, settings);
         } else {
@@ -72,6 +71,8 @@ command trigger(eventName, elems, options = {}) {
     return results;
 }
 
+// Use the element's native click method so links, buttons, and form controls
+// perform their browser-default behavior (not merely receive a synthetic event).
 command click() {
     const results = [];
     for (const element of elements(arguments[0])) {
@@ -145,3 +146,18 @@ command submit() {
     }
     return results;
 }
+
+// Register natural-language DEAL instructions. The function aliases above
+// are implementation helpers; these declarations make the verbs executable
+// as DEAL commands such as: click on one a#pnnext.
+command #Trigger:start|function:string = (trigger);
+command #Click:start|function:string = (click);
+command #DblClick:start|function:string = (dblclick);
+command #Hover:start|function:string = (hover);
+command #Enter:start|function:string = (enter);
+command #Leave:start|function:string = (leave);
+command #Focus:start|function:string = (focus);
+command #Blur:start|function:string = (blur);
+command #Change:start|function:string = (change);
+command #Input:start|function:string = (input);
+command #Submit:start|function:string = (submit);
