@@ -157,6 +157,15 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override IEnumerable<Node> ParseSymbolToken(Token token, TokenWalker walker)
         {
+            // Preserve registered BY words as distinct delimiter nodes. Their token
+            // values are intentionally not rewritten here: the assembler needs the
+            // original word to distinguish invocation position from separator use.
+            if (Engine?.IsInvocationInstruction(token.Value) == true)
+            {
+                yield return new Node(token, NodeType.Append);
+                yield break;
+            }
+
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
             var next2 = walker.PeekProcedure(1);
