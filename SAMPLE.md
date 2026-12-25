@@ -64,7 +64,7 @@ The .NET host should set `engine.Resource.ApplicationDirectory` to the applicati
 
 ## 3. Invoke functions and methods with BY
 
-Use `by` to begin an argument list without writing parentheses. The core operators module registers `on`, `to`, `from`, `into`, and `that` as contextual aliases of `by`. Immediately after a callable, each word opens its argument scope; in other positions, these words remain ordinary comma separators. Their original spelling is preserved in the syntax nodes so constructs such as `select Name from people` can retain their grammar. Load `/deal/core` to enable the aliases. Positional and named arguments can be mixed; an empty `by` invokes a member with no arguments.
+Use `by` to begin an argument list without writing parentheses. The core operators module reserves `on`, `to`, `from`, `into`, and `that` as aliases of `by`. The tokenizer normalizes every alias to `by` before parsing, so the parser and assembler only need to handle the canonical instruction. For example, `select Name from people` is internally processed as `select Name by people`. Load `/deal/core` to enable the aliases. Positional and named arguments can be mixed; an empty `by` invokes a member with no arguments.
 
 ```deal
 Use /deal/core;
@@ -296,7 +296,7 @@ After `browser.page.close()` closes the current page, the provider waits for the
 
 `select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/query` selector library.
 
-`by` is the core callable-invocation instruction. The contextual words `on`, `to`, `from`, `into`, and `that` are accepted as equivalent invocation introducers: immediately after a callable they open the same argument scope as `by`; in other argument sequences they act as comma separators. This is a contextual alias relationship rather than a global textual reserve: `from` must retain its separate source-delimiter role in `select ... from ...`, and the words must remain ordinary text or identifiers where the surrounding syntax requires them.
+`by` is the core invocation instruction. The core operators module reserves `on`, `to`, `from`, `into`, and `that` as direct aliases of `by`. The tokenizer rewrites these words before parsing, including in other instructions that use them as grammatical separators. Thus `select ... from ...`, `insert ... into ...`, and `delete ... from ...` retain their user-facing syntax while the compiler internally handles `by`.
 
 ```deal
 Use /deal/core;
@@ -318,7 +318,7 @@ Consider uniquePeople be people distinct by Name, Language;
 Consider summary be collect({ Category: "people" }, { Count: people.length });
 ```
 
-Bare identifiers before `from` are compiled as property-name strings. `AS` assigns an output key while retaining the original property as the source field (for example, `select Name as Person, Language as Dialect from people`). The expression after `from` remains the source argument. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
+Bare identifiers before `from` are compiled as property-name strings. `AS` assigns an output key while retaining the original property as the source field (for example, `select Name as Person, Language as Dialect from people`). The expression after `from` remains the source argument; internally, the `from` delimiter has already been normalized to `by`. Quoted selectors and the existing array, object-mapping, and function projection forms remain supported.
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/query/select`.
 
