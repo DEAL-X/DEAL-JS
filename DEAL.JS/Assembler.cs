@@ -1559,7 +1559,7 @@ namespace MiMFa.Engine.DEAL.JS
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}catch");
                         else if (node.Token.Is("anyway"))
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}finally");
-                        else if (NodesStack.ElementAtOrDefault(1).Is("if", "for", "while", "switch", "function", "command", "def") == true)
+                        else if (NodesStack.ElementAtOrDefault(1)?.Is("if", "for", "while", "switch", "function", "command", "def") == true)
                             return TrimmedCompactAssembleNode(walker.Move(1));
                         else node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
                         if (next == null) return new Node();
