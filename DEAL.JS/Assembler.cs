@@ -695,9 +695,10 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override Node AssembleSymbolNode(Node node, NodeWalker walker)
         {
-            // FROM is kept distinct until the built-in SELECT parser consumes it.
-            // Other instructions still receive the equivalent comma separator.
-            if (node.Is("from") || node.Is("by"))
+            // These contextual prepositions are kept distinct through tokenization.
+            // Invocation-position prepositions open a call's argument scope; elsewhere
+            // they are normalized to ordinary comma separators.
+            if (node.Is("from", "by", "on", "to", "into", "that"))
                 return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
 
             var before = walker.ProcedureBefore;
@@ -808,9 +809,10 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
                 Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
 
-            // BY explicitly starts an invocation argument list, including an empty one.
-            if (next?.Is("by") == true)
-                return AssembleByInvocation(
+            // Any supported preposition immediately after a callable starts its
+            // argument list, including an empty one.
+            if (next?.Is("by", "on", "to", "from", "into", "that") == true)
+                return AssemblePrepositionInvocation(
                     node,
                     walker,
                     GetMemberReceiverName(node, walker),
@@ -1008,10 +1010,10 @@ namespace MiMFa.Engine.DEAL.JS
             var metadataNameNode = Engine.CreateNode(string.IsNullOrWhiteSpace(metadataName)? metadataName : $"\"{metadataName}\"", TokenType.StringData);
             return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
-        private Node AssembleByInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
+        private Node AssemblePrepositionInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
         {
-            // BY is a delimiter token, but the first argument may be a literal.
-            // Advance exactly one raw token so separator trimming cannot skip it.
+            // The preposition is a delimiter token, but the first argument may be a
+            // literal. Advance exactly one raw token so separator trimming cannot skip it.
             var argumentStart = walker.Peek(1);
             walker.Move(1);
             Node argumentList;
@@ -1694,7 +1696,7 @@ namespace MiMFa.Engine.DEAL.JS
             // Built-in suffix instructions (notably DISTINCT BY and ORDER BY)
             // must consume their own BY grammar before generic invocation syntax.
             if (next?.Is("by") == true)
-                return AssembleByInvocation(node, walker, GetMemberReceiverName(node, walker));
+                return AssemblePrepositionInvocation(node, walker, GetMemberReceiverName(node, walker));
 
             return base.AssembleSuffixNode(node, walker);
         }
