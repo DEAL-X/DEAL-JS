@@ -14,6 +14,7 @@ namespace MiMFa.Engine.DEAL.JS
         public int LastIndex { get; set; } = -1;
         private bool IsSelectProjection { get; set; }
         private int ByArgumentSwitch { get; set; }
+        private static readonly string[] ByInstructionWords = { "by", "on", "to", "from", "into", "that" };
 
         public int BreakSectionSwitch { get; set; } = 0;
         public int BreakSequenceSwitch { get; set; } = 0;
@@ -698,7 +699,7 @@ namespace MiMFa.Engine.DEAL.JS
             // These contextual prepositions are kept distinct through tokenization.
             // Invocation-position prepositions open a call's argument scope; elsewhere
             // they are normalized to ordinary comma separators.
-            if (node.Is("from", "by", "on", "to", "into", "that"))
+            if (IsByInstruction(node))
                 return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
 
             var before = walker.ProcedureBefore;
@@ -811,8 +812,8 @@ namespace MiMFa.Engine.DEAL.JS
 
             // Any supported preposition immediately after a callable starts its
             // argument list, including an empty one.
-            if (next?.Is("by", "on", "to", "from", "into", "that") == true)
-                return AssemblePrepositionInvocation(
+            if (IsByInstruction(next))
+                return AssembleByInvocation(
                     node,
                     walker,
                     GetMemberReceiverName(node, walker),
@@ -1010,7 +1011,9 @@ namespace MiMFa.Engine.DEAL.JS
             var metadataNameNode = Engine.CreateNode(string.IsNullOrWhiteSpace(metadataName)? metadataName : $"\"{metadataName}\"", TokenType.StringData);
             return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
-        private Node AssemblePrepositionInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
+        private static bool IsByInstruction(Node node) => node != null && node.Is(ByInstructionWords);
+
+        private Node AssembleByInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
         {
             // The preposition is a delimiter token, but the first argument may be a
             // literal. Advance exactly one raw token so separator trimming cannot skip it.
