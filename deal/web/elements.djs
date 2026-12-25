@@ -116,19 +116,28 @@ command Elements.fromData(value, document) {
 // Inputs may be elements, CSS selectors, HTML markup, documents, collections,
 // or plain data values/descriptors that can be represented as HTML.
 command elements(value, source) {
-    let document = source == null
-        ? Elements.document()
-        : source.nodeType === 9 ? source
-        : source.ownerDocument || Elements.document();
+    let root = source == null ? Elements.document() : source;
+    let document = root == null ? Elements.document()
+        : root.nodeType === 9 ? root
+        : root.ownerDocument || Elements.document();
 
     if (value == null) return [];
 
     if (Elements.isElement(value)) return [value];
 
     if (value.nodeType === 9) {
-        let root = value.documentElement || value.body;
-        return root != null ? [root] : [];
+        let documentRoot = value.documentElement || value.body;
+        return documentRoot != null ? [documentRoot] : [];
     }
+
+    if (value.nodeType === 3 || value.nodeType === 4) {
+        let text = document != null ? document.createElement("span") : null;
+        if (text != null) text.textContent = value.textContent || value.nodeValue || "";
+        return text != null ? [text] : [];
+    }
+
+    if (value.nodeType === 11 && value.children != null)
+        return Array.from(value.children);
 
     if (typeof value === "string") {
         let markup = /^\s*</.test(value) && />\s*$/.test(value);
@@ -136,7 +145,7 @@ command elements(value, source) {
 
         if (document != null && typeof document.querySelectorAll === "function") {
             try {
-                let matches = all(value, document);
+                let matches = all(value, root);
                 if (matches != null && matches.length > 0) return Make.arrayTry(matches);
             } catch (error) {
                 // A non-selector string is treated as text data below.
@@ -149,15 +158,12 @@ command elements(value, source) {
     if (Elements.isCollection(value)) {
         let result = [];
         for (let item of Make.arrayTry(value)) {
-            for (let element of elements(item, document)) {
+            for (let element of elements(item, root)) {
                 if (result.indexOf(element) < 0) result.push(element);
             }
         }
         return result;
     }
-
-    if (value.nodeType === 11 && value.children != null)
-        return Array.from(value.children);
 
     let element = Elements.fromData(value, document);
     return element == null ? [] : [element];
