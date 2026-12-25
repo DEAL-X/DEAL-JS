@@ -1,5 +1,6 @@
 // Data runtime test: Make conversions, byte/base64 helpers, normalization, and object operations.
 use /deal/make;
+use /deal/data/array;
 use /deal/data/object;
 
 {
@@ -30,6 +31,14 @@ use /deal/data/object;
 
         if (Make.int("42") !== 42 || Make.float("2.5") !== 2.5)
             throw new Error("Numeric conversion helpers failed.");
+
+        const parsedIntegers = Array.parseInt(["4", "5", "6"]);
+        if (parsedIntegers.length !== 3 || parsedIntegers[0] !== 4 || parsedIntegers[2] !== 6)
+            throw new Error("Array.parseInt did not convert a nested collection.");
+
+        const distinctValues = Array.distinct([1, 1, 2, 2, 3]);
+        if (distinctValues.length !== 3 || Array.count([1, 2, 3]) !== 3)
+            throw new Error("Array.distinct or Array.count failed.");
 
         if (Make.normal("  DEAL   JS  ", "NFKCTB") !== "DEAL JS")
             throw new Error("Make.normal did not normalize whitespace.");
