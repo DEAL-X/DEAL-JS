@@ -21,6 +21,10 @@ use /deal/query;
             firstItem == null || firstItem.innerText !== "One" || items.length !== 2)
             throw new Error("CSS all/one selection against the browser document failed.");
 
+        const xpathHeadings = all("//h1", document);
+        if (xpathHeadings.length !== 1 || xpathHeadings[0].innerText !== "DEAL Runtime")
+            throw new Error("XPath selection against the browser document failed.");
+
         const created = Elements({ tag: "button", id: "deal-action", text: "Run" });
         if (created.length !== 1 || created[0].id !== "deal-action")
             throw new Error("Elements did not convert a data descriptor into an HTML element.");
