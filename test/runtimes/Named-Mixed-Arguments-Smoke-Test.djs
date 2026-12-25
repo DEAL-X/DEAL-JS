@@ -41,8 +41,13 @@ use /deal/core;
     // BY starts an invocation without requiring parentheses. Positional and named
     // arguments share the same DEAL.invoke normalization as parenthesized calls.
     function join(value, path = "") => value + path;
-    if ((join by "data", path: "/test") !== "data/test")
-        throw new Error("BY did not compile positional and named arguments into a callable invocation.");
+    if ((join by "data", path: "/test") !== "data/test" ||
+        (join on "data", path: "/test") !== "data/test" ||
+        (join to "data", path: "/test") !== "data/test" ||
+        (join from "data", path: "/test") !== "data/test" ||
+        (join into "data", path: "/test") !== "data/test" ||
+        (join that "data", path: "/test") !== "data/test")
+        throw new Error("A supported invocation preposition did not compile positional and named arguments into the same callable invocation.");
 
     class ByInstructionFile {
         constructor(path, encoding) {
@@ -54,8 +59,16 @@ use /deal/core;
     }
 
     const byFile = new ByInstructionFile by "/test", "utf8";
-    if (byFile.path !== "/test" || byFile.encoding !== "utf8")
-        throw new Error("BY did not compile constructor arguments correctly.");
+    const onFile = new ByInstructionFile on "/on", "utf8";
+    const toFile = new ByInstructionFile to "/to", "utf8";
+    const fromFile = new ByInstructionFile from "/from", "utf8";
+    const intoFile = new ByInstructionFile into "/into", "utf8";
+    const thatFile = new ByInstructionFile that "/that", "utf8";
+    if (byFile.path !== "/test" || byFile.encoding !== "utf8" ||
+        onFile.path !== "/on" || toFile.path !== "/to" ||
+        fromFile.path !== "/from" || intoFile.path !== "/into" ||
+        thatFile.path !== "/that")
+        throw new Error("An invocation preposition did not compile constructor arguments correctly.");
 
     byFile clear by;
     if (!byFile.cleared)
