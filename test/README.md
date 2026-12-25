@@ -5,8 +5,8 @@ This directory contains compiler fixtures and focused host smoke tests.
 - `inputs/` — DEAL and mixed JavaScript/DEAL source fixtures.
 - `expects/` — expected JavaScript snapshots for compiler comparisons.
 - `outputs/` — generated JavaScript snapshots produced by the test helper.
-- `runtimes/` — executable DEAL smoke tests for browser-object access and named/mixed function arguments.
-- `CompilerRegressionTests.csproj` — the .NET regression runner for compiler fixtures and resource-address checks.
+- `runtimes/` — independent DEAL-first runtime tests for language syntax, data helpers, collection queries, files, Fetch, DOM actions, browser navigation, browser-object access, named/mixed arguments, and encryption.
+- `CompilerRegressionTests.csproj` — the .NET regression runner for compiler fixtures, resource-address checks, and compilation of every DEAL runtime test source.
 
 ## Run the compiler regression suite
 
@@ -31,12 +31,26 @@ Test.compare "DEAL-Stress-Test";
 
 It reads from `/test/inputs/`, writes generated output to `/test/outputs/`, and compares against `/test/expects/`. Keep paths lowercase so the helper works on case-sensitive filesystems.
 
-## Runtime smoke tests
+## Runtime tests
 
-- `runtimes/Browser-Object-Model-Smoke-Test.djs` — the unified `BrowserPage` API, native window/document access, nested object references, indexed access, method invocation, dynamic property assignment, document readiness/completion properties, and cleanup. Run in a ClearScript host with a configured browser provider.
-- `runtimes/Named-Mixed-Arguments-Smoke-Test.djs` — positional, named, and mixed arguments, defaults, metadata lookup, namespace-qualified commands, method receiver preservation, and the invocation prepositions `by`, `on`, `to`, `from`, `into`, and `that` for function calls and constructors. Run through the DEAL host after compiling the current branch.
+Every `.djs` file in `runtimes/` is a separate executable test. The folder's `..djs` entry configures the Console test handler to run the files in sequence. Each test identifies itself, logs its own start and success, throws a descriptive error on failure, and cleans up temporary resources.
 
-These host smoke tests are intentionally DEAL-first. JavaScript remains embedded only where the test must exercise ordinary JavaScript semantics or host interop.
+| Runtime test | Coverage |
+|---|---|
+| `Core-Language.djs` | `Consider`, `For each`, logical aliases, functions, commands, classes, constructors, and exception handling. |
+| `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
+| `Data-Operations.djs` | `Make` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
+| `Collection-Queries.djs` | `select`, `collect`, `distinct by`, and `all`, `any`, `one` over records and nested paths. |
+| `File-Resources.djs` | `File`, `Temporary`, and `Local` creation, reading, writing, line/record operations, searching, and cleanup. |
+| `Fetch-Request-Response.djs` | `Headers`, `Request`, `Response`, body-use rules, byte decoding, and abort signals. |
+| `Web-Elements-Actions.djs` | DOM-backed selectors, `Elements` conversion, event dispatch, and click/focus/input/change actions. |
+| `Browser-Object-Model.djs` | Native `window`/`document` proxy access, nested properties, indexed collections, assignments, and page cleanup. |
+| `Browser-Navigation.djs` | `BrowserPage` lifecycle, `BrowserPages`, activation, readiness properties, and chainable navigation. |
+| `File-Encryption.djs` | File encryption/decryption through the ClearScript cryptography host. Requires ExtendedHostFunctions exposed as `host`. |
+
+The .NET regression runner compiles every `.djs` runtime test source on each CI run. This catches syntax and module-loading errors without requiring a browser to launch. Execute the files through the DEAL Console runtime handler to test host behavior.
+
+These host smoke tests are intentionally DEAL-first. JavaScript remains embedded only where a test must exercise ordinary JavaScript semantics or host interop.
 
 ## Test boundaries
 
