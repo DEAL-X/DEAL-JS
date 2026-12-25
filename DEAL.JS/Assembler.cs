@@ -808,9 +808,11 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
                 Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
 
-            // The canonical BY token immediately after a callable starts its
-            // argument list, including an empty one.
-            if (!IsSelectProjection && next?.Is("by") == true)
+            // BY immediately after a callable starts an argument list. Inside
+            // an already-open call, however, it is an argument separator (for
+            // example: all(person => person.Active from people)).
+            bool isInsideCall = NodesStack.Any(parent => parent?.Is(NodeType.CallStructure) == true);
+            if (!IsSelectProjection && !isInsideCall && next?.Is("by") == true)
                 return AssembleByInvocation(
                     node,
                     walker,
