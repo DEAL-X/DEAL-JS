@@ -1,6 +1,63 @@
 use /deal/core;
 use /deal/query;
 
+// Normalize supported inputs into a flat array of HTML elements.
+// Inputs may be elements, CSS selectors, HTML markup, documents, collections,
+// or plain data values/descriptors that can be represented as HTML.
+command Elements(value, source) {
+    let root = source == null ? global["Elements"]["document"]() : source;
+    let document = root == null ? global["Elements"]["document"]()
+        : root.nodeType === 9 ? root
+        : root.ownerDocument || global["Elements"]["document"]();
+
+    if (value == null) return [];
+
+    if (global["Elements"]["isElement"](value)) return [value];
+
+    if (value.nodeType === 9) {
+        let documentRoot = value.documentElement || value.body;
+        return documentRoot != null ? [documentRoot] : [];
+    }
+
+    if (value.nodeType === 3 || value.nodeType === 4) {
+        let text = document != null ? document.createElement("span") : null;
+        if (text != null) text.textContent = value.textContent || value.nodeValue || "";
+        return text != null ? [text] : [];
+    }
+
+    if (value.nodeType === 11 && value.children != null)
+        return Array.from(value.children);
+
+    if (typeof value === "string") {
+        let markup = /^\s*</.test(value) && />\s*$/.test(value);
+        if (markup) return global["Elements"]["fromHTML"](value, document);
+
+        if (document != null && typeof document.querySelectorAll === "function") {
+            try {
+                let matches = all(value, root);
+                if (matches != null && matches.length > 0) return Make.arrayTry(matches);
+            } catch (error) {
+                // A non-selector string is treated as text data below.
+            }
+        }
+
+        return [global["Elements"]["fromData"](value, document)].filter(item => item != null);
+    }
+
+    if (global["Elements"]["isCollection"](value)) {
+        let result = [];
+        for (let item of Make.arrayTry(value)) {
+            for (let element of Elements(item, root)) {
+                if (result.indexOf(element) < 0) result.push(element);
+            }
+        }
+        return result;
+    }
+
+    let element = global["Elements"]["fromData"](value, document);
+    return element == null ? [] : [element];
+}
+
 // Return the active browser document without requiring a browser in non-browser hosts.
 command Elements.document() {
     if (typeof browser === "undefined" || browser == null) return null;
@@ -52,7 +109,7 @@ command Elements.fromData(value, document) {
     if (document == null || typeof document.createElement !== "function") return null;
 
     if (value == null) return null;
-    if (Elements.isElement(value)) return value;
+    if (global["Elements"]["isElement"](value)) return value;
 
     if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
         let text = document.createElement("span");
@@ -63,12 +120,12 @@ command Elements.fromData(value, document) {
     if (typeof value !== "object") return null;
 
     if (value.element != null) {
-        let nested = elements(value.element, document);
+        let nested = Elements(value.element, document);
         return nested.length === 1 ? nested[0] : null;
     }
 
     if (value.html != null) {
-        let parsed = Elements.fromHTML(value.html, document);
+        let parsed = global["Elements"]["fromHTML"](value.html, document);
         if (parsed.length === 1) return parsed[0];
         if (parsed.length > 1) {
             let group = document.createElement("div");
@@ -105,7 +162,7 @@ command Elements.fromData(value, document) {
                 : value.text != null ? value.text : value.label
         );
     } else if (value.children != null) {
-        for (let child of elements(value.children, document))
+        for (let child of Elements(value.children, document))
             element.appendChild(child);
     } else if (value.tag == null && value.tagName == null) {
         // Preserve otherwise-unrecognized data instead of returning an empty wrapper.
@@ -120,62 +177,3 @@ command Elements.fromData(value, document) {
 
     return element;
 }
-
-// Normalize supported inputs into a flat array of HTML elements.
-// Inputs may be elements, CSS selectors, HTML markup, documents, collections,
-// or plain data values/descriptors that can be represented as HTML.
-command elements(value, source) {
-    let root = source == null ? Elements.document() : source;
-    let document = root == null ? Elements.document()
-        : root.nodeType === 9 ? root
-        : root.ownerDocument || Elements.document();
-
-    if (value == null) return [];
-
-    if (Elements.isElement(value)) return [value];
-
-    if (value.nodeType === 9) {
-        let documentRoot = value.documentElement || value.body;
-        return documentRoot != null ? [documentRoot] : [];
-    }
-
-    if (value.nodeType === 3 || value.nodeType === 4) {
-        let text = document != null ? document.createElement("span") : null;
-        if (text != null) text.textContent = value.textContent || value.nodeValue || "";
-        return text != null ? [text] : [];
-    }
-
-    if (value.nodeType === 11 && value.children != null)
-        return Array.from(value.children);
-
-    if (typeof value === "string") {
-        let markup = /^\s*</.test(value) && />\s*$/.test(value);
-        if (markup) return Elements.fromHTML(value, document);
-
-        if (document != null && typeof document.querySelectorAll === "function") {
-            try {
-                let matches = all(value, root);
-                if (matches != null && matches.length > 0) return Make.arrayTry(matches);
-            } catch (error) {
-                // A non-selector string is treated as text data below.
-            }
-        }
-
-        return [Elements.fromData(value, document)].filter(item => item != null);
-    }
-
-    if (Elements.isCollection(value)) {
-        let result = [];
-        for (let item of Make.arrayTry(value)) {
-            for (let element of elements(item, root)) {
-                if (result.indexOf(element) < 0) result.push(element);
-            }
-        }
-        return result;
-    }
-
-    let element = Elements.fromData(value, document);
-    return element == null ? [] : [element];
-}
-
-command #Elements:start|function:string = (elements);

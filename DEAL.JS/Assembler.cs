@@ -19,6 +19,7 @@ namespace MiMFa.Engine.DEAL.JS
         public int BreakSequenceSwitch { get; set; } = 0;
         public string MainArgumentName { get; set; } = "arguments.first";
         public string AlternativeArgumentName { get; set; } = "arguments.last";
+        public string[] PointerSigns => new string[] { "=>", "->", ":", "be", "of", "in" };
         public string[] EqualSigns => new string[] { "=", "=>", "->", "be", "of", "in" };
         public string[] AssignSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in" };
         public string[] BreakSigns => new string[] { "=", "=>", "->", ":", "be", "of", "in", "as", "is", "==", "===" };
@@ -1517,8 +1518,8 @@ namespace MiMFa.Engine.DEAL.JS
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}catch");
                         else if (node.Token.Is("anyway"))
                             node.Token.Update(TokenType.FunctionKeyword, $"{dot}finally");
-                        else if (NodesStack.ElementAtOrDefault(1).Is("if") == true)
-                            return AssembleNode(walker.Walk(), walker);
+                        else if (NodesStack.ElementAtOrDefault(1).Is("if", "for", "while", "switch", "function", "command", "def") == true)
+                            return TrimmedCompactAssembleNode(walker.Move(1));
                         else node.Token.Update(TokenType.FunctionKeyword, $"{dot}then");
                         if (next == null) return new Node();
                         if (Engine.IsDelimiters(next) || next.Is(BreakSigns))

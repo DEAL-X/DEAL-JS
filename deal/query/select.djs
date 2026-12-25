@@ -9,18 +9,18 @@ command #Select:start () {
             case "query":
             case "css":
             case "selector":
-                return global["Select.byQuery"](...global["Select.fragment"](...Array.from(arguments).slice(1)));
+                return global["Select"]["byQuery"](...global["Select"]["fragment"](...Array.from(arguments).slice(1)));
             case "xpath": 
-                return global["Select.byXPath"](...global["Select.fragment"](...Array.from(arguments).slice(1)));
+                return global["Select"]["byXPath"](...global["Select"]["fragment"](...Array.from(arguments).slice(1)));
             case "path": 
-                return global["Select.byPath"](...global["Select.fragment"](...Array.from(arguments).slice(1)));
+                return global["Select"]["byPath"](...global["Select"]["fragment"](...Array.from(arguments).slice(1)));
             case "pattern": 
             case "regex": 
             case "regexp": 
-                return global["Select.byPattern"](...global["Select.fragment"](...Array.from(arguments).slice(1)));
+                return global["Select"]["byPattern"](...global["Select"]["fragment"](...Array.from(arguments).slice(1)));
         }
     }
-    return global["Select.select"](...arguments);
+    return global["Select"]["select"](...arguments);
 };
 
 command Select.defaultSource() {
