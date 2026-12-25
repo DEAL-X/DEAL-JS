@@ -33,7 +33,7 @@ It reads from `/test/inputs/`, writes generated output to `/test/outputs/`, and 
 
 ## Runtime tests
 
-Every `.djs` file in `runtimes/` is a separate executable test. The folder's `..djs` entry configures the Console test handler to run the files in sequence. Each test identifies itself, logs its own start and success, throws a descriptive error on failure, and cleans up temporary resources.
+Every `.djs` file in `runtimes/` is a separate executable test. Run `test/runtimes/..djs` in the DEAL Console and select `0` (`ALL ITEMS`) to execute the suite. The shared folder handler sorts files in natural-name order and continues after an individual test throws, so later tests still run. Each test identifies itself, logs its own start and success, reports a descriptive failure, and cleans up temporary resources.
 
 | Runtime test | Coverage |
 |---|---|
