@@ -1,32 +1,9 @@
 use /deal/query;
+use ./elements;
 
-// Resolve a selector, a single element, or an array-like DOM collection.
-command actionElements(value) {
-    if (value == null) return [];
-    if (typeof value === "string") return all(value);
-    if (typeof value.dispatchEvent === "function") return [value];
-
-    const length = Number(value.length);
-    if (Number.isSafeInteger(length) && length >= 0 && length <= 100000) {
-        const result = [];
-        for (let index = 0; index < length; index++)
-            result.push(value[index]);
-        return result;
-    }
-
-    try {
-        if (typeof value !== "string" && typeof value[Symbol.iterator] === "function")
-            return Array.from(value);
-    } catch (error) {
-        // Remote DOM proxies may not expose a host-side iterator.
-    }
-
-    return [];
-}
-
-// Dispatch a DOM event in the element's own document/window context.
-command actionTrigger(eventName, elems, options = {}) {
-    const targets = actionElements(elems);
+// Dispatch an event using the target element's own document/window context.
+command actionTrigger(eventName, value, options = {}) {
+    const targets = elements(value);
     const results = [];
     const mouseEvents = /^(click|dblclick|mousedown|mouseup|mouseover|mouseout|mouseenter|mouseleave|mousemove|contextmenu)$/;
     const keyboardEvents = /^(keydown|keyup|keypress)$/;
@@ -35,7 +12,7 @@ command actionTrigger(eventName, elems, options = {}) {
     for (const element of targets) {
         if (element == null || typeof element.dispatchEvent !== "function") continue;
 
-        const document = element.ownerDocument || (element.nodeType === 9 ? element : null);
+        const document = element.ownerDocument;
         const view = document && document.defaultView;
         if (view == null) continue;
 
@@ -71,64 +48,61 @@ command actionTrigger(eventName, elems, options = {}) {
     return results;
 }
 
-// Use the element's native click method so links, buttons, and form controls
-// perform their browser-default behavior (not merely receive a synthetic event).
-command actionClick() {
+// Native click preserves browser-default behavior for links and form controls.
+command actionClick(value) {
     const results = [];
-    for (const element of actionElements(arguments[0])) {
+    for (const element of elements(value)) {
         if (element != null && typeof element.click === "function")
             results.push(element.click());
     }
     return results;
 }
 
-command actionDblclick() {
-    return actionTrigger("dblclick", ...arguments);
+command actionDblclick(value, options) {
+    return actionTrigger("dblclick", value, options);
 }
 
-command actionHover() {
-    const entered = actionTrigger("mouseenter", ...arguments);
-    const left = actionTrigger("mouseleave", ...arguments);
-    return { entered: entered, left: left };
+command actionHover(value, options) {
+    return actionTrigger("mouseover", value, options);
 }
 
-command actionEnter() {
-    return actionTrigger("mouseenter", ...arguments);
+command actionEnter(value, options) {
+    return actionTrigger("mouseenter", value, options);
 }
 
-command actionLeave() {
-    return actionTrigger("mouseleave", ...arguments);
+command actionLeave(value, options) {
+    return actionTrigger("mouseleave", value, options);
 }
 
-command actionFocus() {
+command actionFocus(value, options) {
     const results = [];
-    for (const element of actionElements(arguments[0])) {
+    for (const element of elements(value)) {
         if (element != null && typeof element.focus === "function")
-            results.push(element.focus());
+            results.push(element.focus(options));
     }
     return results;
 }
 
-command actionBlur() {
+command actionBlur(value) {
     const results = [];
-    for (const element of actionElements(arguments[0])) {
+    for (const element of elements(value)) {
         if (element != null && typeof element.blur === "function")
             results.push(element.blur());
     }
     return results;
 }
 
-command actionChange() {
-    return actionTrigger("change", ...arguments);
+command actionChange(value, options) {
+    return actionTrigger("change", value, options);
 }
 
-command actionInput() {
-    return actionTrigger("input", ...arguments);
+command actionInput(value, options) {
+    return actionTrigger("input", value, options);
 }
 
-command actionSubmit() {
+command actionSubmit(value, options) {
     const results = [];
-    for (const element of actionElements(arguments[0])) {
+    for (const element of elements(value)) {
         if (element == null) continue;
         const form = element.tagName && String(element.tagName).toLowerCase() === "form"
             ? element
@@ -139,16 +113,14 @@ command actionSubmit() {
                 ? form.requestSubmit()
                 : form.requestSubmit(element));
         } else if (form != null && typeof form.dispatchEvent === "function") {
-            results.push(...actionTrigger("submit", form, arguments[1]));
+            results.push(...actionTrigger("submit", form, options));
         } else if (typeof element.dispatchEvent === "function") {
-            results.push(...actionTrigger("submit", element, arguments[1]));
+            results.push(...actionTrigger("submit", element, options));
         }
     }
     return results;
 }
 
-// Register natural-language verbs using the same function-backed Start
-// instruction pattern as the query module's "select one" and "select all".
 command #Trigger:start|function:string = (actionTrigger);
 command #Click:start|function:string = (actionClick);
 command #DblClick:start|function:string = (actionDblclick);
