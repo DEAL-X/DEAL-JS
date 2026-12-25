@@ -60,3 +60,5 @@ These host smoke tests are intentionally DEAL-first. JavaScript remains embedded
 ## Test boundaries
 
 The compiler regression project does not claim to validate a live browser, external network service, or third-party driver. Run browser smoke tests with the required browser provider and driver installed. Keep generated files in `outputs/`; update `expects/` only when an intentional compiler change has been reviewed.
+
+The query `INSERT`, `UPDATE`, and `DELETE` modules are still TODO scaffolds and are deliberately not represented as passing runtime capabilities. Browser file pickers, downloads, and permission prompts require interactive host/driver behavior and remain outside the unattended runtime suite.
