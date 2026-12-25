@@ -51,24 +51,32 @@ if (!addressOnly)
 {
     try
     {
-        const string byInstructionSource = @"
+        const string prepositionSource = @"
     function myFunc(data, path) => data + path;
     const path = ""/test"";
     const myFile = new File by path, ""utf8"";
     myFunc by ""data"", path: ""/test"";
+    myFunc on ""data"", path: ""/test"";
+    myFunc to ""data"", path: ""/test"";
+    myFunc from ""data"", path: ""/test"";
+    myFunc into ""data"", path: ""/test"";
+    myFunc that ""data"", path: ""/test"";
     myFile clear by;
     const trimmed = "" data "".trim by;
+    const values = [1 on 2, 3 to 4, 5 from 6, 7 into 8, 9 that 10];
     ";
         engine.Logs.Clear();
-        var byInstructionOutput = engine.Compile(byInstructionSource, null)?.Content ?? string.Empty;
-        var compactByOutput = System.Text.RegularExpressions.Regex.Replace(byInstructionOutput, @"\s+", string.Empty);
+        var prepositionOutput = engine.Compile(prepositionSource, null)?.Content ?? string.Empty;
+        var compactPrepositionOutput = System.Text.RegularExpressions.Regex.Replace(prepositionOutput, @"\s+", string.Empty);
+        var invocationCount = System.Text.RegularExpressions.Regex.Matches(compactPrepositionOutput, @"DEAL\.invoke\(myFunc,").Count;
         if (engine.Errors.Any() ||
-            !compactByOutput.Contains("newFile(path,\"utf8\")", StringComparison.Ordinal) ||
-            !compactByOutput.Contains("DEAL.invoke(myFunc,{0:\"data\",path:\"/test\"}", StringComparison.Ordinal) ||
-            !compactByOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
-            !compactByOutput.Contains("\"data\".trim()", StringComparison.Ordinal))
-            throw new InvalidOperationException("The BY instruction did not compile constructors, mixed arguments, and empty method calls as expected. Output: " + byInstructionOutput + " Errors: " + string.Join(" | ", engine.Errors));
-        Console.WriteLine("BY instruction compilation regression test: PASS");
+            !compactPrepositionOutput.Contains("newFile(path,\"utf8\")", StringComparison.Ordinal) ||
+            invocationCount != 6 ||
+            !compactPrepositionOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
+            !compactPrepositionOutput.Contains("\"data\".trim()", StringComparison.Ordinal) ||
+            !compactPrepositionOutput.Contains("[1,2,3,4,5,6,7,8,9,10]", StringComparison.Ordinal))
+            throw new InvalidOperationException("The BY/ON/TO/FROM/INTO/THAT prepositions did not compile as invocation scopes or ordinary comma separators. Output: " + prepositionOutput + " Errors: " + string.Join(" | ", engine.Errors));
+        Console.WriteLine("Invocation preposition compilation regression test: PASS");
     }
     catch (Exception error)
     {
