@@ -811,7 +811,7 @@ namespace MiMFa.Engine.DEAL.JS
             // BY immediately after a callable starts an argument list. Inside
             // an already-open call, however, it is an argument separator (for
             // example: all(person => person.Active from people)).
-            bool isInsideCall = NodesStack.Any(parent => parent?.Is(NodeType.CallStructure) == true);
+            bool isInsideCall = NodesStack.Skip(1).Any(parent => parent?.Is(NodeType.CallStructure) == true);
             if (!IsSelectProjection && !isInsideCall && next?.Is("by") == true)
                 return AssembleByInvocation(
                     node,
