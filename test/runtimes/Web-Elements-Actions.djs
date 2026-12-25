@@ -48,6 +48,12 @@ use /deal/query;
         focus(field);
         blur(field);
 
+        const form = one("#form", document);
+        page.evaluate("document.querySelector('#form').addEventListener('submit', event => event.preventDefault());");
+        const submitted = submit(form);
+        if (submitted.length !== 1)
+            throw new Error("The submit action did not dispatch a form submission.");
+
         if (field.value !== "DEAL" || one("#generated p", document).innerText !== "Generated")
             throw new Error("DOM action helpers or generated element access failed.");
 
