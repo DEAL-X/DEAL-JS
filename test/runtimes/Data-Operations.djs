@@ -12,6 +12,10 @@ use /deal/data/object;
         if (values.length !== 1 || values[0] !== 7)
             throw new Error("Make.array did not wrap a scalar value.");
 
+        if (Make.string({ value: "converted" }) !== "converted" ||
+            Make.string({ Name: "Ada" }) !== '{"Name":"Ada"}')
+            throw new Error("Make.string did not convert object values consistently.");
+
         const forced = Make.arrayForce("DEAL");
         if (forced.length !== 1 || forced[0] !== "DEAL")
             throw new Error("Make.arrayForce did not preserve a string as one value.");
