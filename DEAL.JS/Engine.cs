@@ -17,6 +17,16 @@ namespace MiMFa.Engine.DEAL.JS
         public Keywords DefinitionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> InvocationWords { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "by" };
+
+        public virtual bool IsInvocationInstruction(string word) =>
+            !string.IsNullOrWhiteSpace(word) && InvocationWords.Contains(word);
+
+        public virtual bool IsInvocationInstruction(Node node) =>
+            node?.Token != null && IsInvocationInstruction(node.Token.Value);
+
+        public virtual bool AddInvocationAlias(string word) =>
+            !string.IsNullOrWhiteSpace(word) && InvocationWords.Add(word);
 
         public Engine(StageBase[] compileStages = null, StageBase executeStage = null, Options options = null, ResourceProvider resourceProvider = null)
             : base(compileStages ?? new StageBase[] {
