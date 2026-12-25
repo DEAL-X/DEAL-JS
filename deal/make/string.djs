@@ -5,7 +5,7 @@ command Make.string (obj = null) {
     if (typeof obj === "string")
         return obj;
 
-    if (typeof obj === "obj") {
+    if (typeof obj === "object") {
         // DOM values must be handled before JSON serialization.
         const isInstance = name => typeof globalThis[name] === "function" && obj instanceof globalThis[name];
 
