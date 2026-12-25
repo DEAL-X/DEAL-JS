@@ -146,3 +146,17 @@ command actionSubmit() {
     }
     return results;
 }
+
+// Register natural-language verbs using the same function-backed Start
+// instruction pattern as the query module's "select one" and "select all".
+command #Trigger:start|function:string = (actionTrigger);
+command #Click:start|function:string = (actionClick);
+command #DblClick:start|function:string = (actionDblclick);
+command #Hover:start|function:string = (actionHover);
+command #Enter:start|function:string = (actionEnter);
+command #Leave:start|function:string = (actionLeave);
+command #Focus:start|function:string = (actionFocus);
+command #Blur:start|function:string = (actionBlur);
+command #Change:start|function:string = (actionChange);
+command #Input:start|function:string = (actionInput);
+command #Submit:start|function:string = (actionSubmit);
