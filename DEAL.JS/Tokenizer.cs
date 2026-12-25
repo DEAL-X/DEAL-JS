@@ -153,12 +153,7 @@ namespace MiMFa.Engine.DEAL.JS
                                     case ":":
                                         walker.MoveToProcedure();
                                         var val = TokenizeCode(walker)?.Value ?? "";
-                                        if (string.Equals(val, "by", StringComparison.OrdinalIgnoreCase))
-                                            Engine?.AddInvocationAlias(key);
-                                        else if (string.Equals(key, "by", StringComparison.OrdinalIgnoreCase) && string.Equals(val, "invocation", StringComparison.OrdinalIgnoreCase))
-                                            Engine?.AddInvocationAlias(key);
-                                        else
-                                            try { Engine?.Reserves.Add(key, val); } catch { }
+                                        try { Engine?.Reserves.Add(key, val); } catch { }
                                         walker.MoveToProcedure();
                                         if (walker.Walk() != ";") walker.Move(-1);
                                         return GetAcceptedToken(TokenType.Comment, $"/* Reserved {Newtonsoft.Json.JsonConvert.ToString(key)} as the {Newtonsoft.Json.JsonConvert.ToString(val.Replace("*/", "*\\/"))} */", location);
@@ -218,6 +213,12 @@ namespace MiMFa.Engine.DEAL.JS
                             walker.MoveToProcedure();
                             return new Token(TokenType.Statement, word, location);
 
+                        case "by":
+                            // BY is the single canonical token. Core-language aliases
+                            // are rewritten to this word by ReservesApplier before parsing.
+                            walker.Move(word.Length);
+                            return GetAcceptedToken(TokenType.DelimiterSymbol, "by", location);
+
                         case "as":
                             //ReservesScrubber(word);
                             //SwitchToken = TokenType.StringData;
@@ -274,15 +275,6 @@ namespace MiMFa.Engine.DEAL.JS
                             ReservesScrubber(word);
                             walker.Move(word.Length);
                             return GetAcceptedToken(TokenType.Middle | TokenType.Symbol, word, location);
-                    }
-
-                    // Invocation words are registered by the core language. Keep their
-                    // original spelling in the token so the parser/assembler can resolve
-                    // their meaning from context (call introducer vs. separator).
-                    if (Engine?.IsInvocationInstruction(lword) == true)
-                    {
-                        walker.Move(word.Length);
-                        return GetAcceptedToken(TokenType.DelimiterSymbol, lword, location);
                     }
 
                     if (ReservesApplier(walker, word, location))
