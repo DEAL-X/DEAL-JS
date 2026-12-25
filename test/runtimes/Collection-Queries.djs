@@ -35,7 +35,7 @@ use /deal/query;
 
         const secondPerson = one (1 from people);
         const negativeIndex = all (-1 from people);
-        const activeByFunction = all ((person) => person.Active from people);
+        const activeByFunction = all (person => person.Active from people);
         if (secondPerson.Name !== "Grace" || negativeIndex.length !== 1 ||
             negativeIndex[0].Name !== "Ada" || activeByFunction.length !== 2)
             throw new Error("Numeric-index or function-predicate selectors failed.");
