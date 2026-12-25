@@ -45,6 +45,7 @@ Every `.djs` file in `runtimes/` is a separate executable test. Run `test/runtim
 | `File-Resources.djs` | `File`, `Temporary`, and `Local` creation, reading, writing, line/record operations, searching, and cleanup. |
 | `Fetch-Request-Response.djs` | `Headers`, `Request`, `Response`, body-use rules, byte decoding, and abort signals. |
 | `Fetch-Transport.djs` | Synchronous Fetch GET/HEAD transport against a temporary local file, without an external network dependency. |
+| `Fetch-Async-Transport.djs` | Promise-based `fetchAsync` against a temporary local file, with settlement cleanup. |
 | `Async-Workflows.djs` | `WILL` Promise continuations and `STAY` waiting for a host .NET Task. |
 | `Web-Elements-Actions.djs` | DOM-backed selectors, `Elements` conversion, event dispatch, and click/focus/input/change actions. |
 | `Browser-Object-Model.djs` | Native `window`/`document` proxy access, nested properties, indexed collections, assignments, and page cleanup. |
