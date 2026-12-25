@@ -63,7 +63,9 @@ command actionDblclick(value, options) {
 }
 
 command actionHover(value, options) {
-    return actionTrigger("mouseover", value, options);
+    const over = actionTrigger("mouseover", value, options);
+    const entered = actionTrigger("mouseenter", value, options);
+    return { over: over, entered: entered };
 }
 
 command actionEnter(value, options) {
