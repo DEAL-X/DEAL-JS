@@ -65,6 +65,8 @@ if (!addressOnly)
     myFile clear by;
     const trimmed = "" data "".trim by;
     const values = [1 on 2, 3 to 4, 5 from 6, 7 into 8, 9 that 10];
+    const people = [{ Name: ""Ada"" }, { Name: ""Grace"" }];
+    const selected = select Name from people;
     ";
         engine.Logs.Clear();
         var prepositionOutput = engine.Compile(prepositionSource, null)?.Content ?? string.Empty;
@@ -75,7 +77,8 @@ if (!addressOnly)
             invocationCount != 6 ||
             !compactPrepositionOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
             !compactPrepositionOutput.Contains("\"data\".trim()", StringComparison.Ordinal) ||
-            !compactPrepositionOutput.Contains("[1,2,3,4,5,6,7,8,9,10]", StringComparison.Ordinal))
+            !compactPrepositionOutput.Contains("[1,2,3,4,5,6,7,8,9,10]", StringComparison.Ordinal) ||
+            !compactPrepositionOutput.Contains("Select.select(\"Name\",people)", StringComparison.Ordinal))
             throw new InvalidOperationException("The BY/ON/TO/FROM/INTO/THAT prepositions did not compile as invocation scopes or ordinary comma separators. Output: " + prepositionOutput + " Errors: " + string.Join(" | ", engine.Errors));
         Console.WriteLine("Invocation preposition compilation regression test: PASS");
     }
