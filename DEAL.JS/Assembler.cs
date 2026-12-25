@@ -696,10 +696,8 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override Node AssembleSymbolNode(Node node, NodeWalker walker)
         {
-            // These contextual prepositions are kept distinct through tokenization.
-            // Invocation-position prepositions open a call's argument scope; elsewhere
-            // they are normalized to ordinary comma separators.
-            if (IsByInstruction(node))
+            // Any BY token not consumed by its owning instruction is a separator.
+            if (node.Is("by"))
                 return node.Update(TokenType.DelimiterSymbol, ",", NodeType.Append);
 
             var before = walker.ProcedureBefore;
@@ -810,9 +808,9 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
                 Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
 
-            // Any supported preposition immediately after a callable starts its
+            // The canonical BY token immediately after a callable starts its
             // argument list, including an empty one.
-            if (IsByInstruction(next))
+            if (next?.Is("by") == true)
                 return AssembleByInvocation(
                     node,
                     walker,
@@ -1011,8 +1009,6 @@ namespace MiMFa.Engine.DEAL.JS
             var metadataNameNode = Engine.CreateNode(string.IsNullOrWhiteSpace(metadataName)? metadataName : $"\"{metadataName}\"", TokenType.StringData);
             return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
-        private bool IsByInstruction(Node node) => Engine?.IsInvocationInstruction(node) == true;
-
         private Node AssembleByInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
         {
             // The preposition is a delimiter token, but the first argument may be a
@@ -1417,14 +1413,14 @@ namespace MiMFa.Engine.DEAL.JS
                 hasArgument = true;
             }
 
-            // Parse the projection list up to FROM, handling SELECT aliases as
-            // explicit { key, value } mappings before assembling the source.
+            // Parse the projection list up to BY (the normalized FROM alias),
+            // handling SELECT aliases as explicit { key, value } mappings.
             while (!walker.IsEnded)
             {
                 var next = walker.ProcedureFront;
                 if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
                     break;
-                if (next.Is("from"))
+                if (next.Is("by"))
                 {
                     walker.WalkProcedure();
                     hasFrom = true;
@@ -1434,7 +1430,7 @@ namespace MiMFa.Engine.DEAL.JS
                 AddArgument(AssembleSelectProjection(walker));
 
                 next = walker.ProcedureFront;
-                if (next?.Is("from") == true)
+                if (next?.Is("by") == true)
                 {
                     walker.WalkProcedure();
                     hasFrom = true;
@@ -1464,7 +1460,7 @@ namespace MiMFa.Engine.DEAL.JS
             var items = sequence.Children.Where(item => item != null && !item.Is(TokenType.DelimiterSymbol)).ToList();
             if (items.Count < 2) return arguments;
 
-            // Every argument except the final FROM source is a projection.
+            // Every argument except the final BY source is a projection.
             // Bare identifiers are field names; quoted and structured selectors
             // retain the behavior provided by deal/select.
             for (int i = 0; i < items.Count - 1; i++)
