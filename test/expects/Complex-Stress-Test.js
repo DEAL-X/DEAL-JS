@@ -6,7 +6,7 @@
         browser.open("about:blank").then((data) => {
             handle(data);
 
-            for (const url/* The URL of the website */ of list) browser.tab.load(url).then((data) => {
+            for (const url/* The URL of the website */ of list) browser.page.Load(url).then((data) => {
                 handle(data);
                 append(all("keys>table>h2", browser.window.document.keys().toArray()), destination);
                 log.success(`The ${url} loaded successfully`);

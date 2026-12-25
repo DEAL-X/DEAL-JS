@@ -13,7 +13,7 @@ Example in the ClearScript DEAL Console:
 use /deal/data/file;
 
 const cryptography = host.type("MiMFa.Core.Cryptographies.FileCryptograph");
-const settings = File(cryptography.GetUserSettingsPath("Agent"));
+const settings = new File(cryptography.GetUserSettingsPath("Agent"));
 settings.key = cryptography.GetOrCreateUserKey("Agent");
 settings.method = cryptography.DefaultMethod;
 

@@ -33,7 +33,7 @@ try
     Console.WriteLine("Universal resource address regression tests: PASS");
     RunNestedUseResolutionTests();
     Console.WriteLine("Nested source-relative USE regression tests: PASS");
-    engine.Resource.ApplicationRootDirectory = root;
+    engine.Resource.ApplicationDirectory = root;
     engine.Resource.CurrentDirectory = root;
     var rootImportOutput = engine.Compile("use /deal/core;", null)?.Content ?? string.Empty;
     if (!rootImportOutput.Contains("Used", StringComparison.Ordinal))
@@ -45,6 +45,39 @@ catch (Exception error)
     failed++;
     Console.Error.WriteLine("Universal resource address regression tests: FAIL");
     Console.Error.WriteLine(error);
+}
+
+if (!addressOnly)
+{
+    try
+    {
+        const string byInstructionSource = @"
+    function myFunc(data, path) => data + path;
+    const path = ""/test"";
+    const myFile = new File by path, ""utf8"";
+    myFunc by ""data"", path: ""/test"";
+    myFile clear by;
+    const trimmed = "" data "".trim by;
+    ";
+        engine.Logs.Clear();
+        var byInstructionOutput = engine.Compile(byInstructionSource, null)?.Content ?? string.Empty;
+        var compactByOutput = System.Text.RegularExpressions.Regex.Replace(byInstructionOutput, @"\s+", string.Empty);
+        if (engine.Errors.Any() ||
+            !compactByOutput.Contains("newFile(path,\"utf8\")", StringComparison.Ordinal) ||
+            !compactByOutput.Contains("DEAL.invoke(myFunc,{0:\"data\",path:\"/test\"}", StringComparison.Ordinal) ||
+            !compactByOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
+            !compactByOutput.Contains("\"data\".trim()", StringComparison.Ordinal))
+            throw new InvalidOperationException("The BY instruction did not compile constructors, mixed arguments, and empty method calls as expected. Output: " + byInstructionOutput + " Errors: " + string.Join(" | ", engine.Errors));
+        Console.WriteLine("BY instruction compilation regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("BY instruction compilation regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+    
+    
 }
 
 try
@@ -225,7 +258,7 @@ static void RunResourceAddressRegressionTests()
 
         var resource = new UniversalResourceProvider
         {
-            ApplicationRootDirectory = appRoot,
+            ApplicationDirectory = appRoot,
             CurrentDirectory = sourceDirectory + Path.DirectorySeparatorChar,
             RootAddress = "https://example.com/app/"
         };
@@ -392,7 +425,7 @@ static void RunNestedUseResolutionTests()
     {
         Directory.SetCurrentDirectory(processDirectory);
         using var nestedEngine = new Engine();
-        nestedEngine.Resource.ApplicationRootDirectory = appRoot;
+        nestedEngine.Resource.ApplicationDirectory = appRoot;
         nestedEngine.Resource.CurrentDirectory = processDirectory;
 
         var output = nestedEngine.Compile(File.ReadAllText(mainFile), mainFile);

@@ -1,6 +1,6 @@
 # DEAL.JS quick-start and practical guide
 
-This guide introduces DEAL.JS through executable DEAL source. The browser API follows the familiar JavaScript browser-object shape, and ClearScript resolves public .NET member names without regard to casing. Therefore, DEAL examples use conventional JavaScript-style names such as `browser.tab`, `window.document`, and `getFile()`; PascalCase remains the public .NET naming convention.
+This guide introduces DEAL.JS through executable DEAL source. The browser API follows the familiar JavaScript browser-object shape, and ClearScript resolves public .NET member names without regard to casing. Therefore, DEAL examples use conventional JavaScript-style names such as `browser.page`, `window.document`, and `getFile()`; PascalCase remains the public .NET naming convention.
 
 ## 1. Your first DEAL program
 
@@ -62,51 +62,73 @@ A plain address such as `lib/file` is intentionally not source-relative and does
 
 The .NET host should set `engine.Resource.ApplicationDirectory` to the application's resource root. `CurrentDirectory` is managed as the active local source-file directory while DEAL compiles or executes that file.
 
-## 3. Navigate at browser and tab scope; access the native window
+## 3. Invoke functions and methods with BY
 
-Navigation operations are available on `browser` and `browser.tab`. The `browser.window` member is reserved for the page's live native JavaScript `window` object, so navigation and tab lifecycle operations stay on `browser.tab`. The timeout defaults to the selected driver's setting.
+Use `by` to begin an argument list without writing parentheses. Positional and named arguments can be mixed; an empty `by` invokes a member with no arguments.
+
+```deal
+function combine(value, path) => value + path;
+
+Consider result be combine by "data", path: "/test";
+
+Use /deal/data/file;
+Consider path be Temporary.path("by-example.txt");
+Consider myFile be new File by path, "utf8";
+myFile clear by;
+myFile.clear by;
+```
+
+The constructor form compiles to an ordinary JavaScript `new File(path, "utf8")`. A function call containing named arguments is normalized through `DEAL.invoke`, with positional values represented by numeric keys. The empty member form compiles to a normal method call such as `myFile.clear()`.
+Use `by` for empty calls. `it` and `its` are current-context identifier aliases, not empty-call markers.
+
+## 4. Open pages, navigate pages, and access the native window
+
+`Browser` inherits from `BrowserPage`, exposing the complete page API directly alongside its browser-specific features. Page operations called on `browser` target its currently active page; `browser.open()` creates a new page, while `page.open()` navigates that same page and clears its complete navigation history. `browser.load()` and `page.load()` navigate normally. Navigation operations return the affected `BrowserPage`, so calls can be chained. `WaitToComplete` defaults to `false` (wait for document loading); set it to `true` to additionally wait until tracked resources and network activity settle. The timeout defaults to the selected driver's setting.
 
 ```deal
 Use /deal/core;
 Use /deal/web;
 
-// Browser scope: Load opens a new tab; Go/Navigate use the active tab.
-Consider openedPage be browser.load("https://example.com", 60000);
-browser.go("https://example.org/results", 60000);
+// Browser.open creates a new page; BrowserPage.open resets history in the selected page.
+Consider openedPage be browser.open("https://example.com");
+browser.page.navigate("https://example.org/results", 60000);
 
-// Tab scope: all operations below stay in this tab.
-Consider tab be browser.tab;
-tab.load("https://example.net", 60000);
-tab.navigate("https://example.org", 60000);
-tab.goBack();
-tab.goNext();
-tab.go(-1);
-tab.reload();
+// Page scope: all operations below stay in this page.
+Consider page be browser.page;
+page.load("https://example.net", 60000);
+page.navigate("https://example.org", 60000);
+page.goBack();
+page.goNext();
+page.go(-1);
+page.reload();
 
 // Window scope: access the page's native JavaScript window and its objects.
-tab.window.document.title;
-tab.window.location.href;
+page.window.document.title;
+page.window.location.href;
 
-// browser.tab always resolves the currently displayed tab.
+// browser.page always resolves the currently displayed page.
 ```
 
 The browser-facing convenience methods are synchronous. Their explicitly named `...Async()` counterparts are awaitable.
 
-The same browser-object API is available through Chrome, Edge, and Firefox. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
+The shared browser-object API is available through Chrome, Edge, and Firefox. Full-history reset in `BrowserPage.Open()` currently requires the DevTools `Page.resetNavigationHistory` command, supported by Chrome and Edge; Firefox's current WebDriver BiDi session does not expose an equivalent operation and throws `NotSupportedException` rather than silently performing a partial reset. The default .NET host configuration selects Chrome; the selected driver is injected when constructing the browser provider:
 
-- `browser.load(url, timeout)` opens a new tab and returns its `BrowserPage`.
-- `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the currently active tab.
-- `browser.tab` resolves the currently displayed `BrowserTab`; its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that tab.
-- `browser.window` is a live dynamic proxy for the page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Use `browser.tab` for navigation and tab lifecycle operations.
-- `go(url, timeout)` navigates to an address; `go(delta)` moves through the tab's history. These are browser.tab operations, not members of the native `window` object.
-- `browser.open(url)` is the tab-handle convenience operation, while `browser.close()` closes the browser instance.
-- `browser.tab.close()` closes the owning tab and refreshes the current-tab reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
-- `browser.tabs` returns the `BrowserTabs` collection directly; each item is a `BrowserTab` handle. `browser.tabs.get(id)` retrieves a tab by ID.
-- `browser.activate(tab)` activates a tab and updates the current-tab reference.
+- `browser.open(url)` opens a new page and returns its `BrowserPage`.
+- `browser.page.navigate(url, timeout)` and `browser.page.load(url, timeout)` navigate the currently active page and return that same page.
+- `browser.page` resolves the currently displayed `BrowserPage`. Its shared navigation methods (`Open`, `Load`, `Navigate`, `Go`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate`) all return the same page. `Open` clears the complete navigation history before navigating; `Load` navigates normally.
+- `browser.page` also exposes `IsLoaded` for document readiness and `IsComplete` (an alias for `IsCompleted`) for the completion monitor, which waits for document readiness, tracked requests/resources, and a quiet DOM interval. `browser.WaitToComplete` controls whether navigation waits for this additional completion state.
+- Its `load`, `navigate`, `go`, `goBack`, `goNext`, `reload`, `setLocation`, `locate`, and `relocate` methods stay within that page.
+- `browser.window` is a live dynamic proxy for the active page's native JavaScript `window`. Native properties, nested objects, array-like indexing, assignments, and method calls are forwarded through the selected browser protocol. Because `Browser` inherits `BrowserPage`, page methods such as `browser.navigate()`, `browser.execute()`, `browser.evaluate()`, `browser.openFiles()`, and `browser.saveFile()` are also available directly on `browser`.
+- `go(url, timeout)` navigates to an address; `go(delta)` moves through the page's history. These are browser.page operations, not members of the native `window` object.
+- `browser.open(url)` opens a new page and returns `BrowserPage`; `browser.page.open(url)` navigates the same page after clearing its complete history; `browser.close()` closes the browser instance.
+- `browser.page.close()` closes the owning page and refreshes the current-page reference; `browser.window.close()` is the native JavaScript method; `browser.close()` closes the browser instance.
+- `browser.pages` returns the `BrowserPages` collection directly; each item is a `BrowserPage` handle. `browser.pages.get(id)` retrieves a page by ID.
+- `page.window` is the page's top-level JavaScript window. `page.windows` refreshes and returns a `BrowserWindows` collection of child-frame `BrowserWindow` handles; the collection has `Collection<BrowserWindow>` / `IList<BrowserWindow>` semantics and exposes `Refresh()` and `RefreshAsync()`.
+- `page.activate()` activates a page and updates the current-page reference.
 
 ### DEAL navigation commands and global state
 
-The DEAL `load` and `go` commands are synchronous by default and update global navigation handlers before returning. Their `loadAsync` and `goAsync` counterparts return Promises and update the same handlers when navigation completes. Both forms refresh the global `tab`, `window`, and `document` references to the browser's newly current tab.
+The DEAL `load` and `go` commands are synchronous by default and update global navigation handlers before returning. Their `loadAsync` and `goAsync` counterparts return Promises and update the same handlers when navigation completes. Both forms refresh the global `page`, `window`, and `document` references to the browser's newly current page.
 
 ```deal
 // The default load/go commands are synchronous.
@@ -116,7 +138,8 @@ Print(back);
 Print(next);
 Print(loaded);
 
-const secondUrl = go("https://example.org/");
+const secondPage = go("https://example.org/");
+const secondUrl = secondPage.url;
 Print(current);
 Print(back);
 Print(next);
@@ -148,11 +171,11 @@ engine.Browser.Dispose();
 engine.Browser = new Browser(driver: new FirefoxDriver());
 ```
 
-`BrowserTabs` is itself the tab collection (`List<BrowserTab>`); there is no separate tab-info DTO. Each `BrowserTab` is a lightweight handle that resolves its page session only when a page operation or page-backed property is used.
+`BrowserPages` is itself the page collection (`List<BrowserPage>`); there is no separate page-info DTO. Each `BrowserPage` is a lightweight handle that resolves its page session only when a page operation or page-backed property is used.
 
 The browser provider delegates common operations to a protocol-neutral browser session. Chromium-only services such as download behavior, permission overrides, and browser runtime information are optional capabilities; unsupported capabilities throw `NotSupportedException` rather than sending CDP commands to Firefox.
 
-## 4. Synchronous properties and methods
+## 5. Synchronous properties and methods
 
 Browser properties return values, not .NET `Task` objects. This includes properties such as:
 
@@ -163,20 +186,20 @@ Consider historyLength be browser.window.history.length;
 Consider isOnline be browser.window.navigator.onLine;
 Consider screenWidth be browser.window.screen.width;
 Consider frameCount be browser.windows.length;
-Consider tabs be browser.tabs;
+Consider pages be browser.pages;
 ```
 
 The non-`Async` convenience methods are synchronous too:
 
 ```deal
-Consider tab be browser.open("https://example.com");
+Consider page be browser.open("https://example.com");
 Consider heading be browser.window.document.querySelector("h1");
 Consider allHeadings be browser.window.document.querySelectorAll("h1");
 
 Consider stored be browser.window.localStorage.getItem("sample");
 browser.window.localStorage.setItem("sample", "value");
 
-Consider handles be browser.tab.open();
+Consider handles be browser.page.openFiles();
 Consider file be handles[0].getFile();
 Consider content be file.text();
 ```
@@ -185,7 +208,7 @@ The corresponding explicitly named `...Async()` methods remain asynchronous and 
 
 Synchronous calls that access the selected browser block the calling host thread until the operation completes. They are synchronous at the JavaScript-facing API boundary; they are not local, in-process DOM reads.
 
-## 5. Fetch web resources
+## 6. Fetch web resources
 
 The default Fetch API and buffered response-body readers are synchronous. The request blocks until the response is received; body readers then return their values directly:
 
@@ -221,16 +244,16 @@ The host transport supports HTTP and HTTPS, common request methods, request and 
 
 The global `fetched` handler is false while a request is pending or after it rejects. It becomes true once Fetch has constructed and returned a `Response`. HTTP error statuses still count as received responses, so use `response.ok` or `response.status` to check HTTP success.
 
-At the .NET layer, the transport types live in `MiMFa.Net.Fetch` (`Transfer` and `FetchRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.
+At the .NET layer, the transport types live in `MiMFa.Net.Transfers` (`Transfer` and `TransferRequest`), separately from the browser provider in `MiMFa.Net.Browsers`. The shared address `Router` remains in `MiMFa.Net`. The DEAL `fetch()` function uses this transport internally.
 
 The ClearScript V8 host must enable `V8ScriptEngineFlags.EnableTaskPromiseConversion` so explicitly asynchronous .NET Task results can be awaited from JavaScript.
 
-## 6. Work with local files
+## 7. Work with local files
 
 Browser navigation, Fetch, the legacy `Send` helper, and module resolution share the configured `Router`:
 
 ```deal
-browser.tab.load("./SAMPLE.md");
+browser.page.load("./SAMPLE.md");
 
 Consider response be fetch("./SAMPLE.md");
 Consider html be response.text();
@@ -245,28 +268,28 @@ engine.RootAddress = "https://example.com/app/";
 
 The selected browser loads local files through `file://` and applies its normal security restrictions. Host Fetch supports local-file `GET` and `HEAD` requests. Local file reads do not use HTTP cookies or HTTP request headers.
 
-## 7. File System Access API
+## 8. File System Access API
 
-The browser's native file pickers are exposed through `browser.tab.open()` and `browser.tab.save()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
+The browser's native file pickers are exposed through `browser.page.openFiles()` and `browser.page.saveFile()` when supported by the selected browser and security context. Their non-`Async` forms return file handles synchronously:
 
 ```deal
-Consider handles be browser.tab.open();
+Consider handles be browser.page.openFiles();
 Consider selectedFile be handles[0].getFile();
 Consider selectedText be selectedFile.text();
 
-Consider saveHandle be browser.tab.save("{\"suggestedName\":\"deal-output.txt\"}");
+Consider saveHandle be browser.page.saveFile("{\"suggestedName\":\"deal-output.txt\"}");
 saveHandle.writeText("Created through DEAL.JS.");
 ```
 
-The explicit asynchronous counterparts remain available as `OpenAsync()`, `SaveAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. The browser enforces its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
+The explicit asynchronous counterparts remain available as `OpenFilesAsync()`, `SaveFileAsync()`, `GetFileAsync()`, `ReadTextAsync()`, and `WriteTextAsync()`. The browser enforces its secure-context, permission, and transient-user-activation requirements. Dispose remote file handles when they are no longer needed.
 
-## 8. Current-tab tracking
+## 9. Current-page tracking
 
-The provider does not assume that the first item returned by a browser protocol is active. Reading `browser.tab` resolves the page the selected browser currently displays. Chromium uses CDP and Firefox uses WebDriver BiDi; both resolve the visible page through `document.visibilityState`. This also tracks tab switches performed directly in the browser UI.
+The provider does not assume that the first item returned by a browser protocol is active. Reading `browser.page` resolves the page the selected browser currently displays. Chromium uses CDP and Firefox uses WebDriver BiDi; both resolve the visible page through `document.visibilityState`. This also tracks page switches performed directly in the browser UI.
 
-After `browser.tab.close()` closes the current tab, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-tab reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent tab. Closing the last tab creates a replacement blank tab so the browser remains available.
+After `browser.page.close()` closes the current page, the provider waits for the browsing context to disappear, identifies the remaining visible page, and updates its current-page reference. If the browser is minimized and no visible page is reported, it falls back to an adjacent page. Closing the last page creates a replacement blank page so the browser remains available.
 
-## 9. Built-in collection instructions
+## 10. Built-in collection instructions
 
 `select` and `collect` are built-in DEAL **Start instructions**, handled through the same tokenizer, parser, and assembler pipeline as other start instructions such as `will`. They are not registered as function keywords. The assembler translates them into calls to the shared `Select.select` and `Select.collect` helpers in the core runtime. Ordinary use does not require importing the optional `deal/query` selector library.
 
@@ -294,7 +317,34 @@ Bare identifiers before `from` are compiled as property-name strings. `AS` assig
 
 `distinct` without `by` removes repeated values. `distinct by Name, Language` keeps the first record for each combination of those property values. The optional `select all`, `select any`, and `select one` selector extensions remain available from `deal/query/select`.
 
-## 10. Runnable samples and compiler tests
+## 10.1. Selector commands
+
+Load the selector commands with `Use /deal/query;`. They work with DOM documents/elements and ordinary data collections. Browser remote `NodeList` and `HTMLCollection` values are handled through their `length` and numeric indexes, without relying on `Symbol.iterator`.
+
+```deal
+Use /deal/core;
+Use /deal/web;
+Use /deal/query;
+Use /deal/query/select;
+
+Consider page be browser.open("https://example.com");
+Consider headings be all ("h1, h2, h3" from page.window.document);
+Consider firstHeading be one ("h1" from page.window.document);
+Consider nextLink be any ("a#next" from page.window.document);
+
+Consider people be [
+    { Name: "Ada", Profile: { City: "London" } },
+    { Name: "Grace", Profile: { City: "New York" } }
+];
+Consider names be all ("Name" from people);
+Consider cities be all (["Profile", "City"] from people);
+Consider active be all ({ Active: true } from people);
+Consider projected be select Name, Profile from people;
+```
+
+`all` returns an array of matches. `one` returns the first match or `null`. `any` returns a scalar only when exactly one match exists; zero or multiple matches remain arrays. Selectors support CSS, XPath, regular expressions, property names, nested path arrays, numeric indexes, nested partial-object predicates, regular-expression matching, and function predicates. The built-in `select` instruction projects record fields independently of the optional selector commands.
+
+## 11. Runnable samples and compiler tests
 
 The executable tutorials and practical workflows are maintained in the [DEAL Console sample collection](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md), then follow the numbered lessons. The collection includes language fundamentals, built-in collection instructions, browser and Fetch workflows, local files, asynchronous operations, and practical data-processing examples.
 

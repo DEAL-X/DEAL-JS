@@ -1,39 +1,37 @@
-using Newtonsoft.Json.Linq;
 using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 
 namespace MiMFa.Net.Browsers.Objects
 {
-    public sealed class BrowserWindows
+    /// <summary>A refreshable collection of a page's child-frame windows.</summary>
+    public sealed class BrowserWindows : Collection<BrowserWindow>
     {
-        private readonly BrowserTab _tab;
+        private readonly BrowserPage _page;
 
-        public int Length => _tab.Page.Execute<int>("window.frames.length");
-        public IList<BrowserFrame> All => GetAllAsync().GetAwaiter().GetResult();
-        internal BrowserWindows(BrowserTab tab) { _tab = tab; }
-
-        public string GetCount() => _tab.Page.Evaluate("window.frames.length");
-        public Task<string> GetCountAsync() => _tab.Page.EvaluateAsync("window.frames.length");
-        public string GetNames() => _tab.Page.Evaluate("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
-        public Task<string> GetNamesAsync() => _tab.Page.EvaluateAsync("JSON.stringify(Array.from(window.frames).map((w,i)=>({index:i,name:w.name,url:(()=>{try{return w.location.href}catch(e){return null}})()})))");
-        public string GetFrameUrl(int index) => _tab.Page.Evaluate("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
-        public Task<string> GetFrameUrlAsync(int index) => _tab.Page.EvaluateAsync("(function(w){try{return w.location.href}catch(e){return null}})(window.frames[" + index + "])");
-        public BrowserFrame Get(int index) => GetAsync(index).GetAwaiter().GetResult();
-        public async Task<BrowserFrame> GetAsync(int index)
+        internal BrowserWindows(BrowserPage page)
         {
-            int count = int.Parse(await GetCountAsync().ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
-            if (index < 0 || index >= count) throw new ArgumentOutOfRangeException(nameof(index));
-            return new BrowserFrame(_tab, index);
+            _page = page ?? throw new ArgumentNullException(nameof(page));
         }
-        public IList<BrowserFrame> GetAll() => GetAllAsync().GetAwaiter().GetResult();
-        public async Task<IList<BrowserFrame>> GetAllAsync()
+
+        /// <summary>Refreshes this collection from the page's current child frames.</summary>
+        public BrowserWindows Refresh()
         {
-            int count = int.Parse(await GetCountAsync().ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
-            var frames = new List<BrowserFrame>(count);
-            for (int i = 0; i < count; i++) frames.Add(new BrowserFrame(_tab, i));
-            return frames;
+            int count = _page.Execute<int>("window.frames.length");
+            Clear();
+            for (int i = 0; i < count; i++)
+                Add(new BrowserWindow(_page, i));
+            return this;
+        }
+
+        /// <summary>Asynchronously refreshes this collection from the page's current child frames.</summary>
+        public async Task<BrowserWindows> RefreshAsync()
+        {
+            int count = await _page.ExecuteAsync<int>("window.frames.length").ConfigureAwait(false);
+            Clear();
+            for (int i = 0; i < count; i++)
+                Add(new BrowserWindow(_page, i));
+            return this;
         }
     }
 }

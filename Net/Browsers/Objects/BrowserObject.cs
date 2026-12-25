@@ -11,26 +11,28 @@ namespace MiMFa.Net.Browsers.Objects
     /// <summary>A live, protocol-independent proxy for an arbitrary JavaScript object in a browser page.</summary>
     public class BrowserObject : DynamicObject, IDisposable
     {
-        private BrowserPage _page;
-        private readonly BrowserTab _tab;
+        private readonly BrowserPage _page;
         private readonly bool _isWindow;
+        private readonly string _windowExpression;
         private string _objectId;
         private int _contextVersion;
         private bool _disposed;
         private readonly BrowserObject _receiver;
 
-        internal BrowserTab Tab => _tab;
-        internal BrowserPage Page => _page ?? (_page = _tab.Page);
+        internal BrowserPage Page => _page;
 
-        internal BrowserObject(BrowserTab tab, bool isWindow = false)
+        internal BrowserObject(BrowserPage page, bool isWindow = false)
+            : this(page, isWindow ? "window" : null, isWindow) { }
+
+        internal BrowserObject(BrowserPage page, string windowExpression, bool isWindow)
         {
-            _tab = tab ?? throw new ArgumentNullException(nameof(tab));
+            _page = page ?? throw new ArgumentNullException(nameof(page));
+            _windowExpression = windowExpression;
             _isWindow = isWindow;
         }
 
-        internal BrowserObject(BrowserTab tab, BrowserPage page, string objectId, int contextVersion, BrowserObject receiver = null)
+        internal BrowserObject(BrowserPage page, string objectId, int contextVersion, BrowserObject receiver = null)
         {
-            _tab = tab ?? throw new ArgumentNullException(nameof(tab));
             _page = page ?? throw new ArgumentNullException(nameof(page));
             _objectId = objectId ?? throw new ArgumentNullException(nameof(objectId));
             _contextVersion = contextVersion;
@@ -73,7 +75,7 @@ namespace MiMFa.Net.Browsers.Objects
                     try { page.ReleaseObject(_objectId); }
                     catch { }
                 }
-                _objectId = page.EvaluateObject("window");
+                _objectId = page.EvaluateObject(_windowExpression ?? "window");
                 _contextVersion = version;
             }
             else if (_contextVersion != version)
@@ -93,7 +95,7 @@ namespace MiMFa.Net.Browsers.Objects
                     try { await page.ReleaseObjectAsync(_objectId).ConfigureAwait(false); }
                     catch { }
                 }
-                _objectId = await page.EvaluateObjectAsync("window").ConfigureAwait(false);
+                _objectId = await page.EvaluateObjectAsync(_windowExpression ?? "window").ConfigureAwait(false);
                 _contextVersion = version;
             }
             else if (_contextVersion != version)
@@ -104,7 +106,7 @@ namespace MiMFa.Net.Browsers.Objects
         private object Convert(BrowserValue value, BrowserObject receiver = null)
         {
             if (!value.IsObject) return value.ToClrValue();
-            return new BrowserObject(_tab, Page, value.ObjectId, _contextVersion,
+            return new BrowserObject(_page, value.ObjectId, _contextVersion,
                 string.Equals(value.Type, "function", StringComparison.Ordinal) ? receiver : null);
         }
 

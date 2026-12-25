@@ -105,7 +105,7 @@ namespace MiMFa.Engine.JavaScript
 
                 if (node.Count <= 0)
                     return $"{prefix}{node.Token.Value}{suffix}";
-                if (node.First.Is(TokenType.FunctionKeyword))
+                if (node.FirstProcedure.Is(TokenType.FunctionKeyword))
                     return $"{prefix}{node.Token.Value} {GenerateArrayCode(node.Children, " ").Trim()}{suffix}";
                 if (node.Is(TokenType.FunctionKeyword))
                     return $"{prefix}{node.Token.Value}{GenerateArrayCode(node.Children)}{suffix}";

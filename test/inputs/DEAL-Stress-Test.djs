@@ -40,7 +40,7 @@ Command testC = { tkey1: (v)=>v, tkey2: TESTB};
 Command testD(val = " ") {  // Function command
     return TESTc tkey1(tESTA+val);
 }
-# loadDef If url is not null, await browser.tab.load(url), Else await browser.tab.load("www.mimfa.net"); // Action command
+# loadDef If url is not null, await browser.page.load(url), Else await browser.page.load("www.mimfa.net"); // Action command
 
 var #testE:int:string = 4;
 list insert testE, www.mimfa.net; // the testE next word will convert to string
@@ -51,7 +51,7 @@ Command normalized (value = "") is:
     * make string (value)
     * normalize ("nfkc")
     * replace (/\s+/gu   to the " ")
-    * trim it
+    * trim by
 
 Consider title const be equal:
     Normalized "  alpha   study ";
@@ -123,7 +123,7 @@ Consider VAR promiseTest will be 18 ** 18, then* Log success its, otherwise* Log
 # scrapeMap
     Try to open browser, then
         Every url /* The URL of the website */ of list,
-            * await browser.Load(url),
+            * await browser.page.Load(url),
             * then begin
                 * Append all keys>table>h2 from browser.window.document keys, to destination;
                 ** Log success `The ${url} loaded successfully`;

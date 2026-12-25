@@ -19,29 +19,28 @@ namespace MiMFa.Net.Browsers.Sessions
         private readonly Browser _browser;
         private readonly FirefoxDriver _driver;
         private readonly ConcurrentDictionary<string, BrowserPage> _pages = new ConcurrentDictionary<string, BrowserPage>(StringComparer.Ordinal);
-        private readonly ConcurrentDictionary<string, BrowserTab> _tabs = new ConcurrentDictionary<string, BrowserTab>(StringComparer.Ordinal);
         private string _currentContextId;
         private readonly SemaphoreSlim _navigationEventLock = new SemaphoreSlim(1, 1);
         private bool _navigationEventsSubscribed;
 
         public override int? WindowId => null;
-        public override BrowserPage Page { get; protected set; }
-        public override BrowserTab Tab
+        private BrowserPage _currentPage;
+        public override BrowserPage Page
         {
             get
             {
-                var tabs = GetTabs();
-                var current = tabs.FirstOrDefault(item => item.IsCurrent);
+                var pages = GetPages();
+                var current = pages.FirstOrDefault(item => item.IsCurrent);
                 if (current == null)
                 {
-                    // No current tab found - browser may have just started without a visible tab.
-                    // Create a new tab (about:blank) so Tab is always available.
-                    var newTab = OpenTabAsync("about:blank").GetAwaiter().GetResult();
-                    return newTab;
+                    // No current page found - browser may have just started without a visible page.
+                    // Create a new page (about:blank) so Page is always available.
+                    var newPage = OpenAsync("about:blank").GetAwaiter().GetResult();
+                    return newPage;
                 }
-                Page = GetPage(current.Id);
+                _currentPage = ResolvePageSession(current.Id);
                 _currentContextId = current.Id;
-                return GetTab(Page);
+                return Get(_currentPage);
             }
         }
 
@@ -53,10 +52,9 @@ namespace MiMFa.Net.Browsers.Sessions
 
         public override void Dispose()
         {
-            foreach (var page in _pages.Values) page.Dispose();
+            foreach (var page in _pages.Values) page.DisposeSession();
             _pages.Clear();
-            _tabs.Clear();
-            Page = null;
+            _currentPage = null;
             _currentContextId = null;
         }
 
@@ -64,7 +62,7 @@ namespace MiMFa.Net.Browsers.Sessions
         {
             _driver.Initial();
             _driver.EnsureSession();
-            GetTabs();
+            GetPages();
         }
 
         public override bool IsAvailable() => _driver.IsAvailable();
@@ -79,29 +77,29 @@ namespace MiMFa.Net.Browsers.Sessions
 
 
 
-        public override BrowserTabs GetTabs() => GetTabsAsync().GetAwaiter().GetResult();
+        public override BrowserPages GetPages() => GetPagesAsync().GetAwaiter().GetResult();
 
-        public override async Task<BrowserTabs> GetTabsAsync()
+        public override async Task<BrowserPages> GetPagesAsync()
         {
             await _driver.EnsureSessionAsync().ConfigureAwait(false);
             JObject tree = await _driver.SendAsync("browsingContext.getTree", new JObject { ["maxDepth"] = 0 }).ConfigureAwait(false);
             var contexts = tree["contexts"] as JArray ?? new JArray();
-            var result = new List<BrowserTab>();
+            var result = new List<BrowserPage>();
 
             foreach (JObject context in contexts.OfType<JObject>())
             {
                 string id = (string)context["context"];
                 if (string.IsNullOrWhiteSpace(id)) continue;
-                var tab = new BrowserTab(_browser, id);
-                if (_tabs.TryGetValue(id, out var existingTab))
+                var page = new BrowserPage(_browser, id);
+                if (_pages.TryGetValue(id, out var existingTab))
                 {
-                    existingTab.Type = tab.Type;
-                    existingTab.IsCurrent = tab.IsCurrent;
-                    tab = existingTab;
+                    existingTab.Type = page.Type;
+                    existingTab.IsCurrent = page.IsCurrent;
+                    page = existingTab;
                 }
                 else
-                    tab = _tabs.GetOrAdd(id, tab);
-                result.Add(tab);
+                    page = _pages.GetOrAdd(id, page);
+                result.Add(page);
             }
 
             string visibleId = await GetVisibleTabIdAsync(result).ConfigureAwait(false);
@@ -109,49 +107,47 @@ namespace MiMFa.Net.Browsers.Sessions
             else if (!result.Any(item => item.Id == _currentContextId)) _currentContextId = null;
 
             foreach (var item in result) item.IsCurrent = item.Id == _currentContextId;
-            Page = string.IsNullOrEmpty(_currentContextId)
-                ? null
-                : await GetPageAsync(_currentContextId).ConfigureAwait(false);
+            var currentPage = result.FirstOrDefault(item => item.Id == _currentContextId);
+            _currentPage = currentPage == null ? null : await ResolvePageSessionAsync(currentPage).ConfigureAwait(false);
             var activeIds = new HashSet<string>(result.Select(item => item.Id), StringComparer.Ordinal);
-            foreach (string staleId in _pages.Keys.Concat(_tabs.Keys).Where(id => !activeIds.Contains(id)).Distinct().ToList())
+            foreach (string staleId in _pages.Keys.Where(id => !activeIds.Contains(id)).Distinct().ToList())
             {
-                if (_pages.TryRemove(staleId, out var stalePage)) stalePage.Dispose();
-                _tabs.TryRemove(staleId, out _);
-                if (Page?.TargetId == staleId) Page = null;
+                if (_pages.TryRemove(staleId, out var staleTab)) staleTab.DisposeSession();
+                if (_currentPage?.Id == staleId) _currentPage = null;
                 if (_currentContextId == staleId) _currentContextId = null;
             }
-            return new BrowserTabs(_browser, result);
+            return new BrowserPages(_browser, result);
         }
 
-        private async Task<string> GetVisibleTabIdAsync(IList<BrowserTab> tabs)
+        private async Task<string> GetVisibleTabIdAsync(IList<BrowserPage> pages)
         {
-            var previous = tabs.FirstOrDefault(item => item.Id == _currentContextId);
+            var previous = pages.FirstOrDefault(item => item.Id == _currentContextId);
             if (previous != null)
             {
                 try
                 {
-                    object state = await (await GetPageAsync(previous.Id).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
+                    object state = await (await ResolvePageSessionAsync(previous).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
                     if (string.Equals(Convert.ToString(state), "visible", StringComparison.OrdinalIgnoreCase))
                         return previous.Id;
                 }
                 catch { }
             }
 
-            foreach (var tab in tabs)
+            foreach (var page in pages)
             {
-                if (tab.Id == _currentContextId) continue;
+                if (page.Id == _currentContextId) continue;
                 try
                 {
-                    object state = await (await GetPageAsync(tab.Id).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
+                    object state = await (await ResolvePageSessionAsync(page).ConfigureAwait(false)).ExecuteAsync("document.visibilityState").ConfigureAwait(false);
                     if (string.Equals(Convert.ToString(state), "visible", StringComparison.OrdinalIgnoreCase))
-                        return tab.Id;
+                        return page.Id;
                 }
                 catch { }
             }
             return null;
         }
 
-        public override BrowserPage GetPage(string targetId) => GetPageAsync(targetId).GetAwaiter().GetResult();
+        private BrowserPage ResolvePageSession(string targetId) => ResolvePageSessionAsync(targetId).GetAwaiter().GetResult();
 
         private async Task EnsureNavigationEventsAsync()
         {
@@ -169,51 +165,56 @@ namespace MiMFa.Net.Browsers.Sessions
             finally { _navigationEventLock.Release(); }
         }
 
-        public override async Task<BrowserPage> GetPageAsync(string targetId)
+        private async Task<BrowserPage> ResolvePageSessionAsync(BrowserPage page)
         {
-            if (string.IsNullOrWhiteSpace(targetId))
-                throw new ArgumentException("A browsing context identifier is required.", nameof(targetId));
+            if (page == null) throw new ArgumentNullException(nameof(page));
             await _driver.EnsureSessionAsync().ConfigureAwait(false);
             await EnsureNavigationEventsAsync().ConfigureAwait(false);
-            if (_pages.TryGetValue(targetId, out var existing)) return existing;
-            var page = new BrowserPage(new FirefoxPageSession(targetId, _driver.Connection));
-            await page.InitializeAsync().ConfigureAwait(false);
-            if (!_pages.TryAdd(targetId, page))
-            {
-                page.Dispose();
-                page = _pages[targetId];
-            }
+            if (page.HasSession) return page;
+            var session = new FirefoxPageSession(page.Id, _driver.Connection);
+            await session.InitializeAsync().ConfigureAwait(false);
+            page.AttachSession(session);
             return page;
         }
 
-        public override BrowserTab GetTab(string targetId) => GetTabAsync(targetId).GetAwaiter().GetResult();
-
-        public override async Task<BrowserTab> GetTabAsync(string targetId)
+        private async Task<BrowserPage> ResolvePageSessionAsync(string targetId)
         {
-            var page = await GetPageAsync(targetId).ConfigureAwait(false);
-            return GetTab(page);
+            if (string.IsNullOrWhiteSpace(targetId))
+                throw new ArgumentException("A browsing context identifier is required.", nameof(targetId));
+            if (!_pages.TryGetValue(targetId, out var page))
+            {
+                var pages = await GetPagesAsync().ConfigureAwait(false);
+                page = pages.FirstOrDefault(item => item.Id == targetId);
+            }
+            if (page == null) throw new KeyNotFoundException("The browser.page was not found: " + targetId);
+            return await ResolvePageSessionAsync(page).ConfigureAwait(false);
         }
 
-        private BrowserTab GetTab(BrowserPage page)
+        public override BrowserPage Get(string targetId) => GetAsync(targetId).GetAwaiter().GetResult();
+
+        public override async Task<BrowserPage> GetAsync(string targetId)
         {
-            var tab = _tabs.GetOrAdd(page.TargetId, _ => new BrowserTab(_browser, page));
-            tab.IsCurrent = page.TargetId == _currentContextId;
-            return tab;
+            var page = await ResolvePageSessionAsync(targetId).ConfigureAwait(false);
+            return Get(page);
         }
 
-        public override BrowserTab OpenTab(string url, int timeoutMilliseconds = 0) =>
-            OpenTabAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
-
-        public override async Task<BrowserTab> OpenTabAsync(string url, int timeoutMilliseconds = 0)
+        private BrowserPage Get(BrowserPage page)
         {
-            var page = await OpenAsync(url, timeoutMilliseconds).ConfigureAwait(false);
-            return GetTab(page);
+            page = _pages.GetOrAdd(page.Id, page);
+            page.IsCurrent = page.Id == _currentContextId;
+            return page;
         }
 
-        public override BrowserPage OpenPage(string url, int timeoutMilliseconds = 0) =>
+        public override BrowserPage Open(string url, int timeoutMilliseconds = 0) =>
             OpenAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
 
         public override async Task<BrowserPage> OpenAsync(string url, int timeoutMilliseconds = 0)
+        {
+            var page = await CreatePageAsync(url, timeoutMilliseconds).ConfigureAwait(false);
+            return Get(page);
+        }
+
+        private async Task<BrowserPage> CreatePageAsync(string url, int timeoutMilliseconds = 0)
         {
             await _driver.EnsureSessionAsync().ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(url)) url = "about:blank";
@@ -226,14 +227,16 @@ namespace MiMFa.Net.Browsers.Sessions
             }).ConfigureAwait(false);
             string id = (string)created["context"];
             if (string.IsNullOrWhiteSpace(id))
-                throw new InvalidOperationException("Firefox did not return the identifier of the new tab.");
+                throw new InvalidOperationException("Firefox did not return the identifier of the new page.");
 
-            var page = await GetPageAsync(id).ConfigureAwait(false);
+            var createdPage = new BrowserPage(_browser, id, isCurrent: true);
+            _pages[id] = createdPage;
+            var page = await ResolvePageSessionAsync(id).ConfigureAwait(false);
             try
             {
                 if (!string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase))
                     await page.NavigateAsync(url, timeoutMilliseconds > 0 ? timeoutMilliseconds : _driver.Timeout).ConfigureAwait(false);
-                Page = page;
+                _currentPage = page;
                 _currentContextId = id;
                 return page;
             }
@@ -245,58 +248,17 @@ namespace MiMFa.Net.Browsers.Sessions
             }
         }
 
-        public override object Go(string address, int timeoutMilliseconds = 0) =>
-            GoAsync(address, timeoutMilliseconds).GetAwaiter().GetResult();
-
-        public override async Task<object> GoAsync(string address, int timeoutMilliseconds = 0)
-        {
-            if (string.IsNullOrWhiteSpace(address)) return await GoBackAsync().ConfigureAwait(false);
-            string url = _browser.ResolveAddress(address, Page?.Url);
-            if (Page == null)
-                return (await OpenAsync(url, timeoutMilliseconds).ConfigureAwait(false)).Url;
-            return await Page.NavigateAsync(url, timeoutMilliseconds > 0 ? timeoutMilliseconds : _driver.Timeout).ConfigureAwait(false);
-        }
-
-        public override object Reload() => ReloadAsync().GetAwaiter().GetResult();
-
-        public override async Task<object> ReloadAsync()
-        {
-            if (Page == null) return null;
-            return await Page.ReloadAsync().ConfigureAwait(false);
-        }
-
-        public override string SetLocation(string address, bool addHistoryEntry) =>
-            SetLocationAsync(address, addHistoryEntry).GetAwaiter().GetResult();
-
-        public override async Task<string> SetLocationAsync(string address, bool addHistoryEntry)
-        {
-            if (Page == null) throw new InvalidOperationException("There is no current browser.tab.");
-            string url = _browser.ResolveAddress(address, Page.Url);
-            string operation = addHistoryEntry ? "pushState" : "replaceState";
-            return await Page.EvaluateAsync("history." + operation + "(null, null, " +
-                Newtonsoft.Json.JsonConvert.ToString(url) + "); location.href").ConfigureAwait(false);
-        }
-
-        public override object GoBack() => GoBackAsync().GetAwaiter().GetResult();
-        public override Task<object> GoBackAsync() => Page == null ? Task.FromResult<object>(null) : Page.GoBackAsync();
-        public override object GoNext() => GoNextAsync().GetAwaiter().GetResult();
-        public override Task<object> GoNextAsync() => Page == null ? Task.FromResult<object>(null) : Page.GoNextAsync();
-
-        public override BrowserPage Load(string url, int timeoutMilliseconds = 0) => LoadAsync(url, timeoutMilliseconds).GetAwaiter().GetResult();
-        public override Task<BrowserPage> LoadAsync(string url, int timeoutMilliseconds = 0) =>
-            OpenAsync(url, timeoutMilliseconds > 0 ? timeoutMilliseconds : _driver.Timeout);
-
         public override bool Activate(string targetId) => ActivateAsync(targetId).GetAwaiter().GetResult();
 
         public override async Task<bool> ActivateAsync(string targetId)
         {
             if (string.IsNullOrWhiteSpace(targetId)) return false;
-            var tabs = await GetTabsAsync().ConfigureAwait(false);
-            if (!tabs.Any(item => item.Id == targetId)) return false;
+            var pages = await GetPagesAsync().ConfigureAwait(false);
+            if (!pages.Any(item => item.Id == targetId)) return false;
             await _driver.SendAsync("browsingContext.activate", new JObject { ["context"] = targetId }).ConfigureAwait(false);
-            Page = await GetPageAsync(targetId).ConfigureAwait(false);
+            _currentPage = await ResolvePageSessionAsync(targetId).ConfigureAwait(false);
             _currentContextId = targetId;
-            foreach (var tab in _tabs.Values) tab.IsCurrent = tab.Id == targetId;
+            foreach (var page in _pages.Values) page.IsCurrent = page.Id == targetId;
             return true;
         }
 
@@ -305,24 +267,23 @@ namespace MiMFa.Net.Browsers.Sessions
         public override async Task<bool> CloseAsync(string targetId)
         {
             if (string.IsNullOrWhiteSpace(targetId)) return false;
-            var tabs = await GetTabsAsync().ConfigureAwait(false);
-            int closingIndex = tabs.Select((tab, index) => new { tab, index })
-                .Where(item => item.tab.Id == targetId).Select(item => item.index).DefaultIfEmpty(-1).First();
+            var pages = await GetPagesAsync().ConfigureAwait(false);
+            int closingIndex = pages.Select((page, index) => new { page, index })
+                .Where(item => item.page.Id == targetId).Select(item => item.index).DefaultIfEmpty(-1).First();
             if (closingIndex < 0) return false;
-            bool wasCurrent = _currentContextId == targetId || Page?.TargetId == targetId;
+            bool wasCurrent = _currentContextId == targetId || _currentPage?.Id == targetId;
 
             string replacementId = null;
-            if (wasCurrent && tabs.Count == 1)
-                replacementId = (await OpenTabAsync("about:blank").ConfigureAwait(false)).Id;
+            if (wasCurrent && pages.Count == 1)
+                replacementId = (await OpenAsync("about:blank").ConfigureAwait(false)).Id;
 
             await _driver.SendAsync("browsingContext.close", new JObject { ["context"] = targetId }).ConfigureAwait(false);
-            if (_pages.TryRemove(targetId, out var page)) page.Dispose();
-            _tabs.TryRemove(targetId, out _);
-            if (Page?.TargetId == targetId) Page = null;
+            if (_pages.TryRemove(targetId, out var removedTab)) removedTab.DisposeSession();
+            if (_currentPage?.Id == targetId) _currentPage = null;
 
             if (wasCurrent)
             {
-                var remaining = await GetTabsAsync().ConfigureAwait(false);
+                var remaining = await GetPagesAsync().ConfigureAwait(false);
                 if (string.IsNullOrEmpty(replacementId))
                     replacementId = remaining.FirstOrDefault(item => item.IsCurrent)?.Id;
                 if (string.IsNullOrEmpty(replacementId))
@@ -334,19 +295,19 @@ namespace MiMFa.Net.Browsers.Sessions
                 }
                 if (!string.IsNullOrEmpty(replacementId))
                 {
-                    Page = await GetPageAsync(replacementId).ConfigureAwait(false);
+                    _currentPage = await ResolvePageSessionAsync(replacementId).ConfigureAwait(false);
                     _currentContextId = replacementId;
-                    var refreshed = await GetTabsAsync().ConfigureAwait(false);
+                    var refreshed = await GetPagesAsync().ConfigureAwait(false);
                     var visible = refreshed.FirstOrDefault(item => item.IsCurrent);
                     if (visible != null && visible.Id != replacementId)
                     {
-                        Page = await GetPageAsync(visible.Id).ConfigureAwait(false);
+                        _currentPage = await ResolvePageSessionAsync(visible.Id).ConfigureAwait(false);
                         _currentContextId = visible.Id;
                     }
                 }
                 else
                 {
-                    Page = null;
+                    _currentPage = null;
                     _currentContextId = null;
                 }
             }

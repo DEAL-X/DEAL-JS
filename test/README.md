@@ -33,8 +33,8 @@ It reads from `/test/inputs/`, writes generated output to `/test/outputs/`, and 
 
 ## Runtime smoke tests
 
-- `runtimes/Browser-Object-Model-Smoke-Test.djs` — native window/document access, nested object references, indexed access, method invocation, dynamic property assignment, and cleanup. Run in a ClearScript host with a configured browser provider.
-- `runtimes/Named-Mixed-Arguments-Smoke-Test.djs` — positional, named, and mixed arguments, defaults, metadata lookup, namespace-qualified commands, and method receiver preservation. Run through the DEAL host after compiling the current branch.
+- `runtimes/Browser-Object-Model-Smoke-Test.djs` — the unified `BrowserPage` API, native window/document access, nested object references, indexed access, method invocation, dynamic property assignment, document readiness/completion properties, and cleanup. Run in a ClearScript host with a configured browser provider.
+- `runtimes/Named-Mixed-Arguments-Smoke-Test.djs` — positional, named, and mixed arguments, defaults, metadata lookup, namespace-qualified commands, method receiver preservation, and the `by` instruction for function calls, constructors, and empty method calls, including suffix-method calls. Run through the DEAL host after compiling the current branch.
 
 These host smoke tests are intentionally DEAL-first. JavaScript remains embedded only where the test must exercise ordinary JavaScript semantics or host interop.
 

@@ -16,6 +16,12 @@ namespace MiMFa.Net.Browsers.Drivers
         private readonly HttpClient _http = new HttpClient();
         protected abstract string ProfileName { get; }
 
+        /// <summary>
+        /// Disables QUIC/HTTP3 to avoid network paths that fail with ERR_QUIC_PROTOCOL_ERROR.
+        /// This setting applies when this driver starts a new Chromium process.
+        /// </summary>
+        public bool DisableQuic { get; set; } = true;
+
         protected ChromiumDriver(string host = null, int? port = null, string driverPath = null)
             : base(host, port, driverPath) { }
 
@@ -50,7 +56,7 @@ namespace MiMFa.Net.Browsers.Drivers
             var startInfo = new ProcessStartInfo
             {
                 FileName = DriverPath,
-                Arguments = $"--remote-debugging-port={Port} --user-data-dir=\"{profilePath}\"",
+                Arguments = $"--remote-debugging-port={Port} --user-data-dir=\"{profilePath}\"" + (DisableQuic ? " --disable-quic" : ""),
                 UseShellExecute = false,
                 CreateNoWindow = false
             };

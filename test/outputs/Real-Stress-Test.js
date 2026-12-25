@@ -9,7 +9,7 @@
 //     an object, an array, an iterable, a generator,
 //     an HTMLDocument, an XMLDocument,
 //     an HTMLElement, or an XMLElement.
-function detect_Selector_Arguments() {
+function Select.fragment() {
     if (arguments.length <= 0) return [null, browser.window.document];
     let query = arguments[0] ;
     let source = browser.window.document ;
@@ -34,11 +34,11 @@ function detect_Selector_Arguments() {
     return [query, source];
 }
 // Determine whether a string represents an XPath expression.
-function is_XPath(query) {
+function Accept.isXPath(query) {
     return typeof query == "string" && /^(\.\/|\.\/\/|\/|\/\/|\().*/.test(query);
 }
 // Return the XPath matches relative to a document or element.
-function select_XPath(query, source)
+function Select.xpath(query, source)
 {
     let result = [] ;
     let root = source ;
@@ -55,7 +55,7 @@ function select_XPath(query, source)
     return result;
 }
 // Select using a CSS selector from a DOM document or element.
-function select_CSS(query, source)
+function Select.byQuery(query, source)
 {
     if (!source) return [];
     
@@ -65,7 +65,7 @@ function select_CSS(query, source)
     return [];
 }
 // Resolve a property or index path through objects and arrays.
-function select_Path(path, source)
+function Select.byPath(path, source)
 {
     let current = [source] ;
     
@@ -107,7 +107,7 @@ function select_Path(path, source)
 }
 // Match a regular expression against strings, object keys,
 // or values contained in arrays and iterable objects.
-function select_Regex(pattern, source)
+function Select.byPattern(pattern, source)
 {
     let result = [] ;
     let values = source != null && typeof source != "string" && typeof source[Symbol.iterator] == "function" ? Array.from(source) : source ;
@@ -142,19 +142,19 @@ function select_Regex(pattern, source)
 // Select all elements or values matching the specified selector
 // from a document, element, object, array, or iterable.
 function all() {
-    let [query, source] = detect_Selector_Arguments(...arguments) ;
+    let [query, source] = Select.fragment(...arguments) ;
     
     if (query == null) return source;
     let result = [] ;
     let qt = typeof query ;
     
     if (Array.isArray(query)) {
-        result = select_Path(query, source);
+        result = Select.byPath(query, source);
     } else if (qt == "string") {
-        if (is_XPath(query)) {
-            result = select_XPath(query, source);
+        if (Accept.isXPath(query)) {
+            result = Select.xpath(query, source);
         } else if (source && typeof source.querySelectorAll == "function") {
-            result = select_CSS(query, source);
+            result = Select.byQuery(query, source);
         } else if (source != null && typeof source == "object" && Object.prototype.hasOwnProperty.call(source, query)) {
             result = [source[query]];
         } else if (source != null && typeof source != "string" && typeof source[Symbol.iterator] == "function") {
@@ -171,14 +171,14 @@ function all() {
             }
         }
     } else if (query instanceof RegExp) {
-        result = select_Regex(query, source);
+        result = Select.byPattern(query, source);
     }
     return result;
 }
 // Select the first matching element or value.
 // Return null when no match exists.
 function one() {
-    let [query, source] = detect_Selector_Arguments(...arguments) ;
+    let [query, source] = Select.fragment(...arguments) ;
     
     if (query == null) return source;
     let result = all(...arguments) ;
@@ -188,7 +188,7 @@ function one() {
 // Return the single value when exactly one match exists;
 // otherwise return the result array.
 function any() {
-    let [query, source] = detect_Selector_Arguments(...arguments) ;
+    let [query, source] = Select.fragment(...arguments) ;
     
     if (query == null) return source;
     let result = all(...arguments) ;

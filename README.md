@@ -46,6 +46,7 @@ DEAL follows **five** main principles:
     * DEAL codes are readable as a simple Markdown document.
     ```md
     Use /deal;
+    Use /deal/data/file;
 
     # FillList
     Begin,
@@ -89,7 +90,7 @@ DEAL follows **five** main principles:
     (FillList = (() => {
         var successful = false;
         (ReadFile = (() => {
-            MyFile = File(open());
+            MyFile = new File(open());
             Log.subject("Process started!");
             if (MyFile != null) {
                 text = MyFile.text;
@@ -170,6 +171,25 @@ DEAL follows **five** main principles:
     * Allowing implementations to be expressed once and reused through a human-readable vocabulary.
     * The generated JavaScript will be the executable truth.
 
+
+## BY invocation instruction
+
+The reserved DEAL instruction `by` explicitly starts an invocation argument list. It supports positional arguments, named arguments, constructors, and empty method calls without requiring JavaScript parentheses:
+
+```deal
+// Constructor invocation: compile to new File(path, "utf8").
+myFile be new File by path, "utf8";
+
+// Positional and named arguments: compile through DEAL.invoke.
+myFunc by "data", path: "/test";
+
+// Empty member invocation: compile to myFile.clear().
+myFile clear by;
+myFile.clear by;
+```
+
+For ordinary function calls, positional-only arguments retain normal JavaScript call generation. When named arguments are present, the compiler normalizes positional arguments to numeric object keys and emits `DEAL.invoke`, preserving the callable's registered parameter metadata and method receiver. A constructor invocation remains a JavaScript `new` expression rather than being rewritten as `DEAL.invoke`.
+Use `by` for empty calls. `it` and `its` are current-context identifier aliases, not empty-call markers.
 
 ## Main syntax
 In the DEAL:
@@ -435,7 +455,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     ```
     It will compile to:
     ```js
-    js-array.splice(js-number, js-count)
+    js-array.slice(js-number, js-count + js-number)
     ```
 * To distinct a collection by value:
     ```ts
@@ -696,62 +716,47 @@ DEAL allows optional readability words that improve the natural flow of the lang
 
 ---
 
-### Selectors:
-Selectors describe what should be selected, but not only DOM elements, potentially anything.
-* Built into the compiler.
-* They define how resources are identified (CSS, XPath, RegEx, Id, Class, Index, Location, ...)
-* You have multiple special predefined DEAL commands in core, to extract elements from the resource too:
-    ```ts
-    ALL selector						// To select all elements using the specified selector from the document/elements/object/array
-    ```
-    ```ts
-    ONE selector						// To select one element using the specified selector from the document/elements/object/array
-    ```
-    ```ts
-    ANY selector				    	// An enumerator to select all/one elements using the specified selector from the document/elements/object/array
-    ```
-    ```ts
-    ALL/ONE/ANY selector FROM parent 	// To select all/one from the parent document/elements/object/array
-    ```
-* Selectors effectively makes DEAL a universal extraction language, not just a scripting language, Because you can use one of the DEAL Selectors with the syntax below, everywhere you need:
-    * CSS:
-        ```ts
-        table>tbody>tr			    // Write CSS selector directly, But if it has spaces or {} should wrapped by single/double quotes
-        ```
-    * XPath:
-        ```ts
-        \table/tbody/tr\	        // Using backslash wrapped path to use a XPath route
-        ```
-    * RegEx:
-        ```ts
-        /(?<=<tr>)(?=<\/tr>)/gi		// You can use a Regular Expression Pattern to filter elements based on their outerHTML
-        ```
-    * Tag:
-        ```ts
-        tagName					    // Select element/s using type directly the elementName
-        ```
-    * Id:
-        ```ts
-        #tagId				    // Select an element using type element Id after a #
-        ```
-    * Class:
-        ```ts
-        .tagClass					// Select element/s using type element class after a dot('.')
-        ```
-    * Location:
-        ```ts
-        500, 700, 999				// The location of element on the screen(x,y,z) or a dimensional array or object
-        ```
-    * Index:
-        ```ts
-        12							// The index of the child
-        ```
+### Selectors
 
----
+The optional `deal/query` module provides selector commands for browser DOM nodes and ordinary JavaScript data. Load it with `Use /deal/query;`. The commands share one selector model and can operate on documents, elements, array-like browser collections, arrays, iterables, and objects.
+
+- `all` returns every match as an array.
+- `one` returns the first match, or `null` when nothing matches. For CSS selectors it uses the root's `querySelector` directly.
+- `any` returns the single value when exactly one match exists; otherwise it returns an array (including an empty array when there are no matches).
+
+```deal
+Use /deal/core;
+Use /deal/web;
+Use /deal/query;
+Use /deal/query/select;
+
+Consider page be browser.open("https://example.com");
+Consider headings be all ("h1, h2, h3" from page.window.document);
+Consider firstHeading be one ("h1" from page.window.document);
+Consider nextLink be any ("a#next" from page.window.document);
+
+Consider records be [
+    { Name: "Ada", Profile: { City: "London" } },
+    { Name: "Grace", Profile: { City: "New York" } }
+];
+Consider names be all ("Name" from records);
+Consider cities be all (["Profile", "City"] from records);
+Consider selected be select Name, Profile from records;
+```
+
+Selectors support:
+- **CSS** strings against a document, element, or a collection of DOM roots. Remote browser `NodeList` and `HTMLCollection` values are read through their `length` and numeric indexes, so they do not need to implement JavaScript iteration.
+- **XPath** expressions when the supplied DOM root supports `document.evaluate`.
+- **Regular expressions** against string values and object keys.
+- **Property names and nested paths**, using a string property name or an explicit path array such as `["Profile", "City"]`.
+- **Numeric indexes**, including negative indexes, against arrays and array-like values.
+- **Nested partial-object and function predicates** against arrays, iterables, or a single object.
+
+The built-in `select` instruction is a separate projection operation. It projects fields from records and does not require the optional selector module; import `/deal/query/select` only when using the optional `Select` namespace and its `select all`, `select any`, or `select one` extensions.
 
 ### Handlers
 There are multiple defined variables accessible globally, which users can interact with.
-* A very small set of them defined built-in variables (application, browser, its, ...)
+* A very small set of them defined built-in variables (application, browser, it/its, ...)
 * Browser-related state is now accessed through the `browser` object rather than global variables:
 
 **Main handlers:**
@@ -759,33 +764,38 @@ There are multiple defined variables accessible globally, which users can intera
     application 		    // The current application (MiMFa Scraper)
     browser 			    // The current browser
     argument				// First valid inputted arguments in the auto generated functions
-    its				        // The current object or class will accessible through this one
+    its				        // The current object or class, with the current arguments
+    it				        // Alias of its
     ```
 **Navigation state (accessed via `browser`):**
     ```ts
     browser.Current          // URL of the current entry navigated through DEAL
     browser.Back             // The previous known navigation URL, or null
     browser.Next             // The next known navigation URL after going back, or null
-    browser.Loaded           // Whether the latest load/go operation completed successfully
+    browser.IsLoaded         // Whether the active document reached readyState 'complete'
+    browser.IsComplete       // Whether tracked page resources and network activity have settled
+    browser.WaitToComplete   // Whether navigation waits for IsComplete (default: false)
+    browser.DisableQuic       // Disables Chromium QUIC/HTTP3 (default: true)
     ```
 
 **Browser objects (accessed via `browser`):**
     ```ts
-    browser.tab              // The current tab
-    browser.window       // The current tab window
-    browser.window.document    // The current loaded document in the tab window
-    browser.window.navigator   // The current tab window navigator
-    browser.window.history     // The current tab window navigator history
+    browser.page              // The current page
+    browser.window       // The current page window
+    browser.window.document    // The current loaded document in the page window
+    browser.window.navigator   // The current page window navigator
+    browser.window.history     // The current page window navigator history
     ```
 
 **Fetch state (accessed via `transfer`):**
     ```ts
-    transfer.Fetched  // Whether the latest fetch produced a Response successfully
+    transfer.Fetched        // Whether Fetch produced a Response successfully
+    transfer.IsComplete     // Alias for the Fetch response completion state
     ```
 
-The navigation values (`Current`, `Back`, `Next`) contain URL strings or `null`. The `load` command opens a new tab, sets `browser.Current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current tab, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `browser.Current`, `browser.Back`, and `browser.Next` from the adjacent known entries.
+The navigation values (`Current`, `Back`, `Next`) contain URL strings or `null`. The `load` command opens a new page, sets `browser.Current` to its URL, and resets the known navigation entries. The `go(url)` command navigates the current page, truncates any known forward entries, and appends the destination. Calling `go(null)` goes back one browser-history entry and updates `browser.Current`, `browser.Back`, and `browser.Next` from the adjacent known entries.
 
-`browser.Loaded` is set to `false` while a `load` or `go` operation is pending or after it fails, and to `true` when navigation completes. `application.Engine.Transfer.Fetched` is set to `false` while a Fetch operation is pending or after it rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
+`browser.IsLoaded` reflects the active page's document readiness. `browser.IsComplete` reflects the additional completion monitor, which waits for tracked resources, network activity, and a quiet DOM interval. Set `browser.WaitToComplete = true` to make navigation wait for that additional state; by default, navigation waits only for document loading. Chromium drivers disable QUIC/HTTP3 by default (`browser.DisableQuic = true`) to avoid `net::ERR_QUIC_PROTOCOL_ERROR`; this launch option takes effect only when DEAL starts a new Chromium process, so restart an already-running browser after changing it. `application.Engine.Transfer.Fetched` (also exposed as `IsComplete`/`IsCompleted`) is set to `false` when a Fetch attempt starts or rejects, and to `true` once a `Response` has been created. An HTTP error status such as 404 is still a successfully received response, so check `response.ok` or `response.status` separately.
 
 The navigation values track URLs known through DEAL's `load` and `go` commands; they are not an enumeration of the browser's complete native history. Navigation performed directly through the browser UI or other APIs does not update these three values.
 
@@ -825,30 +835,32 @@ end;
 The host transport supports HTTP and HTTPS, common request methods, request and response headers, byte-safe request and response bodies, redirects, request timeouts, cancellation, and a host cookie jar. `credentials: "omit"` disables cookie sending and storage for that request. Because the host has no browser-origin context, `same-origin` and `include` both use the host cookie jar.
 
 The global `fetched` handler is reset to `false` when a request starts and becomes `true` only after the Fetch operation has produced a `Response`. A rejected request leaves it `false`; a received 4xx/5xx response leaves it `true`, because the response itself was received successfully.
+`Browser` inherits from `BrowserPage`, so the browser object exposes the complete page API directly while adding browser-level driver, session, page-collection, download, permission, and runtime functionality. Page operations on `Browser` target its currently active page; `Browser.Open()` creates a new `BrowserPage`, while `BrowserPage.Open()` navigates the same page after clearing its complete navigation history. `BrowserPageSession` remains an internal protocol transport/session implementation detail.
+
 The common object hierarchy is:
 
 - `browser`: the `Browser` provider.
 - `browser.Driver`: the selected browser driver.
 - `browser.Session`: the active protocol-neutral browser session.
-- `browser.tab`: the currently displayed tab in the provider's browser session.
-- `browser.tabs`: the synchronous `BrowserTabs` collection of `BrowserTab` handles; `browser.tabs.Current` resolves the current tab.
+- `browser.page`: the currently displayed `BrowserPage`. The `Browser` itself also exposes the same page operations directly, so `browser.navigate(url)`, `browser.execute(script)`, and `browser.window` work against the active page.
+- `browser.pages`: the synchronous `BrowserPages` collection of `BrowserPage` handles; `browser.pages.Current` resolves the current page.
 - `browser.window`: the live dynamic proxy for the page's native JavaScript `window` object.
-- `browser.windows`: the child-frame collection.
+- `browser.windows`: the refreshable child-frame `BrowserWindows` collection, with `Collection<BrowserWindow>` / `IList<BrowserWindow>` semantics and `Refresh()` / `RefreshAsync()`; `browser.window` remains the top-level window.
 - `browser.Downloads`, `browser.Permissions`, and `browser.Runtime`: browser browser-level services.
 
 `WindowId` exposes the native application-window identifier when the selected backend provides one; Firefox uses BiDi browsing-context IDs and therefore reports `null` for this Chromium-specific concept.
 
-Navigation methods are available at browser and tab scope. The `browser.window` member is reserved for the page's live native JavaScript `window` object; navigation and tab lifecycle operations stay on `browser.tab`.
+Opening and navigation follow an inherited chainable API. `Browser` is a `BrowserPage`, and its inherited page operations target the currently active page. `Browser.Open()` creates a new `BrowserPage`; `BrowserPage.Open()` navigates the same page after clearing its complete history. `Browser.Load()` and `BrowserPage.Load()` navigate the current page normally. Navigation operations return the affected `BrowserPage`, allowing fluent chaining. Set `WaitToComplete = true` on either `Browser` or `BrowserPage` to make its navigation methods wait for tracked resources and network activity to settle after the document loads; the default `false` waits only for document loading. `browser.window` remains the live JavaScript `window` proxy.
 
-- `browser.load(url, timeout)` opens a **new tab** and returns its `BrowserPage`; `browser.go(url, timeout)` and `browser.navigate(url, timeout)` navigate the **currently active tab**.
-- `browser.tab` resolves the currently active `BrowserTab`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, `Relocate`, and `Close` methods operate only on that tab.
-- `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.tab.
+- `browser.open(url)` opens a **new page** and returns its `BrowserPage`; `browser.page.open(url)` navigates the **same page** after clearing its complete navigation history; `browser.load(url, timeout)` and `browser.page.load(url, timeout)` navigate the **currently active page normally** and return that same `BrowserPage`.
+- `browser.page` resolves the currently active `BrowserPage`. Its `Load`, `Navigate`, `Go(url)`, `Reload`, `GoBack`, `GoNext`, `SetLocation`, `Locate`, and `Relocate` methods operate only on that page and return the same page. `OpenFiles` and `SaveFile` are the distinct file-picker methods.
+- `browser.window` exposes the page's live JavaScript `window` object. Its native `close()` method remains native; it is not an alias for closing the browser.page.
 - The non-`Async` navigation methods are synchronous; each has a corresponding `...Async()` method.
 
 The Window proxy does not define C# wrappers for `Document`, `Location`, `History`, `Navigator`, `Screen`, `Console`, or storage. Property access, nested objects, array-like indexing, assignments, and method calls are forwarded to the actual page objects through the selected browser protocol. Use native JavaScript names and behavior:
 
 ```deal
-Consider tab be browser.open("https://example.com/");
+Consider page be browser.open("https://example.com/");
 Consider title be browser.window.document.title;
 Consider address be browser.window.location.href;
 Consider heading be browser.window.document.querySelector("h1").innerText;
@@ -859,22 +871,22 @@ browser.window.localStorage.setItem("key", "value");
 Consider value be browser.window.localStorage.getItem("key");
 
 go https://example.org/;
-browser.tab.goBack();
+browser.page.goBack();
 ```
 
 Synchronous property and method access waits for the remote browser operation to complete. Explicitly named `...Async()` navigation helpers remain awaitable. Chromium and Firefox drivers execute the same generic object operations using their respective protocols; neither driver contains DOM-specific object models.
  
-The File System Access API is accessed through the browser's native file pickers. Availability depends on the browser, its secure-context rules, permissions, and user-activation requirements. The `Open` and `Save` operations return remote handles; their explicit `...Async()` counterparts remain available.
+The File System Access API is accessed through the browser's native file pickers. Availability depends on the browser, its secure-context rules, permissions, and user-activation requirements. The `OpenFiles` and `SaveFile` operations return remote handles; their explicit `...Async()` counterparts remain available.
 
 Downloads, permission overrides, browser command-line information, and other vendor-specific operations are optional capabilities. The Chromium drivers provide the existing CDP-backed services. A driver that does not implement a capability, including Firefox for the current Chromium-only services, reports `NotSupportedException` rather than silently sending a CDP command.
 
 Navigation handler checks are in the current browser-object and named/mixed-argument smoke tests are documented in the [compiler and runtime test guide](test/README.md). The browser smoke test requires a configured ClearScript host and browser provider; it is not a substitute for running the browser against each supported driver.
 
-#### Current-tab tracking and closing
+#### Current-page tracking and closing
 
-The provider does not assume that the first item returned by a protocol is the active tab, and it does not treat an arbitrary available tab as the current tab. Reading `browser.tab` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI tab switches are reflected the next time `browser.tab` is accessed.
+The provider does not assume that the first item returned by a protocol is the active page, and it does not treat an arbitrary available page as the current page. Reading `browser.page` resolves the page the browser currently displays. Chromium uses the page visibility state reported through CDP; Firefox uses WebDriver BiDi browsing contexts and the same page visibility state. Browser UI page switches are reflected the next time `browser.page` is accessed.
 
-When `browser.tab.close()` closes the current tab, the provider waits for the closed context to disappear and updates its current-tab reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent tab. Closing the last tab creates a replacement blank tab so the provider remains usable.
+When `browser.page.close()` closes the current page, the provider waits for the closed context to disappear and updates its current-page reference to the remaining visible page. If the browser reports no visible page, it falls back to the adjacent page. Closing the last page creates a replacement blank page so the provider remains usable.
 
 #### Address resolution and local files
 
@@ -883,7 +895,7 @@ The `UniversalResourceProvider` delegates local filesystem addresses to the Engi
 ```deal
 Use /deal/web;
 
-browser.tab.load("./SAMPLE.md");
+browser.page.load("./SAMPLE.md");
 
 Consider response be fetch("./SAMPLE.md");
 Consider html be response.text();

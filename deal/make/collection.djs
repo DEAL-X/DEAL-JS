@@ -1,19 +1,52 @@
-command Make.array (value, mapper = null) {
+use /deal/core;
+
+command Make.arrayForce (obj, mapper = null) {
     let result;
-    if (value == null) result = [];
-    else if (Array.isArray(value)) result = value.slice();
-    else if (typeof value !== "string" && typeof value[Symbol.iterator] === "function")
-        result = Array.from(value);
-    else result = [value];
+    if (obj == null) result = [];
+    else if (Array.isArray(obj)) result = obj.slice();
+    else if (typeof obj !== "string" && typeof obj[Symbol.iterator] === "function")
+        result = Array.from(obj);
+    else result = [obj];
 
     return typeof mapper === "function" ? result.map(mapper) : result;
 };
 
-command * Make.iterator (value) {
-    if (Array.isArray(value)) yield* value;
-    else if (value != null && typeof value !== "string" && typeof value[Symbol.iterator] === "function")
-        yield* value;
-    else yield value;
+command Make.arrayTry(obj) {
+    if (obj == null) return [];
+    if (Array.isArray(obj)) return obj;
+    
+    let length = Number(obj.length);
+    if (Number.isSafeInteger(length) && length >= 0 && length <= 100000) {
+        let result = [];
+        for (let index = 0; index < length; index++)
+            result.push(obj[index]);
+        return result;
+    }
+
+    if (Accept.isIterable(obj))
+        return Array.from(obj);
+
+    return [];
+}
+
+command Make.array(value) {
+    if (value == null) return [];
+    if (Array.isArray(value)) return value;
+
+    let length = Number(value.length);
+    if (typeof value !== "string"
+        && (Number.isSafeInteger(length) && length >= 0
+            || Accept.isIterable(value)))
+        return Make.arrayTry(value);
+
+    return [value];
+}
+
+command * Make.iterator (obj) {
+    if (Array.isArray(obj)) yield* obj;
+    else if (obj != null && typeof obj !== "string" && typeof obj[Symbol.iterator] === "function")
+        yield* obj;
+    else yield obj;
 };
 
 command Make.matrix (obj) {

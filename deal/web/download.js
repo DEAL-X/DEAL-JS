@@ -2,7 +2,7 @@ class Download {
     static _RECEIVED = null;
 
     static content(content = null, name = null, type = null, encoding = null, status = null) {
-        content = content ?? _RECEIVED;
+        content = content ?? Download._RECEIVED;
         name = name ?? 'download.txt';
         type = type ?? 'application/octet-stream';
         const link = browser.window.document.createElement('a');

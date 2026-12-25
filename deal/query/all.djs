@@ -12,56 +12,80 @@
 
 // Select all elements or values matching the specified selector
 // from a document, element, object, array, or iterable.
+use ./select;
+
 command #All:start:string() {
-    let [query, source] = detect_Selector_Arguments(...arguments);
+    let [query, source] = Select.fragment(...arguments);
 
-    if (query == null) return source;
+    if (query == null) return source == null ? [] : source;
 
-    let result = [];
     let qt = typeof query;
 
-    if (Array.isArray(query)) {
-        // A location/path is sent.
-        result = select_Path(query, source);
-    } else if (qt == "string") {
-        if (is_XPath(query)) {
-            result = select_XPath(query, source);
-        } else if (source
-            && typeof source.querySelectorAll == "function") {
-            result = select_CSS(query, source);
-        } else if (source != null
-            && typeof source == "object"
-            && Object.prototype.hasOwnProperty.call(source, query)) {
-            result = [source[query]];
-        } else if (source != null
-            && typeof source != "string"
-            && typeof source[Symbol.iterator] == "function") {
-            let items = Array.from(source);
+    if (Array.isArray(query))
+        return Select.byPath(query, source);
 
-            result = items.filter(item =>
-                item != null
-                && typeof item == "object"
-                && Object.prototype.hasOwnProperty.call(item, query)
-            ).map(item => item[query]);
-        }
-    } else if (qt == "number") {
-        // An index selector is sent.
-        if (source != null
-            && typeof source != "string"
-            && typeof source[Symbol.iterator] == "function") {
-            let items = Array.from(source);
-            let index = query < 0 ? items.length + query : query;
+    if (query instanceof RegExp)
+        return Select.byPattern(query, source);
 
-            if (Number.isInteger(index)
-                && index >= 0
-                && index < items.length) {
-                result = [items[index]];
+    if (qt === "string") {
+        if (Accept.isXPath(query))
+            return Select.byXPath(query, source);
+
+        let sourceLength = source == null ? NaN : Number(source.length);
+        let sourceIsArrayLike = Number.isSafeInteger(sourceLength) && sourceLength >= 0;
+        let firstSourceItem = sourceIsArrayLike && sourceLength > 0 ? source[0] : null;
+        let sourceIsDomCollection = sourceIsArrayLike
+            && firstSourceItem != null && firstSourceItem.querySelectorAll != null;
+        if (source != null && (source.querySelectorAll != null || sourceIsDomCollection))
+            return Select.byQuery(query, source);
+
+        if (source != null && typeof source === "object"
+            && Object.prototype.hasOwnProperty.call(source, query))
+            return [source[query]];
+
+        if (source != null && typeof source !== "string"
+            && Accept.isIterable(source)) {
+            let result = [];
+            for (let item of Make.arrayTry(source)) {
+                if (item == null) continue;
+                if (typeof item === "object"
+                    && Object.prototype.hasOwnProperty.call(item, query)) {
+                    result.push(item[query]);
+                } else if (typeof item === "string" && item.includes(query)) {
+                    result.push(item);
+                } else if (typeof item === "object" && query.includes(".")) {
+                    result.push(...Select.byPath(query.split("."), item));
+                }
             }
+            return result;
         }
-    } else if (query instanceof RegExp) {
-        // A regular-expression selector is sent.
-        result = select_Regex(query, source);
+
+        if (typeof source === "string")
+            return source.includes(query) ? [source] : [];
+
+        if (source != null && typeof source === "object" && query.includes("."))
+            return Select.byPath(query.split("."), source);
+
+        return [];
     }
 
-    return result;
+    if (qt === "number") {
+        let items = Make.arrayTry(source);
+        let index = query < 0 ? items.length + query : query;
+        return Number.isInteger(index) && index >= 0 && index < items.length
+            ? [items[index]]
+            : [];
+    }
+
+    if (qt === "function")
+        return Make.array(source).filter(query);
+
+    if (qt === "object" && query != null) {
+        return Make.array(source).filter(item =>
+            Select.matches(query, item));
+    }
+
+    return [];
 }
+
+command #Select.all:start|function:string = (all);

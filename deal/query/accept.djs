@@ -51,8 +51,18 @@ command Accept (value, query) {
 }
 
 command Accept.isXPath (obj) {
-	return typeof obj === "string" && /^(?:\/|\.\/|\.\.\/|@|(?:count|boolean|contains|starts-with|string|number|not|normalize-space|name|local-name)\s*\()/i.test(obj.trim());
+	return typeof obj === "string" && /^(\/|\.\/|\.\.\/|(@(?:count|boolean|contains|starts-with|string|number|not|normalize-space|name|local-name)?\s*\()).*/i.test(obj.trim());
 }
+
 command Accept.isArray (obj) {
 	return Array.isArray(obj);
+}
+
+command Accept.isIterable(obj) {
+    if (obj == null || typeof obj === "string") return false;
+    try {
+        return typeof obj[Symbol.iterator] === "function";
+    } catch (error) {
+        return false;
+    }
 }

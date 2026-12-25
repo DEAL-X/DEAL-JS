@@ -52,7 +52,6 @@
     <None Remove="deal\make\normal.djs" />
     <None Remove="deal\make\number.djs" />
     <None Remove="deal\make\string.djs" />
-    <None Remove="deal\query\.djs" />
     <None Remove="deal\web\.djs" />
     <None Remove="deal\web\download.js" />
     <None Remove="deal\web\send.js" />
@@ -133,9 +132,6 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\make\string.djs">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="deal\query\.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="deal\query\any.djs">
@@ -265,9 +261,6 @@
     <Resource Include="deal\make\string.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="deal\query\.djs">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Resource>
     <Resource Include="deal\query\all.djs">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Resource>
@@ -339,6 +332,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="deal\core\deal.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="deal\web\actions.djs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="deal\web\elements.djs">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="deal\web\~fetch.js">
