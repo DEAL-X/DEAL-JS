@@ -808,13 +808,11 @@ namespace MiMFa.Engine.DEAL.JS
                 Engine.IsComplementors(next2) || Engine.IsMediators(next2) ||
                 Engine.IsFinalizers(next2) || Engine.IsOrganizers(next2);
 
-            // BY immediately after a callable starts an argument list. In
-            // collection-query calls, BY is also the normalized FROM separator,
-            // including after an inline predicate (all(person => person.Active from people)).
-            bool isInsideQueryCall = NodesStack.Skip(1).Any(parent =>
-                parent?.Is(NodeType.CallStructure) == true &&
-                parent.Token?.Is("all", "any", "one", "select", "collect", "distinct") == true);
-            if (!IsSelectProjection && !isInsideQueryCall && next?.Is("by") == true)
+            // BY immediately after a callable starts an argument list. When an
+            // unmatched opening parenthesis belongs to an existing call, BY is an
+            // argument separator instead (for example, FROM in all(predicate from source)).
+            bool isInsideCallArguments = IsInsideCallArguments(walker);
+            if (!IsSelectProjection && !isInsideCallArguments && next?.Is("by") == true)
                 return AssembleByInvocation(
                     node,
                     walker,
@@ -1013,6 +1011,41 @@ namespace MiMFa.Engine.DEAL.JS
             var metadataNameNode = Engine.CreateNode(string.IsNullOrWhiteSpace(metadataName)? metadataName : $"\"{metadataName}\"", TokenType.StringData);
             return Engine.CreateCallFunctionNode("DEAL.invoke", callable, argumentObject, receiver, metadataNameNode);
         }
+        private bool IsInsideCallArguments(NodeWalker walker)
+        {
+            int depth = 0;
+            for (int i = walker.Index - 2; i >= 0; i--)
+            {
+                var current = walker.Content[i];
+                if (current == null) continue;
+
+                if (current.Is(")"))
+                {
+                    depth++;
+                    continue;
+                }
+                if (current.Is("("))
+                {
+                    if (depth > 0)
+                    {
+                        depth--;
+                        continue;
+                    }
+
+                    var callable = i > 0 ? walker.Content[i - 1] : null;
+                    return callable?.Is(
+                        TokenType.FunctionKeyword,
+                        TokenType.IdentifierKeyword,
+                        TokenType.NamespaceKeyword
+                    ) == true;
+                }
+
+                if (depth == 0 && current.Is(";", "{", "}"))
+                    return false;
+            }
+            return false;
+        }
+
         private Node AssembleByInvocation(Node node, NodeWalker walker, string receiverName, bool isConstructor = false)
         {
             // The preposition is a delimiter token, but the first argument may be a
