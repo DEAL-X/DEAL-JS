@@ -40,8 +40,15 @@ use /deal/data/object;
         if (distinctValues.length !== 3 || Array.count([1, 2, 3]) !== 3)
             throw new Error("Array.distinct or Array.count failed.");
 
-        if (Make.normal("  DEAL   JS  ", "NFKCTB") !== "DEAL JS")
-            throw new Error("Make.normal did not normalize whitespace.");
+        if (Make.normal("  DEAL   JS  ", "NFKCTB") !== "DEAL JS" ||
+            Make.normal("A B\\tC", "b") !== "ABC" ||
+            Make.normal("A B\\nC", "t", "-") !== "A-B-C" ||
+            Make.normal("  A\\tB  \\n C  ", "T") !== "A B\\nC" ||
+            Make.normal("A-1 B_2", "w") !== "- " ||
+            Make.normal("A-1 B_2", "W") !== "A1B_2" ||
+            Make.normal("A1 B2", "v") !== "A B" ||
+            Make.normal("A1 B2", "V") !== "12")
+            throw new Error("Make.normal whitespace, word, or digit transformations failed.");
 
         const record = { Name: "Ada", Age: 37, Profile: { City: "London" } };
         if (record.get("Profile.City") !== "London" || !record.has("Age"))
