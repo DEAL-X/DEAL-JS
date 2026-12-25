@@ -52,6 +52,7 @@ if (!addressOnly)
     try
     {
         const string prepositionSource = @"
+    use /deal/core;
     function myFunc(data, path) => data + path;
     const path = ""/test"";
     const myFile = new File by path, ""utf8"";
