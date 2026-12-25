@@ -38,7 +38,7 @@ Every `.djs` file in `runtimes/` is a separate executable test. Run `test/runtim
 | Runtime test | Coverage |
 |---|---|
 | `Core-Language.djs` | `Consider`, `For each`, logical aliases, functions, commands, classes, constructors, and exception handling. |
-| `Commands-and-Reserves.djs` | Action, function, and definition commands; case-insensitive delegation; acceptor declarations; and custom reserved-word replacement. |
+| `Commands-and-Reserves.djs` | Action, function, and definition commands; case-insensitive delegation; acceptor declarations; and custom reserved-word replacement and noise words. |
 | `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
 | `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
 | `Collection-Queries.djs` | `select`, `collect`, `distinct by`, `where`, `order by`, `limit`, and `all`, `any`, `one` over records, nested paths, and regular expressions. |
@@ -48,7 +48,7 @@ Every `.djs` file in `runtimes/` is a separate executable test. Run `test/runtim
 | `Async-Workflows.djs` | `WILL` Promise continuations and `STAY` waiting for a host .NET Task. |
 | `Web-Elements-Actions.djs` | DOM-backed selectors, `Elements` conversion, event dispatch, and click/focus/input/change actions. |
 | `Browser-Object-Model.djs` | Native `window`/`document` proxy access, nested properties, indexed collections, assignments, and page cleanup. |
-| `Browser-Navigation.djs` | `BrowserPage` lifecycle, `BrowserPages`, activation, readiness properties, and chainable navigation. |
+| `Browser-Navigation.djs` | `BrowserPage` lifecycle, `BrowserPages` and `BrowserWindows`, activation, readiness properties, and chainable navigation. |
 | `File-Encryption.djs` | File encryption/decryption through the ClearScript cryptography host. Requires ExtendedHostFunctions exposed as `host`. |
 
 The .NET regression runner compiles every `.djs` runtime test source on each CI run. This catches syntax and module-loading errors without requiring a browser to launch. Execute the files through the DEAL Console runtime handler to test host behavior.
