@@ -37,6 +37,12 @@ use /deal/web;
         if (first.window.document == null)
             throw new Error("The activated BrowserPage did not expose its native document.");
 
+        const windows = first.windows;
+        if (windows == null || typeof windows.Refresh !== "function" ||
+            typeof windows.RefreshAsync !== "function")
+            throw new Error("BrowserWindows did not expose its refreshable frame-window collection.");
+        windows.Refresh();
+
         log.success(`${_test_name} runtime test passed!`);
     } catch (error) {
         log.error(`${_test_name}: ${error.message || error}`);
