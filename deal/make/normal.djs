@@ -38,15 +38,15 @@ command Make.normal (text = null, method = "NFKCTB", replacement = "") {
 
     if (options.includes("s")) text = text.trimStart();
     if (options.includes("S")) text = text.trimEnd();
-    if (options.includes("b")) text = text.replace(/\\s+/g, "");
+    if (options.includes("b")) text = text.replace(/\s+/g, "");
     if (options.includes("B")) text = text.trim();
-    if (options.includes("t")) text = text.replace(/\\s+/g, replacement);
-    if (options.includes("T")) text = text.replace(/(^[ \\t]+)|([ \\t]+$)/gm, replacement).replace(/[ \\t]+/g, " ").replace(/[\\r\\n]+/g, "\\n");
+    if (options.includes("t")) text = text.replace(/\s+/g, replacement);
+    if (options.includes("T")) text = text.replace(/(^[ \t]+)|([ \t]+$)/gm, replacement).replace(/[ \t]+/g, " ").replace(/[\r\n]+/g, "\n");
 
-    if (options.includes("w")) text = text.replace(/\\w+/gu, replacement);
-    if (options.includes("W")) text = text.replace(/\\W+/gu, replacement);
-    if (options.includes("v")) text = text.replace(/\\d+/gu, replacement);
-    if (options.includes("V")) text = text.replace(/\\D+/gu, replacement);
+    if (options.includes("w")) text = text.replace(/\w+/gu, replacement);
+    if (options.includes("W")) text = text.replace(/\W+/gu, replacement);
+    if (options.includes("v")) text = text.replace(/\d+/gu, replacement);
+    if (options.includes("V")) text = text.replace(/\D+/gu, replacement);
 
     if (options.includes("l")) text = text.toLowerCase();
     if (options.includes("L")) text = text.toUpperCase();
