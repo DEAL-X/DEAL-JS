@@ -161,10 +161,7 @@ namespace MiMFa.Engine.DEAL.JS
             // values are intentionally not rewritten here: the assembler needs the
             // original word to distinguish invocation position from separator use.
             if (Engine?.IsInvocationInstruction(token.Value) == true)
-            {
-                yield return new Node(token, NodeType.Append);
-                yield break;
-            }
+                return new[] { new Node(token, NodeType.Append) };
 
             var before = walker.PeekProcedure(-2);
             var next = walker.PeekProcedure();
