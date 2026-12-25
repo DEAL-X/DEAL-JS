@@ -167,7 +167,7 @@ DEAL follows **five** main principles:
     ```
 5. **Consistent** and **Reusable**: Every DEAL instruction can explain its target programming language code for consistent reuse.
     * DEAL.JS can represent complex JavaScript behavior through reusable, higher-level instructions.
-    * DEAL.JS can compile to the pure JavaScript code, for future reuse, everywhere the same.
+    * DEAL.JS compiles to standard JavaScript output for portable reuse across compatible runtimes.
     * Allowing implementations to be expressed once and reused through a human-readable vocabulary.
     * The generated JavaScript will be the executable truth.
 
