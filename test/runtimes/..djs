@@ -5,7 +5,7 @@ Handler.folder(
     "./",
     title: "DEAL.JS Runtime Test Items",
     unit: "Test",
-    alwaysPrint: true,
+    alwaysPrint: false,
     allowExecute: true,
     allowCompile: true,
     allowPrint: true,
