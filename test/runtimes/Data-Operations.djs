@@ -4,9 +4,6 @@ use /deal/data/array;
 use /deal/data/object;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     try {
         const values = Make.array(7);
         if (values.length !== 1 || values[0] !== 7)

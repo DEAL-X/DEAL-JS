@@ -3,9 +3,6 @@ use /deal/core;
 use /deal/web/send.js;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     try {
         const getRequest = Send._prepare("GET", "https://example.test/search", { q: "Ada Lovelace" });
         if (getRequest.method !== "GET" ||

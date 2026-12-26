@@ -3,9 +3,6 @@ use /deal/core;
 use /deal/query;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     try {
         const people = [
             { Name: "Ada", Age: 37, Active: true, Profile: { City: "London" } },

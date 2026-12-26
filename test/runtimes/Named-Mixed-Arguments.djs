@@ -2,9 +2,6 @@
 // Run through the DEAL test host after compiling this branch.
 use /deal/core;
 {
-    let _test_name = local.name(".");
-    log.subject(`${_test_name} SMOKE TEST!`);
-    
     function sum(a, b = 10, c = 20) => a + b + c;
 
     const sumEntry = application.Engine.GetKeyword("sum");

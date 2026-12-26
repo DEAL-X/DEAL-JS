@@ -3,9 +3,6 @@ use /deal/web;
 use /deal/query;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     const page = browser.page;
     page.Load("about:blank");
 

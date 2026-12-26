@@ -4,9 +4,6 @@ use /deal/data/file;
 use /deal/data/temporary;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     const file = new File by Temporary.path("DEAL-Runtime-Fetch-Async-" + Date.now() + ".txt", "utf8");
     const payload = "DEAL asynchronous local Fetch transport";
     file.write(payload);

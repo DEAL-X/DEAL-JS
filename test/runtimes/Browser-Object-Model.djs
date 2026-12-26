@@ -2,9 +2,6 @@
 use /deal/web;
 
 {
-    let _test_name = local.name(".");
-    log.subject(`${_test_name} SMOKE TEST STARTED!`);
-
     browser.page.Load("about:blank");
 
     try {

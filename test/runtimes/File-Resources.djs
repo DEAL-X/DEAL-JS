@@ -4,9 +4,6 @@ use /deal/data/local;
 use /deal/data/temporary;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     const path = Temporary.path("DEAL-Runtime-File-" + Date.now() + ".txt");
     const file = new File by path, "utf8";
 

@@ -2,9 +2,6 @@
 use /deal/web;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     try {
         const headers = new Headers({
             "Content-Type": "application/json",

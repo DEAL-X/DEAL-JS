@@ -2,9 +2,6 @@
 use /deal/core;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     try {
         const delay = Core.System.Threading.Tasks.Task.Delay(20);
         stay(() => delay);

@@ -2,9 +2,6 @@
 use /deal/web;
 
 {
-    const _test_name = local.name(".");
-    log.subject(`${_test_name} RUNTIME TEST STARTED!`);
-
     let first = null;
     let second = null;
 
