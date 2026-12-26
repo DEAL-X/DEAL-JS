@@ -11,5 +11,6 @@ Handler.folder(
     allowPrint: true,
     allowClear: false,
     allowRepeat: true,
-    allowAll: true
+    allowAll: true,
+    allowJavaScript: false
 );
