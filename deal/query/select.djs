@@ -174,7 +174,7 @@ command Select.byPath(path, source) {
                     next.push(value[index]);
             } else if (Array.isArray(value)
                 || typeof value !== "string" && Accept.isIterable(value)) {
-                let items = Array.isArray(value) ? value : Array.from(value);
+                let items = Array.isArray(value) ? value : Make.array(value);
                 if (isIndex) {
                     let index = Number(part);
                     if (index < 0) index += items.length;
@@ -312,7 +312,7 @@ command Select.select = function () {
     if (Array.isArray(source)
         || source != null && typeof source !== "string"
             && typeof source[Symbol.iterator] === "function") {
-        const records = Array.isArray(source) ? source : Array.from(source);
+        const records = Array.isArray(source) ? source : Make.array(source);
         if (singleValueProjection)
             return records.map(record => read(record, fields[0].source));
         return records.map(project);
