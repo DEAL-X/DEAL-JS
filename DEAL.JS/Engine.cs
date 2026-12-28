@@ -35,14 +35,49 @@ namespace MiMFa.Engine.DEAL.JS
         {
         }
 
+        // Template-literal expressions are compiled recursively by the JavaScript
+        // tokenizer. They are expression fragments, not standalone DEAL files, so
+        // they must not receive the outer async/global execution wrapper.
+        private int CompileDepth { get; set; }
+
         public override Output Compile(string content, string source)
         {
             string s = source?.ToLowerInvariant();
             if (!string.IsNullOrEmpty(s) && !AcceptanceExtension.Any(a=>s.EndsWith(a)))
                 return new Output(content, source);
-            Output op = base.Compile(content, source);
-            op.Content = $"(async function(global) {{{op.Content}}})(globalThis);";
-            return op;
+
+            bool isFragment = CompileDepth > 0;
+            CompileDepth++;
+            try
+            {
+                Output op = base.Compile(content, source);
+                if (op == null) return null;
+
+                if (isFragment)
+                {
+                    // Interpolations require a single expression. The base generator
+                    // terminates generated statements with ';', which is invalid
+                    // immediately before the interpolation's closing '}'.
+                    string fragment = (op.Content ?? string.Empty).TrimEnd();
+                    if (fragment.EndsWith(";", StringComparison.Ordinal))
+                        fragment = fragment.Substring(0, fragment.Length - 1).TrimEnd();
+                    // Keep a line boundary so a trailing // comment cannot consume
+                    // the closing brace supplied by the template literal.
+                    op.Content = fragment + Environment.NewLine;
+                }
+                else
+                {
+                    // Put the wrapper boundaries on their own lines. Otherwise a
+                    // trailing // comment (including USE/RESERVE-generated comments)
+                    // comments out the closing function invocation.
+                    op.Content = $"(async function(global) {{{Environment.NewLine}{op.Content}{Environment.NewLine}}})(globalThis);";
+                }
+                return op;
+            }
+            finally
+            {
+                CompileDepth--;
+            }
         }
 
         public virtual bool SetActionCommand(Node node, object metadata = null)
