@@ -141,7 +141,7 @@ if (!addressOnly)
         using var syntaxEngine = new Engine();
         var commentOutput = syntaxEngine.Compile("reserve each;", null)?.Content ?? string.Empty;
         if (syntaxEngine.Errors.Any() ||
-            !commentOutput.Contains("// Reserved \\"each\\" as a noise" + Environment.NewLine + "})(globalThis);", StringComparison.Ordinal))
+            !commentOutput.Contains("// Reserved \"each\" as a noise" + Environment.NewLine + "})(globalThis);", StringComparison.Ordinal))
             throw new InvalidOperationException("A trailing generated line comment swallowed the execution wrapper. Output: " + commentOutput);
 
         syntaxEngine.Logs.Clear();
