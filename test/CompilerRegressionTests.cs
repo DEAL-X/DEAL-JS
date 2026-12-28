@@ -87,7 +87,48 @@ if (!addressOnly)
         Console.Error.WriteLine(error);
     }
     
-    
+    try
+    {
+        using var visibilityEngine = new Engine();
+        const string commandVisibilitySource = @"
+            command GlobalFunction(value = 0) => value + 1;
+            private command PrivateFunction(value = 0) => value + 2;
+            command AfterPrivate(value = 0) => value + 3;
+            public command PublicFunction(value = 0) => value + 4;
+
+            command GlobalDefinition = { value: 1 };
+            private command PrivateDefinition = { value: 2 };
+            public command PublicDefinition = { value: 3 };
+
+            # GlobalAction actionCount = actionCount + 1;
+            private # PrivateAction actionCount = actionCount + 1;
+            public # PublicAction actionCount = actionCount + 1;
+        ";
+        var commandOutput = visibilityEngine.Compile(commandVisibilitySource, null)?.Content ?? string.Empty;
+        if (visibilityEngine.Errors.Any() ||
+            !commandOutput.Contains("global.GlobalFunction", StringComparison.Ordinal) ||
+            commandOutput.Contains("global.PrivateFunction", StringComparison.Ordinal) ||
+            !commandOutput.Contains("global.AfterPrivate", StringComparison.Ordinal) ||
+            !commandOutput.Contains("global.PublicFunction", StringComparison.Ordinal) ||
+            !commandOutput.Contains("global.GlobalDefinition", StringComparison.Ordinal) ||
+            commandOutput.Contains("global.PrivateDefinition", StringComparison.Ordinal) ||
+            !commandOutput.Contains("global.PublicDefinition", StringComparison.Ordinal) ||
+            !commandOutput.Contains("global.GlobalAction", StringComparison.Ordinal) ||
+            commandOutput.Contains("global.PrivateAction", StringComparison.Ordinal) ||
+            !commandOutput.Contains("global.PublicAction", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Command visibility did not preserve the default-global/private-local/public-global contract. " +
+                "Output: " + commandOutput + " Errors: " + string.Join(" | ", visibilityEngine.Errors)
+            );
+        Console.WriteLine("Command visibility compilation regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("Command visibility compilation regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
 }
 
 try
