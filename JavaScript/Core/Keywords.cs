@@ -10,6 +10,9 @@ namespace MiMFa.Engine.JavaScript
         private readonly Dictionary<string, Stack<Keywords>> Shadowed = new Dictionary<string, Stack<Keywords>>();
 
         public string Name { get; set; }
+        public string OriginalName { get; set; }
+        public string NamespaceName { get; set; }
+        public string Accessibility { get; set; }
         public int Locality { get; set; }
         public TokenType Type { get; set; }
         public object MetaData { get; set; } = null;
@@ -17,13 +20,22 @@ namespace MiMFa.Engine.JavaScript
         public Keywords(string name, TokenType type, int locality)
         {
             Name = name;
+            OriginalName = name;
+            NamespaceName = "";
+            Accessibility = "";
             Type = type;
             Locality = locality;
         }
 
         private Keywords CloneTree()
         {
-            var clone = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+            var clone = new Keywords(Name, Type, Locality)
+            {
+                OriginalName = OriginalName,
+                NamespaceName = NamespaceName,
+                Accessibility = Accessibility,
+                MetaData = MetaData
+            };
             foreach (var item in this)
                 clone[item.Key] = item.Value?.CloneTree();
             return clone;
@@ -120,7 +132,13 @@ namespace MiMFa.Engine.JavaScript
             return null;
         }
 
-        private Keywords CloneShallow() => new Keywords(Name, Type, Locality) { MetaData = MetaData };
+        private Keywords CloneShallow() => new Keywords(Name, Type, Locality)
+        {
+            OriginalName = OriginalName,
+            NamespaceName = NamespaceName,
+            Accessibility = Accessibility,
+            MetaData = MetaData
+        };
 
         public virtual Keywords Get(string name, TokenType type)
         {
@@ -160,6 +178,17 @@ namespace MiMFa.Engine.JavaScript
                 current.SetEntry(item.Key, item.Value, type, location, metaData);
                 current = current[item.Key];
             }
+            return true;
+        }
+
+        public virtual bool Set(TokenType type, int location, object metaData, string namespaceName, string accessibility, params KeyValuePair<string, string>[] keyNames)
+        {
+            if (!Set(type, location, metaData, keyNames)) return false;
+            var current = this;
+            foreach (var item in keyNames) current = current[item.Key];
+            current.OriginalName = keyNames[keyNames.Length - 1].Value;
+            current.NamespaceName = namespaceName ?? "";
+            current.Accessibility = accessibility ?? "";
             return true;
         }
 
