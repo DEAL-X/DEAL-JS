@@ -1060,7 +1060,7 @@ if (plain !== "Hello DEAL!" || invoked !== "Label: DEAL?")
 The compiler keeps the wrapper boundary on its own line after generated or source line comments. The public `Engine.CompileFragment(...)` method is the explicit fragment path for host integrations; normal `Compile(...)` calls continue to compile complete source files with their wrapper. Regression coverage verifies both paths and runtime coverage is provided by `test/runtimes/Compiler-Output-Boundaries.djs`.
 
 
-### Directory attachment and exclusion markers
+## Directory attachment and exclusion markers
 
 Local module directories support two filename prefixes:
 
