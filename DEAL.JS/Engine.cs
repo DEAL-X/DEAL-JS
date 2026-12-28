@@ -69,12 +69,24 @@ namespace MiMFa.Engine.DEAL.JS
             return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
         }
 
+        private Keywords FindRegisteredEntry(Keywords registry, string name, bool ignoreCase)
+        {
+            if (registry == null || string.IsNullOrWhiteSpace(name)) return null;
+            var current = registry;
+            foreach (var part in name.Split('.'))
+            {
+                var key = ignoreCase ? part.ToLowerInvariant() : part;
+                if (!current.TryGetValue(key, out current)) return null;
+            }
+            return current;
+        }
+
         private Keywords FindRegisteredEntry(string name)
         {
-            return Keywords.Get(name.Split('.')) ??
-                ActionCommands.Get(name.ToLowerInvariant().Split('.')) ??
-                FunctionCommands.Get(name.ToLowerInvariant().Split('.')) ??
-                DefinitionCommands.Get(name.ToLowerInvariant().Split('.'));
+            return FindRegisteredEntry(Keywords, name, false) ??
+                FindRegisteredEntry(ActionCommands, name, true) ??
+                FindRegisteredEntry(FunctionCommands, name, true) ??
+                FindRegisteredEntry(DefinitionCommands, name, true);
         }
 
         public virtual string ResolveRegisteredName(string name)
