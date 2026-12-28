@@ -30,11 +30,11 @@ namespace MiMFa.Engine.DEAL.JS
                     (
                         !flexible && before != null && (
                             before.Is(TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) ||
-                            Engine.Keywords.Has(before.Value) ||
+                            Engine.GetKeyword(before.Value) != null ||
                             Engine.HasCommand(before.Value)
                         )
                     ) || 
-                    Engine.Keywords.Has(token.Value) ||
+                    Engine.GetKeyword(token.Value) != null ||
                     Engine.HasCommand(token.Value)
                 ))
                 return ParseKeywordToken(token.Update(TokenType.Keyword), walker).ToList();
