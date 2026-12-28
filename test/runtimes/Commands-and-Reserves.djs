@@ -69,6 +69,14 @@ use /deal/core;
             globalThis.runtimePublicFunction(2) !== 5)
             throw new Error("A public function command was not attached to the global object.");
 
+        command runtimeGlobalScalar = 12;
+        if (globalThis.runtimeGlobalScalar !== 12 || runtimeGlobalScalar !== 12)
+            throw new Error("A scalar command did not assign its value directly to the global object.");
+
+        public command runtimePublicScalar = 13;
+        if (globalThis.runtimePublicScalar !== 13 || runtimePublicScalar !== 13)
+            throw new Error("A public scalar command did not assign its value directly to the global object.");
+
         command RuntimeGlobalDefinition = { value: 7 };
         if (globalThis.RuntimeGlobalDefinition !== RuntimeGlobalDefinition)
             throw new Error("A definition command was not attached to the global object.");
