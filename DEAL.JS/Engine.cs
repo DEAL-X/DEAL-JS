@@ -389,6 +389,9 @@ namespace MiMFa.Engine.DEAL.JS
                 path += "." + part;
                 string initialization = path + " = " + path + " || {};";
                 statements.Add(new Node(new Token(TokenType.Unknown, initialization), NodeType.Line));
+                string localPath = "this" + path.Substring(UniversalName.Length);
+                string localInitialization = localPath + " = " + localPath + " || " + path + ";";
+                statements.Add(new Node(new Token(TokenType.Unknown, localInitialization), NodeType.Line));
             }
             if (node != null) statements.Add(node);
             return new Node(null, NodeType.Chunk, 0, statements.ToArray());
