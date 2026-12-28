@@ -58,7 +58,7 @@ The .NET regression runner compiles every `.djs` runtime test source on each CI 
 These host smoke tests are intentionally DEAL-first. JavaScript remains embedded only where a test must exercise ordinary JavaScript semantics or host interop.
 
 
-The command runtime test also checks the visibility contract: named action, function, and definition commands are attached to the global object by default; `private command` remains local; and `public command` explicitly requests global attachment. The global object is the `globalThis` reference passed into the DEAL compilation wrapper.
+The compiler regression harness checks the generated global attachments, while the command runtime test covers action, function, and definition commands: default and `public` commands are attached to the global object, `private command` remains local, and a following command returns to default global visibility. The global object is the `globalThis` reference passed into the DEAL compilation wrapper.
 
 ## Test boundaries
 
