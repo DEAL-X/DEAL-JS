@@ -57,6 +57,26 @@ Reuse ./helpers/text;            // process this dependency again
 
 A leading slash is context-sensitive: it means the application resource root for local resources and the origin root when the active base is an HTTP(S) URL. A bare relative name is based on the process working directory; use `./` or `../` when the dependency must follow the importing file. Nested imports are resolved from the imported source's own address. `Use` skips a dependency already registered by the compiler, while `Reuse` forces processing again; `Reuse` does not promise a remote-cache refresh.
 
+## Command visibility
+
+Named DEAL commands are available through their local binding and are attached to the global object by default. This applies to action commands, function commands, and definition commands. Use `Private` to keep one command local, or `Public` to explicitly request global attachment:
+
+```deal
+Command myCMD1(value = 0) => value + 1;
+Private command myCMD2(value = 0) => value + 2;
+Public command myCMD3(value = 0) => value + 3;
+
+Command settings = { mode: "safe" };
+Private command localSettings = { mode: "private" };
+Public command sharedSettings = { mode: "shared" };
+
+# myAction actionCount = actionCount + 1;
+Private # myPrivateAction actionCount = actionCount + 1;
+Public # myPublicAction actionCount = actionCount + 1;
+```
+
+A non-private named command receives a global attachment equivalent to `global.myCMD1 = myCMD1`, where `global` is the compiler wrapper's reference to `globalThis`. A private command keeps its local declaration and does not create a global property. Visibility applies to the command declaration immediately following `Private` or `Public`; it does not change the default visibility of later commands. Namespace-qualified commands continue to use their declared namespace.
+
 ## Main principles
 DEAL does not attempt to turn unrestricted natural language into executable programs. Instead, it defines a constrained and extensible grammatical language whose declarative instructions have deterministic JavaScript translations, while allowing ordinary JavaScript to remain embedded in the same source.
 DEAL follows **five** main principles:
