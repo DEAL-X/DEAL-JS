@@ -38,10 +38,26 @@ use /deal/core;
         if (globalThis.runtimeActionCommand !== runtimeActionCommand)
             throw new Error("An action command was not attached to the global object.");
 
+        private # runtimePrivateActionCommand actionCount = actionCount + 1;
+        if (Object.prototype.hasOwnProperty.call(globalThis, "runtimePrivateActionCommand"))
+            throw new Error("A private action command leaked into the global object.");
+        runtimePrivateActionCommand;
+        if (actionCount !== 3)
+            throw new Error("A private action command was not callable locally.");
+
+        public # runtimePublicActionCommand actionCount = actionCount + 1;
+        if (globalThis.runtimePublicActionCommand !== runtimePublicActionCommand)
+            throw new Error("A public action command was not attached to the global object.");
+
         command runtimeGlobalFunction(value = 0) => value + 1;
         if (globalThis.runtimeGlobalFunction !== runtimeGlobalFunction ||
             globalThis.runtimeGlobalFunction(4) !== 5)
             throw new Error("A function command was not attached to the global object.");
+
+        command runtimeAfterPrivate(value = 0) => value + 4;
+        if (globalThis.runtimeAfterPrivate !== runtimeAfterPrivate ||
+            globalThis.runtimeAfterPrivate(1) !== 5)
+            throw new Error("A command declared after a private command did not return to default global visibility.");
 
         private command runtimePrivateFunction(value = 0) => value + 2;
         if (runtimePrivateFunction(3) !== 5 ||
