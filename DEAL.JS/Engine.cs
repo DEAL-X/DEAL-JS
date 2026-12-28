@@ -53,19 +53,37 @@ namespace MiMFa.Engine.DEAL.JS
         private Keywords GetScopedEntry(Keywords registry, string name, TokenType? type = null)
         {
             if (registry == null || string.IsNullOrWhiteSpace(name)) return null;
-            var exact = type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
-            if (exact != null || name.Contains(".") || string.IsNullOrWhiteSpace(CurrentNamespace)) return exact;
+            if (name.Contains("."))
+                return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
 
             var scope = CurrentNamespace;
             while (!string.IsNullOrWhiteSpace(scope))
             {
                 var candidate = scope + "." + name;
-                exact = type.HasValue ? registry.Get(type.Value, candidate.Split('.')) : registry.Get(candidate.Split('.'));
-                if (exact != null) return exact;
+                var scoped = type.HasValue ? registry.Get(type.Value, candidate.Split('.')) : registry.Get(candidate.Split('.'));
+                if (scoped != null) return scoped;
                 int dot = scope.LastIndexOf('.');
                 scope = dot < 0 ? "" : scope.Substring(0, dot);
             }
-            return null;
+            return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
+        }
+
+        public virtual string ResolveRegisteredName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Contains(".")) return name;
+            var scope = CurrentNamespace;
+            while (!string.IsNullOrWhiteSpace(scope))
+            {
+                var candidate = scope + "." + name;
+                if (Keywords.Get(candidate.Split('.')) != null ||
+                    ActionCommands.Get(candidate.ToLowerInvariant().Split('.')) != null ||
+                    FunctionCommands.Get(candidate.ToLowerInvariant().Split('.')) != null ||
+                    DefinitionCommands.Get(candidate.ToLowerInvariant().Split('.')) != null)
+                    return candidate;
+                int dot = scope.LastIndexOf('.');
+                scope = dot < 0 ? "" : scope.Substring(0, dot);
+            }
+            return name;
         }
 
         public virtual int RemoveScopedRegistrations(int fromLocality)
