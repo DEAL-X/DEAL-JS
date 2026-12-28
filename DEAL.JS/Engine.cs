@@ -27,6 +27,66 @@ namespace MiMFa.Engine.DEAL.JS
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The namespace currently active while assembling a namespace body.</summary>
+        public string CurrentNamespace { get; private set; } = "";
+
+        public virtual string EnterNamespace(string name)
+        {
+            var previous = CurrentNamespace;
+            if (!string.IsNullOrWhiteSpace(name))
+                CurrentNamespace = string.IsNullOrWhiteSpace(previous) ? name.Trim('.') : previous + "." + name.Trim('.');
+            return previous;
+        }
+
+        public virtual void ExitNamespace(string previousNamespace)
+        {
+            CurrentNamespace = previousNamespace ?? "";
+        }
+
+        public virtual string QualifyName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Contains(".") || string.IsNullOrWhiteSpace(CurrentNamespace))
+                return name;
+            return CurrentNamespace + "." + name;
+        }
+
+        private Keywords GetScopedEntry(Keywords registry, string name, TokenType? type = null)
+        {
+            if (registry == null || string.IsNullOrWhiteSpace(name)) return null;
+            var exact = type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
+            if (exact != null || name.Contains(".") || string.IsNullOrWhiteSpace(CurrentNamespace)) return exact;
+
+            var scope = CurrentNamespace;
+            while (!string.IsNullOrWhiteSpace(scope))
+            {
+                var candidate = scope + "." + name;
+                exact = type.HasValue ? registry.Get(type.Value, candidate.Split('.')) : registry.Get(candidate.Split('.'));
+                if (exact != null) return exact;
+                int dot = scope.LastIndexOf('.');
+                scope = dot < 0 ? "" : scope.Substring(0, dot);
+            }
+            return null;
+        }
+
+        public virtual int RemoveScopedRegistrations(int fromLocality)
+        {
+            return Keywords.RemoveAll(fromLocality)
+                + ActionCommands.RemoveAll(fromLocality)
+                + FunctionCommands.RemoveAll(fromLocality)
+                + DefinitionCommands.RemoveAll(fromLocality);
+        }
+
+        public override bool SetKeyword(Node node, object metadata = null)
+        {
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return Keywords.Set(node.Token.Type, node.Location, metadata,
+                name.Split('.').Select(n => new KeyValuePair<string, string>(n, n)).ToArray());
+        }
+
+        public override Keywords GetKeyword(string name) => GetScopedEntry(Keywords, name);
+        public override Keywords GetKeyword(string name, TokenType type) => GetScopedEntry(Keywords, name, type);
+
         public Engine(StageBase[] compileStages = null, StageBase executeStage = null, Options options = null, ResourceProvider resourceProvider = null)
             : base(compileStages ?? new StageBase[] {
                     new Tokenizer(),
@@ -65,29 +125,21 @@ namespace MiMFa.Engine.DEAL.JS
 
         public virtual bool SetActionCommand(Node node, object metadata = null)
         {
-            return ActionCommands.Set(node.Token.Type, node.Location, metadata, node.Token.Value.Split('.').Select(n => new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return ActionCommands.Set(node.Token.Type, node.Location, metadata, name.Split('.').Select(n => new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
         }
-        public virtual Keywords GetActionCommand(string name)
-        {
-            return ActionCommands.Get(name.ToLowerInvariant().Split('.'));
-        }
-        public virtual Keywords GetActionCommand(params string[] namesHierarchy)
-        {
-            return ActionCommands.Get(namesHierarchy.Select(n=>n.ToLowerInvariant()).ToArray());
-        }
+        public virtual Keywords GetActionCommand(string name) => GetScopedEntry(ActionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetActionCommand(params string[] namesHierarchy) => GetScopedEntry(ActionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
 
         public virtual bool SetFunctionCommand(Node node, object metadata = null)
         {
-            return FunctionCommands.Set(node.Token.Type, node.Location, metadata, node.Token.Value.Split('.').Select(n=>new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return FunctionCommands.Set(node.Token.Type, node.Location, metadata, name.Split('.').Select(n => new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
         }
-        public virtual Keywords GetFunctionCommand(string name)
-        {
-            return FunctionCommands.Get(name.ToLowerInvariant().Split('.'));
-        }
-        public virtual Keywords GetFunctionCommand(params string[] namesHierarchy)
-        {
-            return FunctionCommands.Get(namesHierarchy.Select(n => n.ToLower()).ToArray());
-        }
+        public virtual Keywords GetFunctionCommand(string name) => GetScopedEntry(FunctionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetFunctionCommand(params string[] namesHierarchy) => GetScopedEntry(FunctionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
 
         public virtual bool SetDefinitionCommand(Node node, object metadata = null)
         {
@@ -95,16 +147,11 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metadata = null)
         {
+            name = QualifyName(name);
             return DefinitionCommands.Set(type, location, metadata, name.Split('.').Select(n => new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
         }
-        public virtual Keywords GetDefinitionCommand(string name)
-        {
-            return DefinitionCommands.Get(name.ToLowerInvariant().Split('.'));
-        }
-        public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy)
-        {
-            return DefinitionCommands.Get(namesHierarchy.Select(n => n.ToLowerInvariant()).ToArray());
-        }
+        public virtual Keywords GetDefinitionCommand(string name) => GetScopedEntry(DefinitionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy) => GetScopedEntry(DefinitionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
 
         public virtual bool HasCommand(string name) => HasCommand(name.Split('.'));
         public virtual bool HasCommand(params string[] namesHierarchy)
@@ -121,10 +168,11 @@ namespace MiMFa.Engine.DEAL.JS
 
         public virtual Keywords GetKeywordOrCommand(params string[] namesHierarchy)
         {
-            return Keywords.Get(namesHierarchy) ??
-                GetActionCommand(namesHierarchy) ??
-                GetFunctionCommand(namesHierarchy) ??
-                GetDefinitionCommand(namesHierarchy);
+            var name = string.Join(".", namesHierarchy);
+            return GetKeyword(name) ??
+                GetActionCommand(name) ??
+                GetFunctionCommand(name) ??
+                GetDefinitionCommand(name);
         }
 
         public virtual string GetAllowanceFile(string path)
