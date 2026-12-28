@@ -12,6 +12,12 @@ namespace MiMFa.Engine.DEAL.JS
 {
     public class Engine : JavaScript.Engine
     {
+        public string UseAttachmentSymbol { get; set; } = "+";
+        public string UseDetachmentSymbol { get; set; } = "-";
+        public List<string> AllowanceExtension { get; set; } = new List<string>() { ".js", ".djs", ".deal" };
+        public List<string> AcceptanceExtension { get; set; } = new List<string>() { ".djs", ".deal" };
+        public string DefaultExtension { get; set; } = ".djs";
+
         public Keywords ActionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
         public Keywords FunctionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
         public Keywords DefinitionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
@@ -25,15 +31,17 @@ namespace MiMFa.Engine.DEAL.JS
                     new Parser(),
                     new Assembler(),
                     new Generator()
-                }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider() {DefaultExtension = ".djs" } )
+                }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider() )
         {
         }
 
-        public override Output Compile(Input input)
+        public override Output Compile(string content, string source)
         {
-            if (!string.IsNullOrEmpty(input.Source) && input.Source.ToLower().EndsWith(".js"))
-                return new Output(input.Content, input.Source);
-            return base.Compile(input);
+            string s = source?.ToLowerInvariant();
+            if (!string.IsNullOrEmpty(s) && !AcceptanceExtension.Any(a=>s.EndsWith(a)))
+                return new Output(content, source);
+            Output op = base.Compile(content, source);
+            return op;
         }
 
         public virtual bool SetActionCommand(Node node, object metadata = null)
@@ -98,6 +106,16 @@ namespace MiMFa.Engine.DEAL.JS
                 GetActionCommand(namesHierarchy) ??
                 GetFunctionCommand(namesHierarchy) ??
                 GetDefinitionCommand(namesHierarchy);
+        }
+
+        public virtual string GetAllowanceFile(string path)
+        {
+            foreach (var item in AllowanceExtension)
+            {
+                var s = Resource.Normalize(path + item);
+                if (Resource.Exists(s)) return s;
+            }
+            return path;
         }
 
         public virtual bool IsGlobalNeeder(Node node) => node != null && node.Has(n => n.Token.Is("return", "yield", "{", "do", "begin", "end"));

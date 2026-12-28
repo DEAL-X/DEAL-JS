@@ -318,7 +318,9 @@ namespace MiMFa.Engine.DEAL.JS
                         yield break;
                     }
                     token.Update(TokenType.Statement);
-                    break;
+                    foreach (var node in base.ParseStatementToken(token, walker))
+                        yield return node;
+                    yield break;
                 case "insert":
                     if (walker.Front?.Is(",", "in", "by") == true)
                     {
@@ -326,7 +328,9 @@ namespace MiMFa.Engine.DEAL.JS
                         yield break;
                     }
                     token.Update(TokenType.Keyword);
-                    break;
+                    foreach (var node in base.ParseKeywordToken(token, walker))
+                        yield return node;
+                    yield break;
                 case "update":
                 case "select":
                 case "collect":

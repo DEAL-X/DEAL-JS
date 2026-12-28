@@ -397,8 +397,8 @@ namespace MiMFa.Engine.DEAL.JS
             if (!Engine.Transfer.IsAlive) Engine.Transfer.Initial();
             var resolvedUrl = Engine.Resource?.Normalize(url) ?? url;
             var uri = new Uri(resolvedUrl, UriKind.Absolute);
-            var extension = System.IO.Path.GetExtension(uri.AbsolutePath);
-            if (!Regex.IsMatch(extension, @"^\.(deal|djs|js)$", RegexOptions.IgnoreCase)) extension = ".djs";
+            var extension = Path.GetExtension(uri.AbsolutePath)?.ToLowerInvariant();
+            if (!Engine.AllowanceExtension.Any(f=>f == extension)) extension = Engine.DefaultExtension;
             var tempDirectory = Path.GetFullPath(Engine.Resource.TempDirectory);
             var tempDirectoryUri = new Uri(tempDirectory.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar).AbsoluteUri;
             Engine.Resource.CreateDirectory(tempDirectoryUri);
@@ -420,21 +420,22 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected virtual int UseFolder(string folder, bool force = false)
         {
-            if (string.IsNullOrWhiteSpace(folder) || folder.Split(Path.DirectorySeparatorChar).Last().StartsWith("~")) return 0;
+            if (string.IsNullOrWhiteSpace(folder)) return 0;
             folder = Regex.Replace(folder, @"[/\\\\]$", "");
             int results = 0;
             try
             {
                 if (Engine.Resource.Exists(folder))
                 {
-                    results = UseFile(Path.Combine(folder, Engine.Resource.DefaultName), force);
+                    results = UseFile(folder + Path.DirectorySeparatorChar, force);
                     if (results > 0) return results;
 
                     foreach (var address in Engine.Resource.GetFolderContents(folder))
-                    {
-                        if (address.IsFile) results += UseFile(address.Path, force);
-                        else if (address.IsFolder) results += UseFolder(address.Path, force);
-                    }
+                        if (address.Name?.StartsWith(Engine.UseDetachmentSymbol) == false)
+                        {
+                            if (address.IsFile) results += UseFile(address.Path, force);
+                            else if (address.IsFolder) results += UseFolder(address.Path, force);
+                        }
                 }
             }
             catch (Exception error)
@@ -445,33 +446,31 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected virtual int UseFile(string file, bool force = false)
         {
-            if (string.IsNullOrWhiteSpace(file) || Path.GetFileName(file).StartsWith("~")) return 0;
+            if (string.IsNullOrWhiteSpace(file)) return 0;
 
             int num = 0;
             bool isRemote = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress != null;
-            string name = Path.GetFileNameWithoutExtension(file);
-            bool isDefaultEntry = string.IsNullOrEmpty(name) || string.Equals(name, Engine.Resource.DefaultName, StringComparison.OrdinalIgnoreCase);
             if (!isRemote && !Path.HasExtension(file))
             {
-                num = UseFile(file + ".js", force);
-                if (num > 0) return num;
-                num = UseFile(file + ".djs", force);
-                if (num > 0) return num;
-                return UseFile(file + ".deal", force);
+                foreach (var item in Engine.AllowanceExtension)
+                {
+                    num = UseFile(file + item, force);
+                    if (num > 0) return num;
+                }
+                return num;
             }
-
             file = Path.IsPathRooted(file) ? Path.GetFullPath(file) : Engine.Resource.Normalize(file);
             try
             {
                 if (!force && Engine.HasDependency(file)) return 1;
-                if (!Engine.Resource.Exists(file) || !Engine.Resource.Entity(file).IsFile) return 0;
+                if (!Engine.Resource.Exists(file)) return 0;
+                var entity = Engine.Resource.Entity(file);
+                if (!entity.IsFile) return 0;
 
-                // Load the containing directory's entry module when one exists. Do not
-                // recursively enumerate the same parent folder for every file; that
-                // caused unbounded UseFile -> UseFolder -> UseFile recursion.
-                if (!isRemote && !isDefaultEntry)
+                if (!isRemote && (entity.Name?.StartsWith(Engine.UseAttachmentSymbol) != true))
                 {
-                    num += UseFile(Engine.Resource.ParentDirectory(file), force);
+                    foreach (var item in Directory.GetFiles(Path.GetDirectoryName(entity.Path), Engine.UseAttachmentSymbol + "*"))
+                        num += UseFile(Engine.Resource.ParentDirectory(file), force);
 
                     // The parent entry may already import this file. Check again before
                     // executing it so directory initialization cannot redeclare its symbols.

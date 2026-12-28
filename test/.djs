@@ -13,10 +13,10 @@ command Test.compare = function(name, fromExt = ".djs", toExt = ".js", pattern =
 
 Handler.files(
     [
-        "/test/inputs",
-        "/test/outputs",
-        "/test/expects",
-        "/test/runtimes"
+        "/test/Inputs",
+        "/test/Outputs",
+        "/test/Expects",
+        "/test/Runtimes"
     ],
     title: "DEAL.JS Test Categories",
     unit: "Tests Category",

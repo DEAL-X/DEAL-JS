@@ -148,7 +148,7 @@ namespace MiMFa.Engine.JavaScript
             {
                 case "get":
                 case "set":
-                    return node.AddRange(CompactAssembleNode(walker));
+                    return node.Add(CompactAssembleNode(walker));
                 case "function":
                     var fname = walker.PeekProcedure();
                     if (fname != null && fname.Is("*"))
@@ -162,19 +162,19 @@ namespace MiMFa.Engine.JavaScript
                         (Engine as Engine).Keywords.Set(fname);
                         walker.Replace(fname);
                     }
-                    return node.AddRange(CompactAssembleNode(walker));
+                    return node.Add(CompactAssembleNode(walker));
 
                 case "if":
                     return new Node(null,NodeType.Chunk, node.AddRange(AssembleNode(walker), SectionAssembleNode(walker)), (walker.PeekProcedure()?.Token?.Is("else") == true) ? SectionAssembleNode(walker) : null);
                 case "else":
-                    return node.AddRange(SectionAssembleNode(walker));
+                    return node.Add(SectionAssembleNode(walker));
 
                 case "switch":
                     return node.AddRange(AssembleNode(walker), AssembleNode(walker));
                 case "case":
                 case "default":
                     if (node.Token.Value == "case") node.AddRange(AssembleNode(walker), walker.WalkProcedure().Update(NodeType.Chunk));
-                    else node.AddRange(walker.WalkProcedure().Update(NodeType.Chunk));
+                    else node.Add(walker.WalkProcedure().Update(NodeType.Chunk));
                     var items = walker.MapUntil(() =>
                             walker.Front == null ||
                             walker.Front.Is("case", "default") ||
@@ -268,7 +268,7 @@ namespace MiMFa.Engine.JavaScript
                     return node.AddRange(AssembleNode(walker), AssembleNode(walker));
 
                 default:
-                    return node.AddRange(CompactAssembleNode(walker));
+                    return node.Add(CompactAssembleNode(walker));
 
             }
         }

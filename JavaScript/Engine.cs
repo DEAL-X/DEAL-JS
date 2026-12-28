@@ -26,7 +26,7 @@ namespace MiMFa.Engine.JavaScript
                     new Parser(),
                     new Assembler(),
                     new Generator()
-                }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider() { DefaultExtension = ".js"})
+                }, executeStage, options ?? new Options(), resourceProvider ?? new UniversalResourceProvider())
         {
             Transfer = new Transfer { Resource = Resource };
             Browser = new Browser { Resource = Resource };
