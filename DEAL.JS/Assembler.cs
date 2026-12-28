@@ -34,18 +34,18 @@ namespace MiMFa.Engine.DEAL.JS
 
         protected virtual Node CreateGlobalCommandAttachment(string name)
         {
-            return Engine.CreateLineNode(
-                Engine.CreateDefineIdentifierNode(
-                    "global." + name,
-                    Engine.CreateNode(name, TokenType.IdentifierKeyword),
-                    ""
-                )
+            // CreateDefineIdentifierNode already returns a complete line node.
+            return Engine.CreateDefineIdentifierNode(
+                "global." + name,
+                Engine.CreateNode(name, TokenType.IdentifierKeyword),
+                ""
             );
         }
 
         protected virtual Node AttachGlobalCommand(Node declaration, string name)
         {
-            return Engine.CreateLineNode(declaration).Add(CreateGlobalCommandAttachment(name));
+            // Keep the declaration and its global attachment as sibling procedures.
+            return Engine.CreateProceduresNode("", declaration, CreateGlobalCommandAttachment(name));
         }
 
         public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
