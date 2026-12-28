@@ -81,6 +81,10 @@ namespace MiMFa.Engine.JavaScript
                 if (nested != null)
                 {
                     var result = CloneShallow();
+                    result.MetaData = nested.MetaData;
+                    result.OriginalName = nested.OriginalName;
+                    result.NamespaceName = nested.NamespaceName;
+                    result.Accessibility = nested.Accessibility;
                     result.Add(keyword.Name.ToLowerInvariant(), nested);
                     return result;
                 }
@@ -97,6 +101,10 @@ namespace MiMFa.Engine.JavaScript
                 if (nested != null)
                 {
                     var result = CloneShallow();
+                    result.MetaData = nested.MetaData;
+                    result.OriginalName = nested.OriginalName;
+                    result.NamespaceName = nested.NamespaceName;
+                    result.Accessibility = nested.Accessibility;
                     result.Add(keyword.Name.ToLowerInvariant(), nested);
                     return result;
                 }
@@ -112,6 +120,10 @@ namespace MiMFa.Engine.JavaScript
             if (found != null)
             {
                 var result = CloneShallow();
+                result.MetaData = found.MetaData;
+                result.OriginalName = found.OriginalName;
+                result.NamespaceName = found.NamespaceName;
+                result.Accessibility = found.Accessibility;
                 result.Add(found.Name.ToLowerInvariant(), found);
                 return result;
             }
@@ -126,6 +138,10 @@ namespace MiMFa.Engine.JavaScript
             if (found != null)
             {
                 var result = CloneShallow();
+                result.MetaData = found.MetaData;
+                result.OriginalName = found.OriginalName;
+                result.NamespaceName = found.NamespaceName;
+                result.Accessibility = found.Accessibility;
                 result.Add(found.Name.ToLowerInvariant(), found);
                 return result;
             }
