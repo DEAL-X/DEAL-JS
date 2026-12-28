@@ -16,6 +16,14 @@ From the repository root:
 dotnet run --project test/CompilerRegressionTests.csproj --configuration Release
 ```
 
+To intentionally refresh all compiler snapshots after reviewing a compiler change, run:
+
+```sh
+dotnet run --project test/CompilerRegressionTests.csproj --configuration Release -- --update-expects
+```
+
+This compiles every fixture first and writes only successfully generated output to the matching file in `expects/`. It does not suppress compiler or runtime-source errors.
+
 The runner compiles the source fixtures and compares their generated output with the matching expected snapshots in `expects/`. When a compiler change intentionally alters generated JavaScript, review the generated files in `outputs/` and refresh the corresponding expected snapshots; do not update snapshots merely to hide a semantic regression. It also checks the shared resource-address contract, including application-root, working-directory, source-relative, home-relative, drive, UNC, and explicit file-URI forms, plus HTTP(S) URI resolution, nested module imports, browser local-path conversion to file URIs, and unchanged data URLs.
 
 ## Use the DEAL test helper
