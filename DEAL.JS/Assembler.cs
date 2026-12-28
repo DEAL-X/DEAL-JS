@@ -323,7 +323,7 @@ namespace MiMFa.Engine.DEAL.JS
                     var name = walker.Walk();
                     MoveToStartProcedure(ref walker);
                     Engine.SetActionCommand(name);
-                    var action = Engine.CreateLineNode(
+                    var actionCall = Engine.CreateLineNode(
                         Engine.CreateCallNode(
                             Engine.CreatePackNode(
                                 Engine.CreateDefineIdentifierNode(
@@ -335,7 +335,11 @@ namespace MiMFa.Engine.DEAL.JS
                             )
                         ).Update(NodeType.Region | NodeType.Line)
                     );
-                    return action;
+                    return IsPrivateCommand
+                        ? Engine.CreateLineNode(
+                            Engine.CreateDefineIdentifierNode(name.Token.Value, null, "let")
+                          ).Add(actionCall)
+                        : actionCall;
 
                 case "function":
                 case "command":
