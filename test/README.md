@@ -77,3 +77,8 @@ The query `INSERT`, `UPDATE`, and `DELETE` modules are still TODO scaffolds and 
 
 
 The compiler regression checks distinguish complete-file compilation from expression-fragment compilation. Every accepted top-level source retains the `(async function(global) { ... })(globalThis)` wrapper, including imported modules; only template-literal substitutions use the fragment path. The runtime boundary test is deliberately written with a final line comment so the generated closing wrapper must remain syntactically reachable.
+
+
+### Refresh expected snapshots through GitHub Actions
+
+Open the [Build and test DEAL.JS Engine workflow](https://github.com/DEAL-X/DEAL-JS/actions/workflows/build.yml), select the `development` branch, choose **Run workflow**, and enable `refresh_snapshots`. The workflow compiles all fixtures, writes the generated outputs to `expects/`, runs the normal comparison again, and commits the refreshed snapshots only if verification succeeds. The ordinary push and pull-request workflow continues to compare snapshots without modifying them.
