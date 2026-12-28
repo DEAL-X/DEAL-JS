@@ -57,25 +57,63 @@ Reuse ./helpers/text;            // process this dependency again
 
 A leading slash is context-sensitive: it means the application resource root for local resources and the origin root when the active base is an HTTP(S) URL. A bare relative name is based on the process working directory; use `./` or `../` when the dependency must follow the importing file. Nested imports are resolved from the imported source's own address. `Use` skips a dependency already registered by the compiler, while `Reuse` forces processing again; `Reuse` does not promise a remote-cache refresh.
 
-## Command visibility
+## Declaration accessibility
 
-Named DEAL commands are available through their local binding and are attached to the global object by default. This applies to action commands, function commands, and definition commands. Use `Private` to keep one command local, or `Public` to explicitly request global attachment:
+DEAL accessibility modifiers are declaration modifiers. They select the JavaScript assignment target; they are not emitted as JavaScript keywords and do not leave stray words such as `Public` or `Internal` in the generated output.
+
+| Modifier | JavaScript target |
+|---|---|
+| `Public` | `globalThis.name` |
+| `Internal` | `global.name` |
+| `Protected` | `name` |
+| `Private` | `this.name` |
+
+The default depends on the declaration category:
+
+- **Commands and actions** default to `Internal`, so an unqualified `Command` or `# action` is assigned to `global.name`.
+- **Other definitions** default to `Private`, so a named `function` and a free `Consider name be value` definition are assigned to `this.name`.
+- An explicit modifier overrides the default for that declaration only. The next declaration returns to its own default.
+- Namespace-qualified names retain their namespace after the selected target, for example `global.name.space.item`, `globalThis.name.space.item`, `name.space.item`, or `this.name.space.item`.
+- Explicit JavaScript `let`, `const`, and `var` declarations keep their normal lexical/declaration semantics; accessibility applies to free DEAL definitions that do not request one of those declaration forms.
 
 ```deal
-Command myCMD1(value = 0) => value + 1;
-Private command myCMD2(value = 0) => value + 2;
-Public command myCMD3(value = 0) => value + 3;
+// Commands and actions default to Internal.
+Command defaultCommand(value = 0) => value + 1;
+Internal command internalCommand(value = 0) => value + 2;
+Public command publicCommand(value = 0) => value + 3;
+Protected command protectedCommand(value = 0) => value + 4;
+Private command privateCommand(value = 0) => value + 5;
 
-Command settings = { mode: "safe" };
-Private command localSettings = { mode: "private" };
-Public command sharedSettings = { mode: "shared" };
+Command async * defaultGenerator(value = 0) => value + 1;
+Public async * command publicGenerator(value = 0) => value + 3;
+Command async * name.space.defaultGenerator(value = 0) => value + 1;
 
-# myAction actionCount = actionCount + 1;
-Private # myPrivateAction actionCount = actionCount + 1;
-Public # myPublicAction actionCount = actionCount + 1;
+// Other definitions default to Private.
+function defaultFunction(value = 0) => value + 1;
+Public function publicFunction(value = 0) => value + 2;
+Internal function internalFunction(value = 0) => value + 3;
+Protected function protectedFunction(value = 0) => value + 4;
+Private function privateFunction(value = 0) => value + 5;
+
+Consider defaultValue be 1;
+Public consider publicValue be 2;
+Internal consider internalValue be 3;
+Protected consider protectedValue be 4;
+Private consider privateValue be 5;
+
+// Action commands default to Internal, and execute immediately.
+# defaultAction actionCount = actionCount + 1;
+Public # publicAction actionCount = actionCount + 1;
+Internal # internalAction actionCount = actionCount + 1;
+Protected # protectedAction actionCount = actionCount + 1;
+Private # privateAction actionCount = actionCount + 1;
 ```
 
-A non-private named command receives a global attachment equivalent to `global.myCMD1 = myCMD1`, where `global` is the compiler wrapper's reference to `globalThis`. A private command keeps its local declaration and does not create a global property. Visibility applies to the command declaration immediately following `Private` or `Public`; it does not change the default visibility of later commands. Namespace-qualified commands continue to use their declared namespace.
+For example, the default command `Command defaultCommand(...)` becomes an assignment to `global.defaultCommand`; the default function `function defaultFunction(...)` becomes `this.defaultFunction = function (...)`; and the default free definition `Consider defaultValue be 1` becomes `this.defaultValue = 1`. Named functions are emitted as anonymous function expressions on the selected target, while their original names remain available to DEAL's command/keyword metadata.
+
+`global` is the parameter passed to the complete-file wrapper and refers to `globalThis` in the normal DEAL runtime. The distinction between `global` and `globalThis` is retained in generated code because it expresses the selected accessibility explicitly, even though both refer to the same host global object in the standard wrapper.
+
+The exhaustive compiler regression matrix and the executable runtime checks live in `test/CompilerRegressionTests.cs` and `test/runtimes/Commands-and-Reserves.djs`.
 
 ## Main principles
 DEAL does not attempt to turn unrestricted natural language into executable programs. Instead, it defines a constrained and extensible grammatical language whose declarative instructions have deterministic JavaScript translations, while allowing ordinary JavaScript to remain embedded in the same source.
