@@ -12,6 +12,9 @@ namespace MiMFa.Engine.DEAL.JS
 {
     public class Engine : JavaScript.Engine
     {
+        public string UniversalName { get; set; } = "globalThis";
+        public string GlobalName { get; set; } = "global";
+        public string LocalName { get; set; } = "this";
         public string UseAttachmentSymbol { get; set; } = "+";
         public string UseDetachmentSymbol { get; set; } = "-";
         public List<string> AllowanceExtension { get; set; } = new List<string>() { ".js", ".djs", ".deal" };
@@ -56,7 +59,7 @@ namespace MiMFa.Engine.DEAL.JS
             Output op = base.Compile(content, source);
             if (op != null)
                 // Keep wrapper boundaries separate from generated line comments.
-                op.Content = $"(async function(global) {{{Environment.NewLine}{op.Content}{Environment.NewLine}}})(globalThis);";
+                op.Content = $"(async function({GlobalName}) {{{Environment.NewLine}{op.Content}{Environment.NewLine}}}).bind({{}})({UniversalName});";
             return op;
         }
 

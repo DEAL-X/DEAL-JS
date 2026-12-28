@@ -21,11 +21,11 @@ namespace MiMFa.Engine.DEAL.JS
             var access = CurrentAccessibility ?? (isCommand ? AccessType.Internal : AccessType.Private);
             switch (access)
             {
-                case AccessType.Public: return "globalThis." + name;
-                case AccessType.Internal: return "global." + name;
+                case AccessType.Public: return Engine.UniversalName + "." + name;
+                case AccessType.Internal: return Engine.GlobalName+"." + name;
                 case AccessType.Protected: return name;
                 case AccessType.Private: return "this." + name;
-                default: return (isCommand ? "global." : "this.") + name;
+                default: return (isCommand ? Engine.GlobalName + "." : Engine.LocalName+".") + name;
             }
         }
 
