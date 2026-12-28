@@ -90,7 +90,7 @@ class Model extends Car {
 			
 			// The other test processes
 		} 
-		catch (exc) {} 
+		catch (ex) {} 
 		finally {
 			console.log("finished!");
 		}
