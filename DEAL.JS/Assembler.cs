@@ -372,11 +372,10 @@ namespace MiMFa.Engine.DEAL.JS
                 return definition;
 
             var targetRoot = FindFirstIdentifier(definition);
-            if (targetRoot != null &&
-                !string.Equals(targetRoot.Token.Value, Engine.UniversalName, StringComparison.Ordinal) &&
-                !string.Equals(targetRoot.Token.Value, Engine.GlobalName, StringComparison.Ordinal) &&
-                !string.Equals(targetRoot.Token.Value, Engine.LocalName, StringComparison.Ordinal) &&
-                !string.Equals(targetRoot.Token.Value, "this", StringComparison.Ordinal))
+            bool alreadyQualified = targetRoot != null &&
+                (targetRoot.Token.Is(Engine.UniversalName, Engine.GlobalName, Engine.LocalName, "this") ||
+                 targetRoot.Ancestor(n => n?.Token?.Is(Engine.UniversalName, Engine.GlobalName, Engine.LocalName, "this") == true) != null);
+            if (targetRoot != null && !alreadyQualified)
                 targetRoot.Token.Value = AccessibleName(targetRoot.Token.Value, false);
             return definition;
         }
