@@ -252,6 +252,10 @@ if (!addressOnly)
                 namespace Demo.Tools {
                     command greet(value = ""world"") => ""hello "" + value;
                     greet(""DEAL"");
+                    function helper() => ""private"";
+                    helper();
+                    public function exposed() => ""public"";
+                    exposed();
                 }
             ";
             var namespaceOutput = namespaceEngine.Compile(namespaceSource, null)?.Content ?? string.Empty;
@@ -260,7 +264,9 @@ if (!addressOnly)
                 "globalThis.Demo = globalThis.Demo || {};",
                 "globalThis.Demo.Tools = globalThis.Demo.Tools || {};",
                 "global.Demo.Tools.greet = function (",
-                "Demo.Tools.greet("
+                "global.Demo.Tools.greet(",
+                "this.Demo.Tools.helper(",
+                "globalThis.Demo.Tools.exposed("
             };
             var missingNamespaceParts = expectedNamespaceParts.Where(value =>
                 !namespaceOutput.Contains(value, StringComparison.Ordinal)).ToArray();
