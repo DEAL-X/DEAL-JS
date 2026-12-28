@@ -38,7 +38,7 @@ The `runtimes/` directory currently contains 15 separate executable `.djs` tests
 | Runtime test | Coverage |
 |---|---|
 | `Core-Language.djs` | `Consider`, `For each`, logical aliases, functions, commands, classes, constructors, and exception handling. |
-| `Commands-and-Reserves.djs` | Action, function, and definition commands; case-insensitive delegation; acceptor declarations; and custom reserved-word replacement and noise words. |
+| `Commands-and-Reserves.djs` | Action, function, and definition commands; default global attachment; private/public visibility; case-insensitive delegation; acceptor declarations; and custom reserved-word replacement and noise words. |
 | `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
 | `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
 | `Collection-Queries.djs` | `select`, `collect`, `distinct by`, `where`, `order by`, `limit`, and `all`, `any`, `one` over records, nested paths, and regular expressions. |
@@ -56,6 +56,9 @@ The `runtimes/` directory currently contains 15 separate executable `.djs` tests
 The .NET regression runner compiles every `.djs` runtime test source on each CI run. This catches syntax and module-loading errors without requiring a browser to launch. Execute the files through the DEAL Console runtime handler to test host behavior.
 
 These host smoke tests are intentionally DEAL-first. JavaScript remains embedded only where a test must exercise ordinary JavaScript semantics or host interop.
+
+
+The command runtime test also checks the visibility contract: named action, function, and definition commands are attached to the global object by default; `private command` remains local; and `public command` explicitly requests global attachment. The global object is the `globalThis` reference passed into the DEAL compilation wrapper.
 
 ## Test boundaries
 
