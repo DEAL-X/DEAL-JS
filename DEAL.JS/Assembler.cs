@@ -364,6 +364,21 @@ namespace MiMFa.Engine.DEAL.JS
                 targetRoot.Token.Value = AccessibleName(targetRoot.Token.Value, false);
             return definition;
         }
+        public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
+        {
+            if (!Initialize(compiler)) return new Node[0];
+            var previousNamespace = Engine.CurrentNamespace;
+            try
+            {
+                return base.Assemble(walker, compiler).ToList();
+            }
+            finally
+            {
+                // A file-scoped namespace applies only to this compilation unit.
+                Engine.ExitNamespace(previousNamespace);
+            }
+        }
+
         protected override Node AssembleScopeNode(Node node, NodeWalker walker)
         {
             // The base assembler already removes ordinary keyword entries. Remove
@@ -386,6 +401,42 @@ namespace MiMFa.Engine.DEAL.JS
             var lname = node.Token.Value.ToLower();
             switch (lname)
             {
+                case "namespace":
+                    var namespaceParts = new List<string>();
+                    var namespacePart = walker.WalkProcedure();
+                    if (namespacePart == null) return node;
+                    namespaceParts.Add(namespacePart.Token.Value);
+                    while (walker.ProcedureFront?.Is(TokenType.ConcatenatorSymbol) == true)
+                    {
+                        walker.WalkProcedure();
+                        namespacePart = walker.WalkProcedure();
+                        if (namespacePart == null) break;
+                        namespaceParts.Add(namespacePart.Token.Value);
+                    }
+                    var namespaceName = string.Join(".", namespaceParts);
+                    bool fileScopedNamespace = walker.ProcedureFront?.Is(TokenType.TerminatorSymbol) == true;
+                    if (fileScopedNamespace)
+                    {
+                        walker.WalkProcedure();
+                        Engine.EnterNamespace(namespaceName);
+                        return Engine.CreateNamespaceNode(Engine.CurrentNamespace, null);
+                    }
+
+                    var previousNamespace = Engine.EnterNamespace(namespaceName);
+                    var fullNamespace = Engine.CurrentNamespace;
+                    Node namespaceBody;
+                    try
+                    {
+                        namespaceBody = walker.ProcedureFront?.Is("{") == true
+                            ? AssembleNode(walker)
+                            : NormalSectionAssembleNode(walker);
+                    }
+                    finally
+                    {
+                        Engine.ExitNamespace(previousNamespace);
+                    }
+                    return Engine.CreateNamespaceNode(fullNamespace, namespaceBody);
+
                 case "#":
                 case "##":
                 case "###":
