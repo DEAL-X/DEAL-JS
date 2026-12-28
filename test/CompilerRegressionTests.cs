@@ -220,6 +220,30 @@ if (!addressOnly)
                 string.Join(" | ", missingTargets) + " Output: " + accessibilityOutput +
                 " Errors: " + string.Join(" | ", visibilityEngine.Errors)
             );
+        using (var assignmentEngine = new Engine())
+        {
+            const string assignmentSource = @"
+                public a = 66;
+                private a.b = 200;
+                a.b.c = 300;
+                a += 10;
+            ";
+            var assignmentOutput = assignmentEngine.Compile(assignmentSource, null)?.Content ?? string.Empty;
+            var expectedAssignments = new[]
+            {
+                "globalThis.a = 66",
+                "this.a.b = 200",
+                "a.b.c = 300",
+                "a += 10"
+            };
+            var missingAssignments = expectedAssignments.Where(value =>
+                !assignmentOutput.Contains(value, StringComparison.Ordinal)).ToArray();
+            if (assignmentEngine.Errors.Any() || missingAssignments.Length > 0)
+                throw new InvalidOperationException(
+                    "Accessibility modifiers on nested assignment targets were not applied only to their definitions. Missing: " +
+                    string.Join(" | ", missingAssignments) + " Output: " + assignmentOutput +
+                    " Errors: " + string.Join(" | ", assignmentEngine.Errors));
+        }
         Console.WriteLine("DEAL declaration accessibility compilation regression test: PASS");
     }
     catch (Exception error)
