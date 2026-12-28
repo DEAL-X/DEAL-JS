@@ -311,6 +311,7 @@ foreach (var inputPath in inputs)
     catch (Exception error)
     {
         failed++;
+        snapshotFailed++;
         Console.WriteLine("ERROR");
         Console.Error.WriteLine(error);
     }
