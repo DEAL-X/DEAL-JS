@@ -33,11 +33,12 @@ It reads from `/test/inputs/`, writes generated output to `/test/outputs/`, and 
 
 ## Runtime tests
 
-The `runtimes/` directory currently contains 15 separate executable `.djs` tests. Run `test/runtimes/..djs` in the DEAL Console and select `0` (`ALL ITEMS`) to execute the suite. The shared folder handler sorts files in natural-name order and continues after an individual test throws, so later tests still run. Each test identifies itself, logs its own start and success, reports a descriptive failure, and cleans up temporary resources.
+The `runtimes/` directory currently contains 16 separate executable `.djs` tests. Run `test/runtimes/..djs` in the DEAL Console and select `0` (`ALL ITEMS`) to execute the suite. The shared folder handler sorts files in natural-name order and continues after an individual test throws, so later tests still run. Each test identifies itself, logs its own start and success, reports a descriptive failure, and cleans up temporary resources.
 
 | Runtime test | Coverage |
 |---|---|
 | `Core-Language.djs` | `Consider`, `For each`, logical aliases, functions, commands, classes, constructors, and exception handling. |
+| `Compiler-Output-Boundaries.djs` | Complete-file global wrapper, template-literal expressions (including `by` calls), and safe trailing line comments. |
 | `Commands-and-Reserves.djs` | Action, function, and definition commands; default global attachment; private/public visibility; case-insensitive delegation; acceptor declarations; and custom reserved-word replacement and noise words. |
 | `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
 | `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
@@ -65,3 +66,6 @@ The compiler regression harness checks the generated global attachments, while t
 The compiler regression project does not claim to validate a live browser, external network service, or third-party driver. Run browser smoke tests with the required browser provider and driver installed. Keep generated files in `outputs/`; update `expects/` only when an intentional compiler change has been reviewed.
 
 The query `INSERT`, `UPDATE`, and `DELETE` modules are still TODO scaffolds and are deliberately not represented as passing runtime capabilities. Browser file pickers, downloads, and permission prompts require interactive host/driver behavior and remain outside the unattended runtime suite.
+
+
+The compiler regression checks distinguish complete-file compilation from expression-fragment compilation. Every accepted top-level source retains the `(async function(global) { ... })(globalThis)` wrapper, including imported modules; only template-literal substitutions use the fragment path. The runtime boundary test is deliberately written with a final line comment so the generated closing wrapper must remain syntactically reachable.
