@@ -410,3 +410,24 @@ engine.AddHostObject("host", new ExtendedHostFunctions());
 ```
 
 Use `Use /deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
+
+
+## Template literals and complete-file boundaries
+
+Template literals preserve JavaScript interpolation while allowing the expression inside `${...}` to pass through the DEAL compiler. The expression is compiled as a fragment; it must not receive a second async wrapper or a statement-ending semicolon.
+
+```deal
+Use /deal/core;
+
+function describe(value, suffix = "!") => value + suffix;
+
+const name = "DEAL";
+const message = `Hello ${name}; ${describe by name, suffix: " is ready."}`;
+
+if (message !== "Hello DEAL; DEAL is ready.")
+    throw new Error("Template interpolation did not preserve the expression result.");
+
+// Keep a final line comment here to exercise the generated wrapper boundary.
+```
+
+A complete `.djs` or `.deal` file is compiled with the global execution wrapper. The wrapper closes on a separate line so a final `//` comment cannot swallow it. Template substitutions alone use the fragment path. The distinction is intentional: imports are complete modules, while substitutions are expressions.
