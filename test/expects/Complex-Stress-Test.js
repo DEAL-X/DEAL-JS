@@ -1,31 +1,32 @@
-// Used 19 libraries from "scraper"
+(async function(global) {
+// HOW TO USE:
+// Use the DEAL test helper: Use /test; Test("Complex-Stress-Test");
 // Reserved "the" as a noise
 /* Reserved "every" as the "for" */
-(scrapeMap = (() => {
-    try {
-        browser.open("about:blank").then((data) => {
-            handle(data);
-
-            for (const url/* The URL of the website */ of list) browser.page.Load(url).then((data) => {
-                handle(data);
-                append(all("keys>table>h2", browser.window.document.keys().toArray()), destination);
-                log.success(`The ${url} loaded successfully`);
-            }).catch((data) => {
-                handle(data);
-                log.error(`Could not load ${url}`);
-            }).finally((data) => {
-                handle(data);
-                log.message(`The ${url} process is finished!`);
-            });
-        })
-        log.subject(`The process of all ${list.length} urls are finished!`);
-    }
-    catch (msg) {
-        log.error(msg);
-    }
-    finally {
-        log.subject("The process finished!");
-    }
+(global.scrapeMap = (function  ()  {
+	return try {
+		open.browser.then(function  ()  {
+			for (const url/* The URL of the website */ of list) await browser.page.Load(url)Append.all.keys > table > h2(browser.window.document.keys),destination;
+		})
+		Log.success(`The ${url
+} loaded successfully`);
+		End
+			.catch(function  ()  {
+				log.error(`Could not load ${url
+}`);
+			}) .finally(function  ()  {
+			log.message(`The ${url
+} process is finished!`);
+		});
+		Log.subject(`The process of all ${list.length
+} urls are finished!`);
+	} 
+	catch (msg) {
+		Log.error.msg;
+	} 
+	finally {
+		Log.subject("The process finished!");
+	}
 }))();
 grade.convertTo(a++ + 1 * 2, 3 << ++b - 1, c++ * 2 >> 5);
 let gradeNormal = grade[--a][--b][c--].trim(" ", "n", "r").toLowerCase();
@@ -36,75 +37,82 @@ const x = url + "?id=" + (index ?? grade[a][b][c].trim().toLowerCase());
 */
 
 class Car {
-    constructor(brand) {
-        this.carname,
-            this.brand = brand;// definitions
-
-        delete this.brand;
-    }
-    present(status = "a", defaultText = (n = 16) => "lesser than " + n) {
-        do {
-            switch (/*Special switcher comment*/this.Grade[status][0][2].trim().replace(/\\s+/i, "").toLowerCase() + "") {
-                case "a":
-                case "a+":
-                case "a++":
-                    return "between 19 - 20";
-                    break;
-                case "b":
-                case "b+":
-                case "b++":
-                    return "between 17 - 18";
-                case "c":
-                    return "between 16 - 17";
-                default:
-                    status = defaultText();
-                    break;
-            }
-        } while (!status);
-        return "I have a " + this.carname;
-    }
+	constructor(brand) {
+		// constructor of the car class
+		
+		this.carname,
+		this.brand = brand
+		;// definitions
+		
+		delete this.brand;
+	}
+	present(status = "a", defaultText = (n = 16) => "lesser than " + n) {
+		do {
+			switch (/*Special switcher comment*/this.Grade[status][0][2].trim().replace(/\\s+/i, "").toLowerCase() + "") {
+				case "a":
+				case "a+":
+				case "a++":
+					return "between 19 - 20";
+					break ;
+				case "b":
+				case "b+":
+				case "b++":
+					return "between 17 - 18";
+				case "c":
+					return "between 16 - 17";
+				default :
+					status = defaultText();
+					break ;
+			}
+		}  while (!status);
+		return "I have a " + this.carname;
+	}
 }
 class Model extends Car {
-    constructor(brand, mod) {
-        super(brand);
-        this.model = mod;
-    }
-    show(status) {
-        for (i = parseInt(status) ?? 20; i <= 20; i--)
-            try {
-                for (let item of myList) {
-                    while (status > 12 && item != null)
-                        if (status && i % 2 === 0) {
-                            browser.window.console.info(`${i}`);
-                            browser.window.console.log("is even");
-                        } else if (i instanceof string || i > 0) browser.window.console.info(`${i} is odd`);
-                        else throw "Error";
-                }
-
-                // The other test processes
-            }
-            catch (ex) { }
-            finally {
-                browser.window.console.log("finished!");
-            }
-        return this.present() + ", it is a " + this.model;
-    }
+	constructor(brand, mod) {
+		super(brand);
+		this.model = mod;
+	}
+	show(status) {
+		for (i = parseInt(status) ?? 20; i <= 20; i--) 
+		try {
+			for (let item of myList) {
+				while (status > 12 && item != null) 
+				if (status && i % 2 === 0) {
+					// Procedures
+					
+					console.info(`${i
+}`);
+					browser.window.console.log("is even");
+				} else if (i instanceof string || i > 0) console.info(`${i
+} is odd`); else throw "Error";
+			}
+			
+			// The other test processes
+		} 
+		catch (exc) {} 
+		finally {
+			console.log("finished!");
+		}
+		return this.present() + ", it is a " + this.model;
+	}
 }
 async function func1(inp) {
-    return inp() > 0 ? true : false;
+	return inp() > 0 ? true : false;
 }
 const func2 = async (inp) => inp() > 0 ? true : false;
-var func3 = async function (inp) {
-    return inp() ? true : false;
+var func3 = async function (inp)  {
+	return inp() ? true : false;
 }
 const car = {
-    type: "Fiat",
-    model: "500",
-    color: "white"
+	type: "Fiat",
+	model: "500",
+	color: "white"
 };
 let myCar = new Model(car ?? {
-    firstName: "John",
-    lastName: "Doe",
-    age: 50
+	firstName: "John",
+	lastName: "Doe",
+	age: 50
 });
 browser.window.document.getElementById("demo").innerHTML = await func2(myCar.show);
+})(globalThis);
