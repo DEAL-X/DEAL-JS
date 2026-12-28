@@ -431,3 +431,23 @@ if (message !== "Hello DEAL; DEAL is ready.")
 ```
 
 A complete `.djs` or `.deal` file is compiled with the global execution wrapper. The wrapper closes on a separate line so a final `//` comment cannot swallow it. Template substitutions alone use the fragment path. The distinction is intentional: imports are complete modules, while substitutions are expressions.
+
+
+## Module directory attachments
+
+A local module folder can use `+` and `-` filename prefixes to control loading:
+
+```text
+modules/
+  +setup.djs       // loaded automatically before a sibling module
+  records.djs      // requested module
+  -experimental.djs // skipped by recursive folder loading
+```
+
+```deal
+Use ./modules/records; // loads +setup.djs first, then records.djs
+Use ./modules/;        // loads folder contents except -prefixed entries
+Use ./modules/-experimental; // explicit import is still allowed
+```
+
+The `+` and `-` markers apply to local directory loading. They do not change HTTP(S) URL resolution.
