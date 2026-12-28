@@ -414,17 +414,24 @@ namespace MiMFa.Engine.DEAL.JS
                         else if (lname == "def") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
                         else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         if (!cname.Value.Contains("."))
-                            return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
-                                cname.Add(parameterList),
-                                cname.LastProcedure.Count > 1 && walker.ProcedureFront?.Is(AssignSigns) != true ? null :
-                                        walker.ProcedureFront?.Is(AssignSigns) == true ?
-                                            Engine.CreateReturnedBlockNode(
-                                                NormalSectionAssembleNode(
-                                                        MoveToStartProcedure(ref walker)
-                                                )
-                                            ) :
-                                            AssembleNode(walker)
-                            );
+                        {
+                            Node body = cname.LastProcedure.Count > 1 && walker.ProcedureFront?.Is(AssignSigns) != true
+                                ? null
+                                : walker.ProcedureFront?.Is(AssignSigns) == true
+                                    ? Engine.CreateReturnedBlockNode(
+                                        lname == "command"
+                                            ? AssembleCommandBody(MoveToStartProcedure(ref walker), true)
+                                            : NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
+                                      )
+                                    : lname == "command"
+                                        ? AssembleCommandBody(walker, false)
+                                        : AssembleNode(walker);
+                            var declaration = node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend)
+                                .AddRange(cname.Add(parameterList), body);
+                            return lname == "command" && !IsPrivateCommand
+                                ? AttachGlobalCommand(declaration, cname.Token.Value)
+                                : declaration;
+                        }
                         else
                         {
                             m = AssembleCommandBody(walker, true);
