@@ -136,6 +136,37 @@ if (!addressOnly)
         Console.Error.WriteLine(error);
     }
 
+    try
+    {
+        using var syntaxEngine = new Engine();
+        var commentOutput = syntaxEngine.Compile("reserve each;", null)?.Content ?? string.Empty;
+        if (syntaxEngine.Errors.Any() ||
+            !commentOutput.Contains("// Reserved \\"each\\" as a noise" + Environment.NewLine + "})(globalThis);", StringComparison.Ordinal))
+            throw new InvalidOperationException("A trailing generated line comment swallowed the execution wrapper. Output: " + commentOutput);
+
+        syntaxEngine.Logs.Clear();
+        const string templateSource = "const prompt = `Are you sure ${application.engine.resource.filename(path)}`;";
+        var templateOutput = syntaxEngine.Compile(templateSource, null)?.Content ?? string.Empty;
+        int interpolationStart = templateOutput.IndexOf("${", StringComparison.Ordinal);
+        int interpolationEnd = interpolationStart < 0 ? -1 : templateOutput.IndexOf("}", interpolationStart + 2, StringComparison.Ordinal);
+        string interpolation = interpolationStart < 0 || interpolationEnd < 0
+            ? string.Empty
+            : templateOutput.Substring(interpolationStart + 2, interpolationEnd - interpolationStart - 2);
+        if (syntaxEngine.Errors.Any() ||
+            string.IsNullOrEmpty(interpolation) ||
+            interpolation.Contains("(async function(global)", StringComparison.Ordinal) ||
+            interpolation.TrimEnd().EndsWith(";", StringComparison.Ordinal))
+            throw new InvalidOperationException("A template interpolation was compiled as a wrapped statement instead of an expression. Output: " + templateOutput);
+
+        Console.WriteLine("Generated comments and template interpolation regression tests: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("Generated comments and template interpolation regression tests: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
 }
 
 try
