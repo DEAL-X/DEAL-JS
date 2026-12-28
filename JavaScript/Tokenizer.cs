@@ -207,7 +207,9 @@ namespace MiMFa.Engine.JavaScript
                 int dif = 0;
                 foreach (Match match in Regex.Matches(value, @"(?<=\$\{)((\/\/.*)|(\/\*[\w\W]*\*\/')|(""([^""]|(\\""))*"")|('([^']|(\\'))*')|(\`([^\`]|(\\\`))*\`)|(\{[^\}]*\})|([^\{\}]))+(?=\})"))
                 {
-                    var c = Engine.Compile(match.Value, null).Content;
+                    var c = Engine is MiMFa.Engine.DEAL.JS.Engine dealEngine
+                        ? dealEngine.CompileFragment(match.Value)
+                        : Engine.Compile(match.Value, null).Content;
                     value = value.Substring(0, match.Index + dif) + c + value.Substring(match.Index + dif + match.Length);
                     dif += c.Length - match.Length;
                 }
