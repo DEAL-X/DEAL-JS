@@ -44,8 +44,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         protected virtual Node AttachGlobalCommand(Node declaration, string name)
         {
-            // Keep the declaration and its global attachment as sibling procedures.
-            return Engine.CreateProceduresNode("", declaration, CreateGlobalCommandAttachment(name));
+            return declaration;
         }
 
         public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
@@ -354,7 +353,7 @@ namespace MiMFa.Engine.DEAL.JS
                             ).Update(NodeType.Region | NodeType.Line)
                         )
                     );
-                    return IsPrivateCommand ? action : action.Add(CreateGlobalCommandAttachment(name.Token.Value));
+                    return action;
 
                 case "function":
                 case "command":
