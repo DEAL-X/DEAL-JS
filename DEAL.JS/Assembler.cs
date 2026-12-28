@@ -16,6 +16,7 @@ namespace MiMFa.Engine.DEAL.JS
         private int ByArgumentSwitch { get; set; }
         private AccessType? CurrentAccessibility { get; set; }
         private bool IsNamespaceBodyNext { get; set; }
+        private readonly HashSet<Node> PreAccessibleDefinitions = new HashSet<Node>();
 
         private string AccessibleName(string name, bool isCommand)
         {
@@ -50,6 +51,7 @@ namespace MiMFa.Engine.DEAL.JS
         public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
         {
             BreakSectionSwitch = BreakSequenceSwitch = 0;
+            PreAccessibleDefinitions.Clear();
             if (!Initialize(compiler)) return new Node[0];
             var previousNamespace = Engine.CurrentNamespace;
             try
@@ -364,6 +366,15 @@ namespace MiMFa.Engine.DEAL.JS
             return null;
         }
 
+        private bool ContainsPreAccessibleDefinition(Node node)
+        {
+            if (node == null) return false;
+            if (PreAccessibleDefinitions.Remove(node)) return true;
+            foreach (var child in node.Children)
+                if (ContainsPreAccessibleDefinition(child)) return true;
+            return false;
+        }
+
         private Node ApplyAccessibilityToAssignment(Node definition)
         {
             // Named DEAL declarations are already lowered through AccessibleName.
@@ -480,6 +491,7 @@ namespace MiMFa.Engine.DEAL.JS
                             )
                         ).Update(NodeType.Region | NodeType.Line)
                     );
+                    PreAccessibleDefinitions.Add(actionCall);
                     return actionCall;
 
                 case "function":
@@ -852,7 +864,8 @@ namespace MiMFa.Engine.DEAL.JS
                     try
                     {
                         accessibleDefinition = SectionAssembleNode(walker);
-                        accessibleDefinition = ApplyAccessibilityToAssignment(accessibleDefinition);
+                        if (!ContainsPreAccessibleDefinition(accessibleDefinition))
+                            accessibleDefinition = ApplyAccessibilityToAssignment(accessibleDefinition);
                     }
                     finally
                     {
