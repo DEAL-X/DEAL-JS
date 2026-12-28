@@ -469,8 +469,8 @@ namespace MiMFa.Engine.DEAL.JS
 
                 if (!isRemote && (entity.Name?.StartsWith(Engine.UseAttachmentSymbol) != true))
                 {
-                    foreach (var item in Directory.GetFiles(Path.GetDirectoryName(entity.Path), Engine.UseAttachmentSymbol + "*"))
-                        num += UseFile(Engine.Resource.ParentDirectory(file), force);
+                    foreach (var attachment in Directory.GetFiles(Path.GetDirectoryName(entity.Path), Engine.UseAttachmentSymbol + "*"))
+                        num += UseFile(attachment, force);
 
                     // The parent entry may already import this file. Check again before
                     // executing it so directory initialization cannot redeclare its symbols.
