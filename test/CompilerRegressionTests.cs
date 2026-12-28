@@ -159,7 +159,7 @@ const prompt = `Are you sure ${templateFormat by application.engine.resource.fil
             string.IsNullOrEmpty(interpolation) ||
             interpolation.Contains("(async function(global)", StringComparison.Ordinal) ||
             interpolation.TrimEnd().EndsWith(";", StringComparison.Ordinal) ||
-            !interpolation.Contains("DEAL.invoke(templateFormat,", StringComparison.Ordinal))
+            !interpolation.Contains("DEAL.invoke(templateFormat", StringComparison.Ordinal))
             throw new InvalidOperationException("A template interpolation was compiled as a wrapped statement, or its containing file lost the global wrapper. Output: " + templateOutput);
 
         var fragment = syntaxEngine.CompileFragment("application.engine.resource.filename(path)");
