@@ -205,6 +205,7 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         case "command":
                         case "def":
+                        case "namespace":
                         case "begin":
                         case "doing":
                         case "end":
