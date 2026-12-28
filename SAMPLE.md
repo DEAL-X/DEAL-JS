@@ -349,6 +349,23 @@ Consider projected be select Name, Profile from people;
 
 `all` returns an array of matches. `one` returns the first match or `null`. `any` returns a scalar only when exactly one match exists; zero or multiple matches remain arrays. Selectors support CSS, XPath, regular expressions, property names, nested path arrays, numeric indexes, nested partial-object predicates, regular-expression matching, and function predicates. The built-in `select` instruction projects record fields independently of the optional selector commands.
 
+
+## Command visibility
+
+Action, function, and definition commands are attached to the global object by default while retaining their local binding. Prefix a command declaration with `Private` to keep it local, or with `Public` to state that it is globally exposed:
+
+```deal
+Command normalize(value) => make.string(value).trim();
+Private command localHelper(value) => value * 2;
+Public command sharedHelper(value) => value * 3;
+
+Command options = { retries: 3 };
+Private command internalOptions = { retries: 1 };
+Public command sharedOptions = { retries: 5 };
+```
+
+Conceptually, a non-private command receives a global attachment such as `global.normalize = normalize`. A private command is only declared in the current DEAL execution scope. The same visibility rule applies to action commands declared with heading syntax (`# commandName`).
+
 ## 11. Runnable samples and compiler tests
 
 The executable tutorials and practical workflows are maintained in the [DEAL Console sample collection](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md), then follow the numbered lessons. The collection includes language fundamentals, built-in collection instructions, browser and Fetch workflows, local files, asynchronous operations, and practical data-processing examples.
