@@ -7,6 +7,8 @@ namespace MiMFa.Engine.JavaScript
 {
     public class Keywords : Dictionary<string, Keywords>
     {
+        private readonly Dictionary<string, Stack<Keywords>> Shadowed = new Dictionary<string, Stack<Keywords>>();
+
         public string Name { get; set; }
         public int Locality { get; set; }
         public TokenType Type { get; set; }
@@ -19,10 +21,39 @@ namespace MiMFa.Engine.JavaScript
             Locality = locality;
         }
 
+        private Keywords CloneTree()
+        {
+            var clone = new Keywords(Name, Type, Locality) { MetaData = MetaData };
+            foreach (var item in this)
+                clone[item.Key] = item.Value?.CloneTree();
+            return clone;
+        }
+
+        private void SetEntry(string key, string name, TokenType type, int locality, object metadata)
+        {
+            if (TryGetValue(key, out var current))
+            {
+                // A registration in a deeper assembler scope shadows the previous
+                // entry. Keep the complete subtree so removing the inner scope can
+                // restore the exact outer registration and its metadata.
+                if (current.Locality != locality)
+                {
+                    if (!Shadowed.TryGetValue(key, out var stack))
+                        Shadowed[key] = stack = new Stack<Keywords>();
+                    stack.Push(current.CloneTree());
+                }
+                current.Name = name;
+                current.Type = type;
+                current.Locality = locality;
+                current.MetaData = metadata;
+            }
+            else this[key] = new Keywords(name, type, locality) { MetaData = metadata };
+        }
+
         public virtual Keywords FirstLeaf() => Count > 0 ? this.First().Value ?? this : this;
         public virtual Keywords LastLeaf() => Count > 0 ? Values.Last()?.LastLeaf() ?? this : this;
         public virtual int Depth() => Count > 0 ? Values.Select(v => v?.Depth() ?? 0).Max() + 1 : 0;
-        public virtual string Namespace(int index = 0, string separator = ".") => index < Count ? string.Join(string.IsNullOrWhiteSpace(Name)? "":separator, Name, Values.ElementAt(index)?.Namespace(index, separator)) : Name;
+        public virtual string Namespace(int index = 0, string separator = ".") => index < Count ? string.Join(string.IsNullOrWhiteSpace(Name) ? "" : separator, Name, Values.ElementAt(index)?.Namespace(index, separator)) : Name;
 
         public virtual bool Has(params string[] keysHierarchy) => Get(keysHierarchy) != null;
         public virtual bool Has(string name, TokenType type) => Get(name, type) != null;
@@ -31,60 +62,66 @@ namespace MiMFa.Engine.JavaScript
         {
             if (keysHierarchy.Length == 0)
                 if (type != (Type & type)) return null;
-                else return new Keywords(Name, Type, Locality) { MetaData = MetaData };
-            if (TryGetValue(keysHierarchy[0], out var k))
+                else return CloneShallow();
+            if (TryGetValue(keysHierarchy[0], out var keyword))
             {
-                var n = k.Get(type, keysHierarchy.Skip(1).ToArray());
-                if (n != null)
+                var nested = keyword.Get(type, keysHierarchy.Skip(1).ToArray());
+                if (nested != null)
                 {
-                    var result = new Keywords(Name, Type, Locality) { MetaData = n.MetaData };
-                    result.Add(k.Name.ToLower(), n);
+                    var result = CloneShallow();
+                    result.Add(keyword.Name.ToLowerInvariant(), nested);
                     return result;
                 }
             }
             return null;
         }
+
         public virtual Keywords Get(params string[] keysHierarchy)
         {
-            if (keysHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
-            if (TryGetValue(keysHierarchy[0], out var k))
+            if (keysHierarchy.Length == 0) return CloneShallow();
+            if (TryGetValue(keysHierarchy[0], out var keyword))
             {
-                var n = k.Get(keysHierarchy.Skip(1).ToArray());
-                if (n != null)
+                var nested = keyword.Get(keysHierarchy.Skip(1).ToArray());
+                if (nested != null)
                 {
-                    var result = new Keywords(Name, Type, Locality) { MetaData = n.MetaData };
-                    result.Add(k.Name.ToLower(), n);
+                    var result = CloneShallow();
+                    result.Add(keyword.Name.ToLowerInvariant(), nested);
                     return result;
                 }
             }
             return null;
         }
+
         public virtual Keywords Get(params int[] localitiesHierarchy)
         {
-            if (localitiesHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
-            var l = localitiesHierarchy[0];
-            var f = this.FirstOrDefault((k) => k.Value.Locality == l).Value?.Get(localitiesHierarchy.Skip(1).ToArray());
-            if (f != null)
+            if (localitiesHierarchy.Length == 0) return CloneShallow();
+            var locality = localitiesHierarchy[0];
+            var found = this.FirstOrDefault(k => k.Value.Locality == locality).Value?.Get(localitiesHierarchy.Skip(1).ToArray());
+            if (found != null)
             {
-                var result = new Keywords(Name, Type, Locality) { MetaData = f.MetaData };
-                result.Add(f.Name.ToLower(), f);
+                var result = CloneShallow();
+                result.Add(found.Name.ToLowerInvariant(), found);
                 return result;
             }
             return null;
         }
+
         public virtual Keywords Get(params TokenType[] typeHierarchy)
         {
-            if (typeHierarchy.Length == 0) return new Keywords(Name, Type, Locality) { MetaData = MetaData };
+            if (typeHierarchy.Length == 0) return CloneShallow();
             var type = typeHierarchy[0];
-            var f = this.FirstOrDefault((k) => (k.Value.Type & type) == type).Value?.Get(typeHierarchy.Skip(1).ToArray());
-            if (f != null)
+            var found = this.FirstOrDefault(k => (k.Value.Type & type) == type).Value?.Get(typeHierarchy.Skip(1).ToArray());
+            if (found != null)
             {
-                var result = new Keywords(Name, Type, Locality) { MetaData = f.MetaData };
-                result.Add(f.Name.ToLower(), f);
+                var result = CloneShallow();
+                result.Add(found.Name.ToLowerInvariant(), found);
                 return result;
             }
             return null;
         }
+
+        private Keywords CloneShallow() => new Keywords(Name, Type, Locality) { MetaData = MetaData };
+
         public virtual Keywords Get(string name, TokenType type)
         {
             if (ContainsKey(name) && ((this[name].Type & type) == type))
@@ -94,76 +131,84 @@ namespace MiMFa.Engine.JavaScript
 
         public virtual bool Set(Node node, object metaData = null) => Set(node.Token.Value, node, metaData);
         public virtual bool Set(string key, Node node, object metaData = null) => Set(key, node.Token.Value, node.Token.Type, node.Location, metaData);
+
         public virtual bool Set(string name, TokenType type, int location, object metaData = null)
         {
-            string[] names = name.Split('.');
-            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
-            for (int i = 0; i < names.Length; i++)
-                list.Add(new KeyValuePair<string, string>(names[i].ToLower(), names[i]));
-            return Set(name, name, type, location, metaData);
+            if (string.IsNullOrEmpty(name)) return false;
+            var names = name.Split('.');
+            var pairs = names.Select(n => new KeyValuePair<string, string>(n, n)).ToArray();
+            return Set(type, location, metaData, pairs);
         }
+
         public virtual bool Set(string key, string name, TokenType type, int location, object metaData = null)
         {
-            if (key == null) return false;
-            if (this.ContainsKey(key))
-            {
-                this[key].Name = name;
-                this[key].Type = type;
-                this[key].Locality = location;
-                this[key].MetaData = metaData;
-            }
-            else this[key] = new Keywords(name, type, location) { MetaData = metaData };
+            if (string.IsNullOrEmpty(key)) return false;
+            SetEntry(key, name, type, location, metaData);
             return true;
         }
+
         public virtual bool Set(TokenType type, int location, params KeyValuePair<string, string>[] keyNames)
             => Set(type, location, null, keyNames);
 
         public virtual bool Set(TokenType type, int location, object metaData, params KeyValuePair<string, string>[] keyNames)
         {
-            if (keyNames.Length == 0) return false;
-            if (this.ContainsKey(keyNames[0].Key))
+            if (keyNames == null || keyNames.Length == 0) return false;
+            var current = this;
+            for (int i = 0; i < keyNames.Length; i++)
             {
-                this[keyNames[0].Key].Name = keyNames[0].Value;
-                this[keyNames[0].Key].Type = type;
-                this[keyNames[0].Key].Locality = location;
-                this[keyNames[0].Key].MetaData = metaData;
+                var item = keyNames[i];
+                current.SetEntry(item.Key, item.Value, type, location, metaData);
+                current = current[item.Key];
             }
-            else this[keyNames[0].Key] = new Keywords(keyNames[0].Value, type, location);
-            if (keyNames.Length == 1)
-            {
-                this[keyNames[0].Key].MetaData = metaData;
-                return true;
-            }
-            return this[keyNames[0].Key].Set(type, location, metaData, keyNames.Skip(1).ToArray());
+            return true;
         }
+
         public virtual bool Set(Keywords keyword)
         {
             if (keyword == null) return false;
-            this[keyword.Name] = keyword;
+            SetEntry(keyword.Name, keyword.Name, keyword.Type, keyword.Locality, keyword.MetaData);
+            foreach (var child in keyword)
+                this[keyword.Name][child.Key] = child.Value?.CloneTree();
             return true;
         }
+
         public virtual bool Remove(Keywords keyword)
         {
             if (keyword == null) return false;
             return Remove(keyword.Name);
         }
+
         public virtual int RemoveAll(TokenType type)
         {
-            var keys = Keys;
-            int num = 0;
+            var keys = Keys.ToArray();
+            int count = 0;
             foreach (var key in keys)
                 if (((this[key].Type & type) == type) && Remove(key))
-                    num++;
-            return num;
+                    count++;
+            return count;
         }
+
         public virtual int RemoveAll(int fromLocality = 1)
         {
-            var keys = Keys;
-            int num = 0;
-            foreach (var key in keys)
-                if (this[key].Locality >= fromLocality && Remove(key))
-                    num++;
-            return num;
+            int count = 0;
+            foreach (var key in Keys.ToArray())
+            {
+                while (TryGetValue(key, out var current) && current.Locality >= fromLocality)
+                {
+                    if (Shadowed.TryGetValue(key, out var stack) && stack.Count > 0)
+                    {
+                        this[key] = stack.Pop();
+                        if (stack.Count == 0) Shadowed.Remove(key);
+                    }
+                    else
+                    {
+                        Remove(key);
+                        break;
+                    }
+                    count++;
+                }
+            }
+            return count;
         }
 
         public override string ToString() => Namespace();
