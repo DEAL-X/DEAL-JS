@@ -441,7 +441,7 @@ namespace MiMFa.Engine.DEAL.JS
                 case "######":
                     var name = walker.Walk();
                     MoveToStartProcedure(ref walker);
-                    Engine.SetActionCommand(name);
+                    Engine.SetActionCommand(name.Update(Location));
                     var actionCall = Engine.CreateLineNode(
                         Engine.CreateCallNode(
                             Engine.CreatePackNode(
@@ -496,9 +496,9 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         var parameterList = AssembleNode(walker);
                         metadata = CreateFunctionMetadata(cname.Token.Value, parameterList);
-                        if (lname == "function") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
-                        else if (lname == "def") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
-                        else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                        if (lname == "function") Engine?.SetKeyword(cname.Update(Location).Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                        else if (lname == "def") Engine?.SetKeyword(cname.Update(Location).Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
+                        else Engine?.SetFunctionCommand(cname.Update(Location).Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         if (!cname.Value.Contains("."))
                         {
                             var commandName = cname.Value;
@@ -584,15 +584,15 @@ namespace MiMFa.Engine.DEAL.JS
                             }
                         if (metadata == null)
                         {
-                            if (lname == "function") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.FunctionKeyword));
-                            else if (lname == "def") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword));
-                            else Engine?.SetDefinitionCommand(cname);
+                            if (lname == "function") Engine?.SetKeyword(cname.Update(Location).Update(cname.Token.Type | TokenType.FunctionKeyword));
+                            else if (lname == "def") Engine?.SetKeyword(cname.Update(Location).Update(cname.Token.Type | TokenType.IdentifierKeyword));
+                            else Engine?.SetDefinitionCommand(cname.Update(Location));
                         }
                         else
                         {
-                            if (lname == "function") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
-                            else if (lname == "def") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
-                            else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                            if (lname == "function") Engine?.SetKeyword(cname.Update(Location).Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
+                            else if (lname == "def") Engine?.SetKeyword(cname.Update(Location).Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
+                            else Engine?.SetFunctionCommand(cname.Update(Location).Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         }
                     }
                     var definition = Engine.CreateDefineIdentifierNode(
