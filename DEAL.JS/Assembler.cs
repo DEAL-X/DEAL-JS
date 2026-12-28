@@ -399,7 +399,9 @@ namespace MiMFa.Engine.DEAL.JS
                         else if (lname == "def") Engine?.SetKeyword(cname.Update(cname.Token.Type | TokenType.IdentifierKeyword), metadata);
                         else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         if (!cname.Value.Contains("."))
-                            return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
+                        {
+                            var commandName = cname.Token.Value;
+                            var declaration = node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                                 cname.Add(parameterList),
                                 cname.LastProcedure.Count > 1 && walker.ProcedureFront?.Is(AssignSigns) != true ? null :
                                         walker.ProcedureFront?.Is(AssignSigns) == true ?
@@ -410,6 +412,10 @@ namespace MiMFa.Engine.DEAL.JS
                                             ) :
                                             AssembleNode(walker)
                             );
+                            return lname == "command" && !IsPrivateCommand
+                                ? AttachGlobalCommand(declaration, commandName)
+                                : declaration;
+                        }
                         else
                         {
                             m = NormalSectionAssembleNode(walker);
