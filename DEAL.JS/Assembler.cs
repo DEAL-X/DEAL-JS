@@ -259,6 +259,11 @@ namespace MiMFa.Engine.DEAL.JS
                     (isObjectValue && !IsJavaScriptKeyword(token.Value)))
                     token.Update(TokenType.Keyword);
             }
+            if (token != null &&
+                token.Is(TokenType.Keyword, TokenType.FunctionKeyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) &&
+                !(NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true) && walker.ProcedureFront?.Is(":") == true))
+                token.Value = Engine.ResolveRegisteredName(token.Value);
+
             return base.AssembleNode(walker);
         }
         private static bool IsJavaScriptKeyword(string value)
