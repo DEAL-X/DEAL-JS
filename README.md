@@ -43,6 +43,25 @@ With an HTTP(S) base URL, query-only and fragment-only references are resolved b
 Module imports use the same address rules as other DEAL resources. Choose the prefix according to the intended base rather than relying on the current directory accidentally:
 
 ```deal
+Use /deal/core;                  // application resource root
+Use ./helpers/text;              // beside the importing source file
+Use ../shared/records;           // relative to the importing source file's parent
+Use modules/catalog;             // process working directory
+Use ~/deal/private-tools;        // user home directory
+Use D:/Projects/Deal/modules;    // absolute Windows path
+Use file:///opt/deal/modules;    // explicit absolute file URI
+Use https://example.org/lib.djs; // remote module URL
+
+Reuse ./helpers/text;            // process this dependency again
+```
+
+A leading slash is context-sensitive: it means the application resource root for local resources and the origin root when the active base is an HTTP(S) URL. A bare relative name is based on the process working directory; use `./` or `../` when the dependency must follow the importing file. Nested imports are resolved from the imported source's own address. `Use` skips a dependency already registered by the compiler, while `Reuse` forces processing again; `Reuse` does not promise a remote-cache refresh.
+
+### Module paths in USE and REUSE
+
+Module imports use the same address rules as other DEAL resources. Choose the prefix according to the intended base rather than relying on the current directory accidentally:
+
+```deal
 Use /deal/core;                 // application resource root
 Use ./helpers/text;             // beside the importing source file
 Use ../shared/records;          // relative to the importing source file's parent
