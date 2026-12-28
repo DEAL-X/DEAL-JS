@@ -4,13 +4,17 @@ using MiMFa.Net.Browsers;
 using System.Reflection;
 
 var addressOnly = args.Any(argument => argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase));
-var rootArgument = args.FirstOrDefault(argument => !argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase));
+var updateExpects = args.Any(argument => argument.Equals("--update-expects", StringComparison.OrdinalIgnoreCase));
+var rootArgument = args.FirstOrDefault(argument =>
+    !argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase) &&
+    !argument.Equals("--update-expects", StringComparison.OrdinalIgnoreCase));
 var root = Path.GetFullPath(rootArgument ?? Directory.GetCurrentDirectory());
 var inputDirectory = Path.Combine(root, "test", "inputs");
 var outputDirectory = Path.Combine(root, "test", "outputs");
 var expectDirectory = Path.Combine(root, "test", "expects");
 
 Directory.CreateDirectory(outputDirectory);
+Directory.CreateDirectory(expectDirectory);
 
 var inputs = Directory.GetFiles(inputDirectory, "*.djs", SearchOption.TopDirectoryOnly)
     // Hidden handler configuration is a resource fixture, not a standalone compiler snapshot.
@@ -250,6 +254,7 @@ if (runtimeFailed > 0)
 
 Console.WriteLine($"Runtime source compilation tests: {runtimeInputs.Length - runtimeFailed}/{runtimeInputs.Length} passed.");
 
+var snapshotFailed = 0;
 foreach (var inputPath in inputs)
 {
     var name = Path.GetFileNameWithoutExtension(inputPath);
@@ -270,12 +275,21 @@ foreach (var inputPath in inputs)
             Console.WriteLine("COMPILATION FAILED");
             foreach (var error in engine.Errors)
                 Console.Error.WriteLine(error);
+            snapshotFailed++;
+            continue;
+        }
+
+        if (updateExpects)
+        {
+            File.WriteAllText(expectPath, output.Content);
+            Console.WriteLine("UPDATED EXPECTED SNAPSHOT");
             continue;
         }
 
         if (!File.Exists(expectPath))
         {
             failed++;
+            snapshotFailed++;
             Console.WriteLine($"MISSING EXPECTED FILE: {expectPath}");
             continue;
         }
@@ -285,6 +299,7 @@ foreach (var inputPath in inputs)
         if (!string.Equals(actual, expected, StringComparison.Ordinal))
         {
             failed++;
+            snapshotFailed++;
             Console.WriteLine("OUTPUT MISMATCH");
             Console.Error.WriteLine($"  Actual:   {Path.GetRelativePath(root, outputPath)}");
             Console.Error.WriteLine($"  Expected: {Path.GetRelativePath(root, expectPath)}");
@@ -367,7 +382,8 @@ catch (Exception error)
 }
 
 Console.WriteLine();
-Console.WriteLine($"Compiler regression tests: {inputs.Length - failed}/{inputs.Length} passed.");
+Console.WriteLine($"Compiler snapshot tests: {inputs.Length - snapshotFailed}/{inputs.Length} passed.");
+Console.WriteLine($"Compiler regression suite: {(failed == 0 ? "PASS" : "FAIL")} ({failed} failure(s)).");
 return failed == 0 ? 0 : 1;
 
 static string Normalize(string value) =>
