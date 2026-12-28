@@ -564,7 +564,15 @@ static void RunNestedUseResolutionTests()
     string sharedEntry = Path.Combine(sharedDirectory, ".djs");
     string noIndexOne = Path.Combine(noIndexDirectory, "one.djs");
     string noIndexTwo = Path.Combine(noIndexDirectory, "two.djs");
-    File.WriteAllText(mainFile, "use ./modules/parent; use ./modules/no-index;");
+    string attachmentDirectory = Path.Combine(scriptsDirectory, "modules", "attached");
+    Directory.CreateDirectory(attachmentDirectory);
+    string attachmentFile = Path.Combine(attachmentDirectory, "+setup.djs");
+    string attachedNormalFile = Path.Combine(attachmentDirectory, "normal.djs");
+    string detachedFile = Path.Combine(attachmentDirectory, "-excluded.djs");
+    File.WriteAllText(attachmentFile, "command attachedResourceMarker = \"loaded\";");
+    File.WriteAllText(attachedNormalFile, "const attachedNormalMarker = true;");
+    File.WriteAllText(detachedFile, "const excludedResourceMarker = true;");
+    File.WriteAllText(mainFile, "use ./modules/parent; use ./modules/no-index; use ./modules/attached/normal; use ./modules/attached/;");
     File.WriteAllText(parentEntry, "use ../shared;");
     File.WriteAllText(sharedEntry, "command nestedResourceMarker = \"loaded\";");
     File.WriteAllText(noIndexOne, "const noIndexOne = true;");
@@ -595,8 +603,15 @@ static void RunNestedUseResolutionTests()
             path.Replace('\\', '/').EndsWith("/modules/no-index/one.djs", StringComparison.OrdinalIgnoreCase));
         bool noIndexTwoLoaded = nestedEngine.Dependencies.Any(path =>
             path.Replace('\\', '/').EndsWith("/modules/no-index/two.djs", StringComparison.OrdinalIgnoreCase));
-        if (!parentLoaded || !sharedLoaded || !noIndexOneLoaded || !noIndexTwoLoaded)
-            throw new InvalidOperationException("Nested or index-free folder USE did not preserve the source-file base. Dependencies: " +
+        bool attachmentLoaded = nestedEngine.Dependencies.Any(path =>
+            path.Replace('\\', '/').EndsWith("/modules/attached/+setup.djs", StringComparison.OrdinalIgnoreCase));
+        bool attachedNormalLoaded = nestedEngine.Dependencies.Any(path =>
+            path.Replace('\\', '/').EndsWith("/modules/attached/normal.djs", StringComparison.OrdinalIgnoreCase));
+        bool detachedFileLoaded = nestedEngine.Dependencies.Any(path =>
+            path.Replace('\\', '/').EndsWith("/modules/attached/-excluded.djs", StringComparison.OrdinalIgnoreCase));
+        if (!parentLoaded || !sharedLoaded || !noIndexOneLoaded || !noIndexTwoLoaded ||
+            !attachmentLoaded || !attachedNormalLoaded || detachedFileLoaded)
+            throw new InvalidOperationException("Nested imports, + attachments, or - folder exclusions did not preserve the source-file base. Dependencies: " +
                 string.Join(", ", nestedEngine.Dependencies));
     }
     finally
