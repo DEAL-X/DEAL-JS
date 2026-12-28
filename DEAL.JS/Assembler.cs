@@ -19,13 +19,14 @@ namespace MiMFa.Engine.DEAL.JS
         private string AccessibleName(string name, bool isCommand)
         {
             var access = CurrentAccessibility ?? (isCommand ? AccessType.Internal : AccessType.Private);
+            name = Engine.QualifyName(name);
             switch (access)
             {
                 case AccessType.Public: return Engine.UniversalName + "." + name;
-                case AccessType.Internal: return Engine.GlobalName+"." + name;
+                case AccessType.Internal: return Engine.GlobalName + "." + name;
                 case AccessType.Protected: return name;
                 case AccessType.Private: return "this." + name;
-                default: return (isCommand ? Engine.GlobalName + "." : Engine.LocalName+".") + name;
+                default: return (isCommand ? Engine.GlobalName + "." : Engine.LocalName + ".") + name;
             }
         }
 
@@ -363,6 +364,19 @@ namespace MiMFa.Engine.DEAL.JS
                 targetRoot.Token.Value = AccessibleName(targetRoot.Token.Value, false);
             return definition;
         }
+        protected override Node AssembleScopeNode(Node node, NodeWalker walker)
+        {
+            // The base assembler already removes ordinary keyword entries. Remove
+            // command registrations at the same lexical depth as well; Keywords
+            // restores any outer entry that was shadowed in this scope.
+            int scopeLocality = Location + 1;
+            var result = base.AssembleScopeNode(node, walker);
+            Engine?.ActionCommands.RemoveAll(scopeLocality);
+            Engine?.FunctionCommands.RemoveAll(scopeLocality);
+            Engine?.DefinitionCommands.RemoveAll(scopeLocality);
+            return result;
+        }
+
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
             var before = walker.ProcedureBefore;
@@ -561,7 +575,7 @@ namespace MiMFa.Engine.DEAL.JS
                         if (!n.Is(NodeType.None)) doChildren.Add(n);
                     }
                     if (walker.IsRunning && walker.Front.Is("end")) walker.Walk();
-                    (Engine as Engine).Keywords.RemoveAll(Location);
+                    Engine.RemoveScopedRegistrations(Location);
                     Location--;
                     //if (Engine.IsSeparators(walker.Current))
                     //{
