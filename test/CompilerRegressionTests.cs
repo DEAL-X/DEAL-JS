@@ -146,7 +146,8 @@ if (!addressOnly)
             throw new InvalidOperationException("A top-level compilation did not retain its global wrapper, or a trailing generated line comment swallowed it. Output: " + commentOutput);
 
         syntaxEngine.Logs.Clear();
-        const string templateSource = "const prompt = `Are you sure ${application.engine.resource.filename(path)}`;";
+        const string templateSource = @"function templateFormat(value, suffix = ""!"") => value + suffix;
+const prompt = `Are you sure ${templateFormat by application.engine.resource.filename(path), suffix: ""?""}`;";
         var templateOutput = syntaxEngine.Compile(templateSource, null)?.Content ?? string.Empty;
         int interpolationStart = templateOutput.IndexOf("${", StringComparison.Ordinal);
         int interpolationEnd = interpolationStart < 0 ? -1 : templateOutput.IndexOf("}", interpolationStart + 2, StringComparison.Ordinal);
@@ -157,7 +158,8 @@ if (!addressOnly)
             !templateOutput.StartsWith("(async function(global) {", StringComparison.Ordinal) ||
             string.IsNullOrEmpty(interpolation) ||
             interpolation.Contains("(async function(global)", StringComparison.Ordinal) ||
-            interpolation.TrimEnd().EndsWith(";", StringComparison.Ordinal))
+            interpolation.TrimEnd().EndsWith(";", StringComparison.Ordinal) ||
+            !interpolation.Contains("DEAL.invoke(templateFormat,", StringComparison.Ordinal))
             throw new InvalidOperationException("A template interpolation was compiled as a wrapped statement, or its containing file lost the global wrapper. Output: " + templateOutput);
 
         var fragment = syntaxEngine.CompileFragment("application.engine.resource.filename(path)");
@@ -567,6 +569,12 @@ static void RunNestedUseResolutionTests()
             path.Replace('\\', '/').EndsWith("/modules/parent/.djs", StringComparison.OrdinalIgnoreCase));
         bool sharedLoaded = nestedEngine.Dependencies.Any(path =>
             path.Replace('\\', '/').EndsWith("/modules/shared/.djs", StringComparison.OrdinalIgnoreCase));
+        var sharedModuleOutput = nestedEngine.Compile(File.ReadAllText(sharedEntry), sharedEntry)?.Content ?? string.Empty;
+        if (nestedEngine.Errors.Any() ||
+            !sharedModuleOutput.StartsWith("(async function(global) {", StringComparison.Ordinal) ||
+            !sharedModuleOutput.Contains("global.nestedResourceMarker", StringComparison.Ordinal) ||
+            !sharedModuleOutput.EndsWith("})(globalThis);", StringComparison.Ordinal))
+            throw new InvalidOperationException("A complete imported-module source did not retain its top-level global wrapper. Output: " + sharedModuleOutput);
         bool noIndexOneLoaded = nestedEngine.Dependencies.Any(path =>
             path.Replace('\\', '/').EndsWith("/modules/no-index/one.djs", StringComparison.OrdinalIgnoreCase));
         bool noIndexTwoLoaded = nestedEngine.Dependencies.Any(path =>
