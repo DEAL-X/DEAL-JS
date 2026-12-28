@@ -4,8 +4,6 @@ reserve #it:identifier as				"between(...(typeof arguments == 'undefined' ? [] :
 
 reserve that as						"by";
 
-reserve global as						"globalThis";
-
 reserve empty as						"''";
 
 command Time () => (new Date()).getTime();

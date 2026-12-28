@@ -41,6 +41,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (!string.IsNullOrEmpty(s) && !AcceptanceExtension.Any(a=>s.EndsWith(a)))
                 return new Output(content, source);
             Output op = base.Compile(content, source);
+            op.Content = $"(async function(global) {{{op.Content}}})(globalThis);";
             return op;
         }
 
