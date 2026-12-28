@@ -359,6 +359,10 @@ Command normalize(value) => make.string(value).trim();
 Private command localHelper(value) => value * 2;
 Public command sharedHelper(value) => value * 3;
 
+# sampleAction count = count + 1;
+Private # localAction count = count + 1;
+Public # publicAction count = count + 1;
+
 Command options = { retries: 3 };
 Private command internalOptions = { retries: 1 };
 Public command sharedOptions = { retries: 5 };
