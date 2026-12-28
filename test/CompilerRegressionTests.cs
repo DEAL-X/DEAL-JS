@@ -245,6 +245,55 @@ if (!addressOnly)
                     " Errors: " + string.Join(" | ", assignmentEngine.Errors));
         }
         Console.WriteLine("DEAL declaration accessibility compilation regression test: PASS");
+
+        using (var namespaceEngine = new Engine())
+        {
+            const string namespaceSource = @"
+                namespace Demo.Tools {
+                    command greet(value = ""world"") => ""hello "" + value;
+                    greet(""DEAL"");
+                }
+            ";
+            var namespaceOutput = namespaceEngine.Compile(namespaceSource, null)?.Content ?? string.Empty;
+            var expectedNamespaceParts = new[]
+            {
+                "globalThis.Demo = globalThis.Demo || {};",
+                "globalThis.Demo.Tools = globalThis.Demo.Tools || {};",
+                "global.Demo.Tools.greet = function (",
+                "Demo.Tools.greet("
+            };
+            var missingNamespaceParts = expectedNamespaceParts.Where(value =>
+                !namespaceOutput.Contains(value, StringComparison.Ordinal)).ToArray();
+            if (namespaceEngine.Errors.Any() || missingNamespaceParts.Length > 0 ||
+                namespaceEngine.CurrentNamespace.Length > 0)
+                throw new InvalidOperationException(
+                    "Block namespace registration, command resolution, or namespace restoration failed. Missing: " +
+                    string.Join(" | ", missingNamespaceParts) + " Output: " + namespaceOutput +
+                    " Errors: " + string.Join(" | ", namespaceEngine.Errors));
+
+            const string fileNamespaceSource = @"
+                namespace Demo.File;
+                command identify(value = 1) => value;
+                identify(2);
+            ";
+            var fileNamespaceOutput = namespaceEngine.Compile(fileNamespaceSource, null)?.Content ?? string.Empty;
+            var expectedFileNamespaceParts = new[]
+            {
+                "globalThis.Demo = globalThis.Demo || {};",
+                "globalThis.Demo.File = globalThis.Demo.File || {};",
+                "global.Demo.File.identify = function (",
+                "Demo.File.identify("
+            };
+            var missingFileNamespaceParts = expectedFileNamespaceParts.Where(value =>
+                !fileNamespaceOutput.Contains(value, StringComparison.Ordinal)).ToArray();
+            if (namespaceEngine.Errors.Any() || missingFileNamespaceParts.Length > 0 ||
+                namespaceEngine.CurrentNamespace.Length > 0)
+                throw new InvalidOperationException(
+                    "File-scoped namespace registration or namespace restoration failed. Missing: " +
+                    string.Join(" | ", missingFileNamespaceParts) + " Output: " + fileNamespaceOutput +
+                    " Errors: " + string.Join(" | ", namespaceEngine.Errors));
+        }
+        Console.WriteLine("DEAL namespace compilation regression test: PASS");
     }
     catch (Exception error)
     {
