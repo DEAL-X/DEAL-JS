@@ -14,7 +14,20 @@ namespace MiMFa.Engine.DEAL.JS
         public int LastIndex { get; set; } = -1;
         private bool IsSelectProjection { get; set; }
         private int ByArgumentSwitch { get; set; }
-        private bool IsPrivateCommand { get; set; }
+        private AccessType? CurrentAccessibility { get; set; }
+
+        private string AccessibleName(string name, bool isCommand)
+        {
+            var access = CurrentAccessibility ?? (isCommand ? AccessType.Internal : AccessType.Private);
+            switch (access)
+            {
+                case AccessType.Public: return "globalThis." + name;
+                case AccessType.Internal: return "global." + name;
+                case AccessType.Protected: return name;
+                case AccessType.Private: return "this." + name;
+                default: return (isCommand ? "global." : "this.") + name;
+            }
+        }
 
 
         public int BreakSectionSwitch { get; set; } = 0;
@@ -327,7 +340,7 @@ namespace MiMFa.Engine.DEAL.JS
                         Engine.CreateCallNode(
                             Engine.CreatePackNode(
                                 Engine.CreateDefineIdentifierNode(
-                                    IsPrivateCommand ? name.Token.Value : "global." + name.Token.Value,
+                                    AccessibleName(name.Value, true),
                                     Engine.CreateCallableNode(
                                         NormalSectionAssembleNode(walker)
                                     ), null
@@ -335,11 +348,7 @@ namespace MiMFa.Engine.DEAL.JS
                             )
                         ).Update(NodeType.Region | NodeType.Line)
                     );
-                    return IsPrivateCommand
-                        ? Engine.CreateLineNode(
-                            Engine.CreateDefineIdentifierNode(name.Token.Value, null, "let")
-                          ).Add(actionCall)
-                        : actionCall;
+                    return actionCall;
 
                 case "function":
                 case "command":
@@ -386,7 +395,7 @@ namespace MiMFa.Engine.DEAL.JS
                         else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         if (!cname.Value.Contains("."))
                         {
-                            var commandName = cname.Token.Value;
+                            var commandName = cname.Value;
                             var declaration = node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                                 cname.Add(parameterList),
                                 cname.LastProcedure.Count > 1 && walker.ProcedureFront?.Is(AssignSigns) != true ? null :
@@ -398,9 +407,15 @@ namespace MiMFa.Engine.DEAL.JS
                                             ) :
                                             AssembleNode(walker)
                             );
-                            return lname == "command" && !IsPrivateCommand
-                                ? Engine.CreateDefineIdentifierNode("global." + commandName, declaration, "")
-                                : declaration;
+                            // Named DEAL declarations are assignments to an accessibility target.
+                            // The function expression itself is anonymous; its command metadata
+                            // keeps the original source name for DEAL invocation.
+                            cname.Token.Value = "";
+                            return Engine.CreateDefineIdentifierNode(
+                                AccessibleName(commandName, lname == "command"),
+                                declaration,
+                                ""
+                            );
                         }
                         else
                         {
@@ -475,11 +490,9 @@ namespace MiMFa.Engine.DEAL.JS
                         }
                     }
                     var definition = Engine.CreateDefineIdentifierNode(
-                        lname == "command" && !IsPrivateCommand && !cname.Value.Contains(".")
-                            ? "global." + cname.Token.Value
-                            : cname.Token.Value,
+                        AccessibleName(cname.Value, lname == "command"),
                         m,
-                        cname.Value.Contains(".") || (lname == "command" && !IsPrivateCommand) ? "" : "var"
+                        ""
                     );
                     return definition;
 
@@ -639,9 +652,16 @@ namespace MiMFa.Engine.DEAL.JS
                     MoveToStartProcedure(ref walker);
 
                     Engine.Keywords.Set(nname);
+                    var assignedValue = NormalSectionAssembleNode(walker);
+                    if (string.IsNullOrEmpty(ntype))
+                        return Engine.CreateDefineIdentifierNode(
+                            AccessibleName(nname.Value, false),
+                            assignedValue,
+                            ""
+                        );
                     return node.Update(TokenType.Statement, ntype).AddRange(
                             nname,
-                            Engine.CreateNode("=", TokenType.Symbol, NodeType.Depend, NormalSectionAssembleNode(walker))
+                            Engine.CreateNode("=", TokenType.Symbol, NodeType.Depend, assignedValue)
                         );
 
                 case "try":
@@ -686,33 +706,19 @@ namespace MiMFa.Engine.DEAL.JS
                     );
 
                 case "private":
-                    var previousPrivate = IsPrivateCommand;
-                    Node n1;
-                    IsPrivateCommand = true;
-                    try { n1 = SectionAssembleNode(walker); }
-                    finally { IsPrivateCommand = previousPrivate; }
-                    if (n1 == null) return node;
-                    n1.AccessType |= AccessType.Private;
-                    return node.Add(n1);
                 case "protected":
-                    var n2 = SectionAssembleNode(walker);
-                    if (n2 == null) return node;
-                    n2.AccessType |= AccessType.Protected;
-                    return node.Add(n2);
                 case "internal":
-                    var n3 = SectionAssembleNode(walker);
-                    if (n3 == null) return node;
-                    n3.AccessType |= AccessType.Internal;
-                    return node.Add(n3);
                 case "public":
-                    var previousPublic = IsPrivateCommand;
-                    Node n4;
-                    IsPrivateCommand = false;
-                    try { n4 = SectionAssembleNode(walker); }
-                    finally { IsPrivateCommand = previousPublic; }
-                    if (n4 == null) return node;
-                    n4.AccessType |= AccessType.Public;
-                    return node.Add(n4);
+                    var previousAccessibility = CurrentAccessibility;
+                    CurrentAccessibility = lname == "private" ? AccessType.Private
+                        : lname == "protected" ? AccessType.Protected
+                        : lname == "internal" ? AccessType.Internal
+                        : AccessType.Public;
+                    Node accessibleDefinition;
+                    try { accessibleDefinition = SectionAssembleNode(walker); }
+                    finally { CurrentAccessibility = previousAccessibility; }
+                    // Accessibility is a declaration modifier, not emitted JavaScript.
+                    return accessibleDefinition ?? node;
             }
 
             return base.AssembleStatementNode(node, walker);
