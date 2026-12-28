@@ -35,6 +35,37 @@ use /deal/core;
         if (runtimeNoiseValue !== 11)
             throw new Error("A custom noise word was not ignored by the parser.");
 
+        if (globalThis.runtimeActionCommand !== runtimeActionCommand)
+            throw new Error("An action command was not attached to the global object.");
+
+        command runtimeGlobalFunction(value = 0) => value + 1;
+        if (globalThis.runtimeGlobalFunction !== runtimeGlobalFunction ||
+            globalThis.runtimeGlobalFunction(4) !== 5)
+            throw new Error("A function command was not attached to the global object.");
+
+        private command runtimePrivateFunction(value = 0) => value + 2;
+        if (runtimePrivateFunction(3) !== 5 ||
+            Object.prototype.hasOwnProperty.call(globalThis, "runtimePrivateFunction"))
+            throw new Error("A private function command leaked into the global object.");
+
+        public command runtimePublicFunction(value = 0) => value + 3;
+        if (globalThis.runtimePublicFunction !== runtimePublicFunction ||
+            globalThis.runtimePublicFunction(2) !== 5)
+            throw new Error("A public function command was not attached to the global object.");
+
+        command RuntimeGlobalDefinition = { value: 7 };
+        if (globalThis.RuntimeGlobalDefinition !== RuntimeGlobalDefinition)
+            throw new Error("A definition command was not attached to the global object.");
+
+        private command RuntimePrivateDefinition = { value: 9 };
+        if (RuntimePrivateDefinition.value !== 9 ||
+            Object.prototype.hasOwnProperty.call(globalThis, "RuntimePrivateDefinition"))
+            throw new Error("A private definition command leaked into the global object.");
+
+        public command RuntimePublicDefinition = { value: 11 };
+        if (globalThis.RuntimePublicDefinition !== RuntimePublicDefinition)
+            throw new Error("A public definition command was not attached to the global object.");
+
         log.success(`${_test_name} runtime test passed!`);
     } catch (error) {
         log.error(`${_test_name}: ${error.message || error}`);
