@@ -14,6 +14,7 @@ namespace MiMFa.Engine.DEAL.JS
         public int LastIndex { get; set; } = -1;
         private bool IsSelectProjection { get; set; }
         private int ByArgumentSwitch { get; set; }
+        private bool IsPrivateCommand { get; set; }
 
 
         public int BreakSectionSwitch { get; set; } = 0;
@@ -29,6 +30,36 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (engine != null) base.Initialize(Engine = engine as Engine);
             return true;
+        }
+
+        protected virtual Node CreateGlobalCommandAttachment(string name)
+        {
+            return Engine.CreateLineNode(
+                Engine.CreateDefineIdentifierNode(
+                    "global." + name,
+                    Engine.CreateNode(name, TokenType.IdentifierKeyword),
+                    ""
+                )
+            );
+        }
+
+        protected virtual Node AttachGlobalCommand(Node declaration, string name)
+        {
+            return Engine.CreateLineNode(declaration).Add(CreateGlobalCommandAttachment(name));
+        }
+
+        protected virtual Node AssembleCommandBody(NodeWalker walker, bool normalSection)
+        {
+            bool previous = IsPrivateCommand;
+            IsPrivateCommand = false;
+            try
+            {
+                return normalSection ? NormalSectionAssembleNode(walker) : AssembleNode(walker);
+            }
+            finally
+            {
+                IsPrivateCommand = previous;
+            }
         }
 
         public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
@@ -322,19 +353,22 @@ namespace MiMFa.Engine.DEAL.JS
                     var name = walker.Walk();
                     MoveToStartProcedure(ref walker);
                     Engine.SetActionCommand(name);
-                    return Engine.CreateLineNode(Engine.CreateDefineIdentifierNode(name.Token.Value, null, "let")).Add(
+                    var action = Engine.CreateLineNode(
+                        Engine.CreateDefineIdentifierNode(name.Token.Value, null, "let")
+                    ).Add(
                         Engine.CreateLineNode(
                             Engine.CreateCallNode(
                                 Engine.CreatePackNode(
                                     Engine.CreateDefineIdentifierNode(name.Token.Value,
                                         Engine.CreateCallableNode(
-                                            NormalSectionAssembleNode(walker)
+                                            AssembleCommandBody(walker, true)
                                         ), null
                                     )
                                 )
-                             ).Update(NodeType.Region | NodeType.Line)
+                            ).Update(NodeType.Region | NodeType.Line)
                         )
-                     );
+                    );
+                    return IsPrivateCommand ? action : action.Add(CreateGlobalCommandAttachment(name.Token.Value));
 
                 case "function":
                 case "command":
@@ -351,20 +385,16 @@ namespace MiMFa.Engine.DEAL.JS
                             AssembleNode(walker),
                             walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
-                                NormalSectionAssembleNode(
-                                    MoveToStartProcedure(ref walker)
-                                )
-                            ) : AssembleNode(walker)
+                                AssembleCommandBody(MoveToStartProcedure(ref walker), true)
+                            ) : AssembleCommandBody(walker, false)
                         );
                     if (next?.Is("{") == true)
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                             Engine.CreatePackNode(),
                             walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
-                                NormalSectionAssembleNode(
-                                    MoveToStartProcedure(ref walker)
-                                )
-                            ) : AssembleNode(walker)
+                                AssembleCommandBody(MoveToStartProcedure(ref walker), true)
+                            ) : AssembleCommandBody(walker, false)
                         );
                     var cname = walker.WalkProcedure();
                     next = walker.ProcedureFront;
@@ -397,7 +427,7 @@ namespace MiMFa.Engine.DEAL.JS
                             );
                         else
                         {
-                            m = NormalSectionAssembleNode(walker);
+                            m = AssembleCommandBody(walker, true);
                             if (m.Count > 0)
                                 if (m.Top.Is("{"))
                                     m = Engine.CreateNode(node.Token.Value, TokenType.Statement, NodeType.Region | NodeType.Line, parameterList, m);
@@ -422,7 +452,7 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         if (next?.Is(TokenType.Middle | TokenType.Symbol) == true)
                             walker.Walk();
-                        m = NormalSectionAssembleNode(walker);
+                        m = lname == "command" ? AssembleCommandBody(walker, true) : NormalSectionAssembleNode(walker);
                         if (m.Is("function")) // Detect functions
                         {
                             foreach (var item in m.Children)
@@ -467,7 +497,10 @@ namespace MiMFa.Engine.DEAL.JS
                             else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         }
                     }
-                    return Engine.CreateDefineIdentifierNode(cname.Token.Value, m, cname.Value.Contains(".") ? "" : "var");
+                    var definition = Engine.CreateDefineIdentifierNode(cname.Token.Value, m, cname.Value.Contains(".") ? "" : "var");
+                    return lname == "command" && !IsPrivateCommand && !cname.Value.Contains(".")
+                        ? AttachGlobalCommand(definition, cname.Token.Value)
+                        : definition;
 
                 case "implements":
                 case "extends":
@@ -672,7 +705,11 @@ namespace MiMFa.Engine.DEAL.JS
                     );
 
                 case "private":
-                    var n1 = SectionAssembleNode(walker);
+                    var previousPrivate = IsPrivateCommand;
+                    Node n1;
+                    IsPrivateCommand = true;
+                    try { n1 = SectionAssembleNode(walker); }
+                    finally { IsPrivateCommand = previousPrivate; }
                     if (n1 == null) return node;
                     n1.AccessType |= AccessType.Private;
                     return node.Add(n1);
@@ -687,7 +724,11 @@ namespace MiMFa.Engine.DEAL.JS
                     n3.AccessType |= AccessType.Internal;
                     return node.Add(n3);
                 case "public":
-                    var n4 = SectionAssembleNode(walker);
+                    var previousPublic = IsPrivateCommand;
+                    Node n4;
+                    IsPrivateCommand = false;
+                    try { n4 = SectionAssembleNode(walker); }
+                    finally { IsPrivateCommand = previousPublic; }
                     if (n4 == null) return node;
                     n4.AccessType |= AccessType.Public;
                     return node.Add(n4);
