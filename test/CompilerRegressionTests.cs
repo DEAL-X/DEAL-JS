@@ -141,8 +141,9 @@ if (!addressOnly)
         using var syntaxEngine = new Engine();
         var commentOutput = syntaxEngine.Compile("reserve each;", null)?.Content ?? string.Empty;
         if (syntaxEngine.Errors.Any() ||
+            !commentOutput.StartsWith("(async function(global) {", StringComparison.Ordinal) ||
             !commentOutput.Contains("// Reserved \"each\" as a noise" + Environment.NewLine + "})(globalThis);", StringComparison.Ordinal))
-            throw new InvalidOperationException("A trailing generated line comment swallowed the execution wrapper. Output: " + commentOutput);
+            throw new InvalidOperationException("A top-level compilation did not retain its global wrapper, or a trailing generated line comment swallowed it. Output: " + commentOutput);
 
         syntaxEngine.Logs.Clear();
         const string templateSource = "const prompt = `Are you sure ${application.engine.resource.filename(path)}`;";
@@ -153,10 +154,16 @@ if (!addressOnly)
             ? string.Empty
             : templateOutput.Substring(interpolationStart + 2, interpolationEnd - interpolationStart - 2);
         if (syntaxEngine.Errors.Any() ||
+            !templateOutput.StartsWith("(async function(global) {", StringComparison.Ordinal) ||
             string.IsNullOrEmpty(interpolation) ||
             interpolation.Contains("(async function(global)", StringComparison.Ordinal) ||
             interpolation.TrimEnd().EndsWith(";", StringComparison.Ordinal))
-            throw new InvalidOperationException("A template interpolation was compiled as a wrapped statement instead of an expression. Output: " + templateOutput);
+            throw new InvalidOperationException("A template interpolation was compiled as a wrapped statement, or its containing file lost the global wrapper. Output: " + templateOutput);
+
+        var fragment = syntaxEngine.CompileFragment("application.engine.resource.filename(path)");
+        if (fragment.Contains("(async function(global)", StringComparison.Ordinal) ||
+            fragment.TrimEnd().EndsWith(";", StringComparison.Ordinal))
+            throw new InvalidOperationException("The explicit template expression compilation path produced a wrapped statement. Output: " + fragment);
 
         Console.WriteLine("Generated comments and template interpolation regression tests: PASS");
     }
