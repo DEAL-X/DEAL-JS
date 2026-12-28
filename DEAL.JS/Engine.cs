@@ -355,7 +355,7 @@ namespace MiMFa.Engine.DEAL.JS
                 statements.Add(new Node(new Token(TokenType.Unknown, initialization), NodeType.Line));
             }
             if (node != null) statements.Add(node);
-            return new Node(null, NodeType.Chunk, statements.ToArray());
+            return new Node(null, NodeType.Chunk, 0, statements.ToArray());
         }
     }
 }
