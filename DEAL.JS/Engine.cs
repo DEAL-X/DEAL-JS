@@ -89,29 +89,39 @@ namespace MiMFa.Engine.DEAL.JS
                 FindRegisteredEntry(DefinitionCommands, name, true);
         }
 
+        private string ApplyRegisteredAccessibility(Keywords entry, string qualifiedName)
+        {
+            switch ((entry?.Accessibility ?? "").ToLowerInvariant())
+            {
+                case "public": return UniversalName + "." + qualifiedName;
+                case "internal": return GlobalName + "." + qualifiedName;
+                case "protected": return qualifiedName;
+                case "private": return LocalName + "." + qualifiedName;
+                default: return qualifiedName;
+            }
+        }
+
         public virtual string ResolveRegisteredName(string name)
         {
-            if (string.IsNullOrWhiteSpace(name) || name.Contains(".")) return name;
+            if (string.IsNullOrWhiteSpace(name)) return name;
+            if (name.Contains("."))
+            {
+                var explicitEntry = FindRegisteredEntry(name);
+                return explicitEntry == null ? name : ApplyRegisteredAccessibility(explicitEntry, name);
+            }
+
             var scope = CurrentNamespace;
             while (!string.IsNullOrWhiteSpace(scope))
             {
                 var candidate = scope + "." + name;
                 var entry = FindRegisteredEntry(candidate);
-                if (entry != null)
-                {
-                    switch ((entry.Accessibility ?? "").ToLowerInvariant())
-                    {
-                        case "public": return UniversalName + "." + candidate;
-                        case "internal": return GlobalName + "." + candidate;
-                        case "protected": return candidate;
-                        case "private": return LocalName + "." + candidate;
-                        default: return candidate;
-                    }
-                }
+                if (entry != null) return ApplyRegisteredAccessibility(entry, candidate);
                 int dot = scope.LastIndexOf('.');
                 scope = dot < 0 ? "" : scope.Substring(0, dot);
             }
-            return name;
+
+            var globalEntry = FindRegisteredEntry(name);
+            return globalEntry == null ? name : ApplyRegisteredAccessibility(globalEntry, name);
         }
 
         private bool SetRegisteredEntry(Keywords registry, string name, TokenType type, int location, object metadata, string defaultAccessibility, bool ignoreCase)
