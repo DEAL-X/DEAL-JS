@@ -98,45 +98,134 @@ if (!addressOnly)
     try
     {
         using var visibilityEngine = new Engine();
-        const string commandVisibilitySource = @"
-            command GlobalFunction(value = 0) => value + 1;
-            private command PrivateFunction(value = 0) => value + 2;
-            command AfterPrivate(value = 0) => value + 3;
-            public command PublicFunction(value = 0) => value + 4;
+        const string accessibilitySource = @"
+            command defaultCMD_1(value = 0) => value + 1;
+            public command publicCMD_1(value = 0) => value + 3;
+            internal command internalCMD_1(value = 0) => value + 2;
+            protected command protectedCMD_1(value = 0) => value + 2;
+            private command privateCMD_1(value = 0) => value + 2;
 
-            command GlobalScalar = 12;
-            command GlobalDefinition = { value: 1 };
-            private command PrivateDefinition = { value: 2 };
-            public command PublicDefinition = { value: 3 };
+            command async * defaultCMD_2(value = 0) => value + 1;
+            public async * command publicCMD_2(value = 0) => value + 3;
+            internal async * command internalCMD_2(value = 0) => value + 2;
+            protected async * command protectedCMD_2(value = 0) => value + 2;
+            private async * command privateCMD_2(value = 0) => value + 2;
 
-            # GlobalAction actionCount = actionCount + 1;
-            private # PrivateAction actionCount = actionCount + 1;
-            public # PublicAction actionCount = actionCount + 1;
+            command async * name.space.defaultCMD_3(value = 0) => value + 1;
+            public async * command name.space.publicCMD_3(value = 0) => value + 3;
+            internal async * command name.space.internalCMD_3(value = 0) => value + 2;
+            protected async * command name.space.protectedCMD_3(value = 0) => value + 2;
+            private async * command name.space.privateCMD_3(value = 0) => value + 2;
+
+            command defaultSettings = { mode: ""default"" };
+            public command publicSettings = { mode: ""public"" };
+            internal command internalSettings = { mode: ""internal"" };
+            protected command protectedSettings = { mode: ""protected"" };
+            private command privateSettings = { mode: ""private"" };
+
+            command name.space.defaultSettings = { mode: ""default"" };
+            public command name.space.publicSettings = { mode: ""public"" };
+            internal command name.space.internalSettings = { mode: ""internal"" };
+            protected command name.space.protectedSettings = { mode: ""protected"" };
+            private command name.space.privateSettings = { mode: ""private"" };
+
+            # myDefaultAction actionCount = actionCount + 1;
+            public # myPublicAction actionCount = actionCount + 1;
+            internal # myInternalAction actionCount = actionCount + 1;
+            protected # myProtectedAction actionCount = actionCount + 1;
+            private # myPrivateAction actionCount = actionCount + 1;
+
+            function defaultFunction(value = 0) => value + 1;
+            public function publicFunction(value = 0) => value + 2;
+            internal function internalFunction(value = 0) => value + 3;
+            protected function protectedFunction(value = 0) => value + 4;
+            private function privateFunction(value = 0) => value + 5;
+
+            function name.space.defaultFunction(value = 0) => value + 1;
+            public function name.space.publicFunction(value = 0) => value + 2;
+            internal function name.space.internalFunction(value = 0) => value + 3;
+            protected function name.space.protectedFunction(value = 0) => value + 4;
+            private function name.space.privateFunction(value = 0) => value + 5;
+
+            Consider defaultFreeValue be 1;
+            Public consider publicFreeValue be 2;
+            Internal consider internalFreeValue be 3;
+            Protected consider protectedFreeValue be 4;
+            Private consider privateFreeValue be 5;
+
+            Consider name.space.defaultFreeValue be 1;
+            Public consider name.space.publicFreeValue be 2;
+            Internal consider name.space.internalFreeValue be 3;
+            Protected consider name.space.protectedFreeValue be 4;
+            Private consider name.space.privateFreeValue be 5;
         ";
-        var commandOutput = visibilityEngine.Compile(commandVisibilitySource, null)?.Content ?? string.Empty;
-        if (visibilityEngine.Errors.Any() ||
-            !commandOutput.Contains("global.GlobalFunction", StringComparison.Ordinal) ||
-            commandOutput.Contains("global.PrivateFunction", StringComparison.Ordinal) ||
-            !commandOutput.Contains("global.AfterPrivate", StringComparison.Ordinal) ||
-            !commandOutput.Contains("global.PublicFunction", StringComparison.Ordinal) ||
-            !commandOutput.Contains("global.GlobalScalar = 12", StringComparison.Ordinal) ||
-            commandOutput.Contains("var GlobalScalar", StringComparison.Ordinal) ||
-            !commandOutput.Contains("global.GlobalDefinition", StringComparison.Ordinal) ||
-            commandOutput.Contains("global.PrivateDefinition", StringComparison.Ordinal) ||
-            !commandOutput.Contains("global.PublicDefinition", StringComparison.Ordinal) ||
-            !commandOutput.Contains("global.GlobalAction", StringComparison.Ordinal) ||
-            commandOutput.Contains("global.PrivateAction", StringComparison.Ordinal) ||
-            !commandOutput.Contains("global.PublicAction", StringComparison.Ordinal))
+        var accessibilityOutput = visibilityEngine.Compile(accessibilitySource, null)?.Content ?? string.Empty;
+        var requiredAccessibilityTargets = new[]
+        {
+            "global.defaultCMD_1 = function (",
+            "globalThis.publicCMD_1 = function (",
+            "global.internalCMD_1 = function (",
+            "protectedCMD_1 = function (",
+            "this.privateCMD_1 = function (",
+            "global.defaultCMD_2 = async function* (",
+            "globalThis.publicCMD_2 = async function* (",
+            "global.internalCMD_2 = async function* (",
+            "protectedCMD_2 = async function* (",
+            "this.privateCMD_2 = async function* (",
+            "global.name.space.defaultCMD_3 = async function* (",
+            "globalThis.name.space.publicCMD_3 = async function* (",
+            "global.name.space.internalCMD_3 = async function* (",
+            "name.space.protectedCMD_3 = async function* (",
+            "this.name.space.privateCMD_3 = async function* (",
+            "global.defaultSettings = {",
+            "globalThis.publicSettings = {",
+            "global.internalSettings = {",
+            "protectedSettings = {",
+            "this.privateSettings = {",
+            "global.name.space.defaultSettings = {",
+            "globalThis.name.space.publicSettings = {",
+            "global.name.space.internalSettings = {",
+            "name.space.protectedSettings = {",
+            "this.name.space.privateSettings = {",
+            "global.myDefaultAction = (function",
+            "globalThis.myPublicAction = (function",
+            "global.myInternalAction = (function",
+            "(myProtectedAction = (function",
+            "(this.myPrivateAction = (function",
+            "this.defaultFunction = function (",
+            "globalThis.publicFunction = function (",
+            "global.internalFunction = function (",
+            "protectedFunction = function (",
+            "this.privateFunction = function (",
+            "this.defaultFreeValue = 1",
+            "globalThis.publicFreeValue = 2",
+            "global.internalFreeValue = 3",
+            "protectedFreeValue = 4",
+            "this.privateFreeValue = 5",
+            "this.name.space.defaultFreeValue = 1",
+            "globalThis.name.space.publicFreeValue = 2",
+            "global.name.space.internalFreeValue = 3",
+            "name.space.protectedFreeValue = 4",
+            "this.name.space.privateFreeValue = 5"
+        };
+        var missingTargets = requiredAccessibilityTargets.Where(target =>
+            !accessibilityOutput.Contains(target, StringComparison.Ordinal)).ToArray();
+        if (visibilityEngine.Errors.Any() || missingTargets.Length > 0 ||
+            accessibilityOutput.Contains("Public global.", StringComparison.Ordinal) ||
+            accessibilityOutput.Contains("Internal global.", StringComparison.Ordinal) ||
+            accessibilityOutput.Contains("Protected ", StringComparison.Ordinal) ||
+            accessibilityOutput.Contains("Private ", StringComparison.Ordinal))
             throw new InvalidOperationException(
-                "Command visibility did not preserve the default-global/private-local/public-global contract. " +
-                "Output: " + commandOutput + " Errors: " + string.Join(" | ", visibilityEngine.Errors)
+                "Accessibility modifiers did not resolve to their expected assignment targets. Missing: " +
+                string.Join(" | ", missingTargets) + " Output: " + accessibilityOutput +
+                " Errors: " + string.Join(" | ", visibilityEngine.Errors)
             );
-        Console.WriteLine("Command visibility compilation regression test: PASS");
+        Console.WriteLine("DEAL declaration accessibility compilation regression test: PASS");
     }
     catch (Exception error)
     {
         failed++;
-        Console.Error.WriteLine("Command visibility compilation regression test: FAIL");
+        Console.Error.WriteLine("DEAL declaration accessibility compilation regression test: FAIL");
         Console.Error.WriteLine(error);
     }
 
