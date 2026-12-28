@@ -328,7 +328,16 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual Node CreateNamespaceNode(string ns, Node node)
         {
-            return CreateNode(ns + ".", NodeType.Chunk, TokenType.ConcatenatorSymbol, node);
+            var statements = new List<Node>();
+            string path = UniversalName;
+            foreach (var part in (ns ?? "").Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                path += "." + part;
+                string initialization = path + " = " + path + " || {};";
+                statements.Add(new Node(new Token(TokenType.Unknown, initialization), NodeType.Line));
+            }
+            if (node != null) statements.Add(node);
+            return new Node(null, NodeType.Chunk, statements.ToArray());
         }
     }
 }
