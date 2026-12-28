@@ -15,6 +15,7 @@ namespace MiMFa.Engine.DEAL.JS
         private bool IsSelectProjection { get; set; }
         private int ByArgumentSwitch { get; set; }
         private AccessType? CurrentAccessibility { get; set; }
+        private bool IsNamespaceBodyNext { get; set; }
 
         private string AccessibleName(string name, bool isCommand)
         {
@@ -377,11 +378,30 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override Node AssembleScopeNode(Node node, NodeWalker walker)
         {
+            // A namespace's opening brace follows an identifier, which the base
+            // JavaScript assembler normally interprets as an object literal.
+            // Temporarily mark that identifier as a keyword so this brace is a block.
+            var before = walker.ProcedureBefore;
+            var previousType = before?.Token?.Type;
+            bool forceNamespaceBlock = IsNamespaceBodyNext;
+            if (forceNamespaceBlock)
+            {
+                IsNamespaceBodyNext = false;
+                if (before?.Token != null) before.Token.Update(TokenType.Keyword);
+            }
+
+            int scopeLocality = Location + 1;
+            Node result;
+            try { result = base.AssembleScopeNode(node, walker); }
+            finally
+            {
+                if (forceNamespaceBlock && before?.Token != null)
+                    before.Token.Update(previousType);
+            }
+
             // The base assembler already removes ordinary keyword entries. Remove
             // command registrations at the same lexical depth as well; Keywords
             // restores any outer entry that was shadowed in this scope.
-            int scopeLocality = Location + 1;
-            var result = base.AssembleScopeNode(node, walker);
             Engine?.ActionCommands.RemoveAll(scopeLocality);
             Engine?.FunctionCommands.RemoveAll(scopeLocality);
             Engine?.DefinitionCommands.RemoveAll(scopeLocality);
@@ -423,9 +443,12 @@ namespace MiMFa.Engine.DEAL.JS
                     Node namespaceBody;
                     try
                     {
-                        namespaceBody = walker.ProcedureFront?.Is("{") == true
-                            ? AssembleNode(walker)
-                            : NormalSectionAssembleNode(walker);
+                        if (walker.ProcedureFront?.Is("{") == true)
+                        {
+                            IsNamespaceBodyNext = true;
+                            namespaceBody = AssembleNode(walker);
+                        }
+                        else namespaceBody = NormalSectionAssembleNode(walker);
                     }
                     finally
                     {
