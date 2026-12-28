@@ -350,25 +350,63 @@ Consider projected be select Name, Profile from people;
 `all` returns an array of matches. `one` returns the first match or `null`. `any` returns a scalar only when exactly one match exists; zero or multiple matches remain arrays. Selectors support CSS, XPath, regular expressions, property names, nested path arrays, numeric indexes, nested partial-object predicates, regular-expression matching, and function predicates. The built-in `select` instruction projects record fields independently of the optional selector commands.
 
 
-## Command visibility
+## Declaration accessibility
 
-Action, function, and definition commands are attached to the global object by default while retaining their local binding. Prefix a command declaration with `Private` to keep it local, or with `Public` to state that it is globally exposed:
+DEAL accessibility modifiers are declaration modifiers. They select the JavaScript assignment target; they are not emitted as JavaScript keywords and do not leave stray words such as `Public` or `Internal` in the generated output.
+
+| Modifier | JavaScript target |
+|---|---|
+| `Public` | `globalThis.name` |
+| `Internal` | `global.name` |
+| `Protected` | `name` |
+| `Private` | `this.name` |
+
+The default depends on the declaration category:
+
+- **Commands and actions** default to `Internal`, so an unqualified `Command` or `# action` is assigned to `global.name`.
+- **Other definitions** default to `Private`, so a named `function` and a free `Consider name be value` definition are assigned to `this.name`.
+- An explicit modifier overrides the default for that declaration only. The next declaration returns to its own default.
+- Namespace-qualified names retain their namespace after the selected target, for example `global.name.space.item`, `globalThis.name.space.item`, `name.space.item`, or `this.name.space.item`.
+- Explicit JavaScript `let`, `const`, and `var` declarations keep their normal lexical/declaration semantics; accessibility applies to free DEAL definitions that do not request one of those declaration forms.
 
 ```deal
-Command normalize(value) => make.string(value).trim();
-Private command localHelper(value) => value * 2;
-Public command sharedHelper(value) => value * 3;
+// Commands and actions default to Internal.
+Command defaultCommand(value = 0) => value + 1;
+Internal command internalCommand(value = 0) => value + 2;
+Public command publicCommand(value = 0) => value + 3;
+Protected command protectedCommand(value = 0) => value + 4;
+Private command privateCommand(value = 0) => value + 5;
 
-# sampleAction count = count + 1;
-Private # localAction count = count + 1;
-Public # publicAction count = count + 1;
+Command async * defaultGenerator(value = 0) => value + 1;
+Public async * command publicGenerator(value = 0) => value + 3;
+Command async * name.space.defaultGenerator(value = 0) => value + 1;
 
-Command options = { retries: 3 };
-Private command internalOptions = { retries: 1 };
-Public command sharedOptions = { retries: 5 };
+// Other definitions default to Private.
+function defaultFunction(value = 0) => value + 1;
+Public function publicFunction(value = 0) => value + 2;
+Internal function internalFunction(value = 0) => value + 3;
+Protected function protectedFunction(value = 0) => value + 4;
+Private function privateFunction(value = 0) => value + 5;
+
+Consider defaultValue be 1;
+Public consider publicValue be 2;
+Internal consider internalValue be 3;
+Protected consider protectedValue be 4;
+Private consider privateValue be 5;
+
+// Action commands default to Internal, and execute immediately.
+# defaultAction actionCount = actionCount + 1;
+Public # publicAction actionCount = actionCount + 1;
+Internal # internalAction actionCount = actionCount + 1;
+Protected # protectedAction actionCount = actionCount + 1;
+Private # privateAction actionCount = actionCount + 1;
 ```
 
-Conceptually, a non-private command receives a global attachment such as `global.normalize = normalize`. A private command is only declared in the current DEAL execution scope. The same visibility rule applies to action commands declared with heading syntax (`# commandName`).
+For example, the default command `Command defaultCommand(...)` becomes an assignment to `global.defaultCommand`; the default function `function defaultFunction(...)` becomes `this.defaultFunction = function (...)`; and the default free definition `Consider defaultValue be 1` becomes `this.defaultValue = 1`. Named functions are emitted as anonymous function expressions on the selected target, while their original names remain available to DEAL's command/keyword metadata.
+
+`global` is the parameter passed to the complete-file wrapper and refers to `globalThis` in the normal DEAL runtime. The distinction between `global` and `globalThis` is retained in generated code because it expresses the selected accessibility explicitly, even though both refer to the same host global object in the standard wrapper.
+
+The exhaustive compiler regression matrix and the executable runtime checks live in `test/CompilerRegressionTests.cs` and `test/runtimes/Commands-and-Reserves.djs`.
 
 ## 11. Runnable samples and compiler tests
 
