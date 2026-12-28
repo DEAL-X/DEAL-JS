@@ -47,7 +47,7 @@ The `runtimes/` directory currently contains 16 separate executable `.djs` tests
 |---|---|
 | `Core-Language.djs` | `Consider`, `For each`, logical aliases, functions, commands, classes, constructors, and exception handling. |
 | `Compiler-Output-Boundaries.djs` | Complete-file global wrapper, template-literal expressions (including `by` calls), and safe trailing line comments. |
-| `Commands-and-Reserves.djs` | Action, function, and definition commands; default global attachment; private/public visibility; case-insensitive delegation; acceptor declarations; and custom reserved-word replacement and noise words. |
+| `Commands-and-Reserves.djs` | All five accessibility targets for commands, async generators, namespaced commands, command objects, action commands, ordinary functions, and free `Consider` definitions; command/action Internal defaults; other-definition Private defaults; one-declaration modifier scope; and reserve/delegation behavior. |
 | `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
 | `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
 | `Collection-Queries.djs` | `select`, `collect`, `distinct by`, `where`, `order by`, `limit`, and `all`, `any`, `one` over records, nested paths, and regular expressions. |
@@ -67,7 +67,7 @@ The .NET regression runner compiles every `.djs` runtime test source on each CI 
 These host smoke tests are intentionally DEAL-first. JavaScript remains embedded only where a test must exercise ordinary JavaScript semantics or host interop.
 
 
-The compiler regression harness checks the generated global attachments, while the command runtime test covers action, function, and definition commands: default and `public` commands are attached to the global object, `private command` remains local, and a following command returns to default global visibility. The global object is the `globalThis` reference passed into the DEAL compilation wrapper.
+The compiler regression harness checks every accessibility target in generated JavaScript. The runtime test exercises the same matrix through the DEAL host: commands and actions default to Internal (`global`), while ordinary named functions and free `Consider` definitions default to Private (`this`). Explicit `Public`, `Internal`, `Protected`, and `Private` modifiers override only the immediately following declaration. Namespaced forms and async-generator commands are included.
 
 ## Test boundaries
 
