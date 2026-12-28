@@ -137,6 +137,10 @@ namespace MiMFa.Engine.DEAL.JS
                     else token.Value = "var";
                     break;
 
+                case "namespace":
+                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Line);
+                    yield break;
+
                 case "private":
                 case "protected":
                 case "internal":
