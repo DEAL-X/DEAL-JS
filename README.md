@@ -1058,3 +1058,13 @@ if (plain !== "Hello DEAL!" || invoked !== "Label: DEAL?")
 ```
 
 The compiler keeps the wrapper boundary on its own line after generated or source line comments. The public `Engine.CompileFragment(...)` method is the explicit fragment path for host integrations; normal `Compile(...)` calls continue to compile complete source files with their wrapper. Regression coverage verifies both paths and runtime coverage is provided by `test/runtimes/Compiler-Output-Boundaries.djs`.
+
+
+### Directory attachment and exclusion markers
+
+Local module directories support two filename prefixes:
+
+- `+` marks an attachment module. When a normal file in that directory is imported, matching `+*` files are imported first.
+- `-` excludes a file or subdirectory from recursive folder imports. The excluded resource can still be imported explicitly by its full path.
+
+For example, a folder may contain `+setup.djs`, `records.djs`, and `-experimental.djs`. Importing `./modules/records` loads the attachment before the requested module. Importing the folder itself loads its contents but skips the `-experimental.djs` entry. The prefixes are filename conventions, not special DEAL keywords.
