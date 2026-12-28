@@ -314,7 +314,7 @@ if (!addressOnly)
         var commentOutput = syntaxEngine.Compile("reserve each;", null)?.Content ?? string.Empty;
         if (syntaxEngine.Errors.Any() ||
             !commentOutput.StartsWith("(async function(global) {", StringComparison.Ordinal) ||
-            !commentOutput.Contains("// Reserved \"each\" as a noise" + Environment.NewLine + "})(globalThis);", StringComparison.Ordinal))
+            !commentOutput.Contains("// Reserved \"each\" as a noise" + Environment.NewLine + "}).bind({})(globalThis);", StringComparison.Ordinal))
             throw new InvalidOperationException("A top-level compilation did not retain its global wrapper, or a trailing generated line comment swallowed it. Output: " + commentOutput);
 
         syntaxEngine.Logs.Clear();
