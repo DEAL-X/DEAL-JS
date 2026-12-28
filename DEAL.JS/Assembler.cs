@@ -318,6 +318,51 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
+        private static bool IsAssignmentOperator(string value)
+        {
+            switch (value)
+            {
+                case "=": case "+=": case "-=": case "*=": case "/=": case "%=":
+                case "**=": case "<<=": case ">>=": case ">>>=": case "&=": case "|=":
+                case "^=": case "&&=": case "||=": case "??=":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static bool ContainsAssignment(Node node)
+        {
+            if (node == null) return false;
+            if (IsAssignmentOperator(node.Token?.Value)) return true;
+            return node.Children.Any(ContainsAssignment);
+        }
+
+        private static Node FindFirstIdentifier(Node node)
+        {
+            if (node == null) return null;
+            if (node.Token != null && node.Token.Is(TokenType.Keyword, TokenType.NamespaceKeyword, TokenType.IdentifierKeyword))
+                return node;
+            foreach (var child in node.Children)
+            {
+                var found = FindFirstIdentifier(child);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private Node ApplyAccessibilityToAssignment(Node definition)
+        {
+            // Named DEAL declarations are already lowered through AccessibleName.
+            // This path handles ordinary assignments such as private a.b = value.
+            if (definition == null || definition.Is(NodeType.DefineStructure) || !ContainsAssignment(definition))
+                return definition;
+
+            var targetRoot = FindFirstIdentifier(definition);
+            if (targetRoot != null)
+                targetRoot.Token.Value = AccessibleName(targetRoot.Token.Value, false);
+            return definition;
+        }
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
             var before = walker.ProcedureBefore;
@@ -715,7 +760,11 @@ namespace MiMFa.Engine.DEAL.JS
                         : lname == "internal" ? AccessType.Internal
                         : AccessType.Public;
                     Node accessibleDefinition;
-                    try { accessibleDefinition = SectionAssembleNode(walker); }
+                    try
+                    {
+                        accessibleDefinition = SectionAssembleNode(walker);
+                        accessibleDefinition = ApplyAccessibilityToAssignment(accessibleDefinition);
+                    }
                     finally { CurrentAccessibility = previousAccessibility; }
                     // Accessibility is a declaration modifier, not emitted JavaScript.
                     return accessibleDefinition ?? node;
