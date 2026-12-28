@@ -100,6 +100,7 @@ if (!addressOnly)
             command AfterPrivate(value = 0) => value + 3;
             public command PublicFunction(value = 0) => value + 4;
 
+            command GlobalScalar = 12;
             command GlobalDefinition = { value: 1 };
             private command PrivateDefinition = { value: 2 };
             public command PublicDefinition = { value: 3 };
@@ -114,6 +115,8 @@ if (!addressOnly)
             commandOutput.Contains("global.PrivateFunction", StringComparison.Ordinal) ||
             !commandOutput.Contains("global.AfterPrivate", StringComparison.Ordinal) ||
             !commandOutput.Contains("global.PublicFunction", StringComparison.Ordinal) ||
+            !commandOutput.Contains("global.GlobalScalar = 12", StringComparison.Ordinal) ||
+            commandOutput.Contains("var GlobalScalar", StringComparison.Ordinal) ||
             !commandOutput.Contains("global.GlobalDefinition", StringComparison.Ordinal) ||
             commandOutput.Contains("global.PrivateDefinition", StringComparison.Ordinal) ||
             !commandOutput.Contains("global.PublicDefinition", StringComparison.Ordinal) ||
