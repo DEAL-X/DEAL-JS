@@ -1034,3 +1034,27 @@ The tutorials are DEAL-first: ordinary JavaScript is retained only where it demo
 ### Query mutation status
 
 The `INSERT`, `UPDATE`, and `DELETE` query modules currently contain compatibility entrypoints and TODO scaffolding only. Their mutation implementations and `.all`/`.one`/`.any` variants are not implemented yet, so they are not included in the supported runtime capability matrix. The implemented collection operations are filtering (`where`), sorting (`order by`), paging (`limit`), projection (`select`), aggregation (`collect`), duplicate removal (`distinct`), and the `all`/`any`/`one` selectors.
+
+
+## Template interpolation and compilation boundaries
+
+DEAL.JS compiles a complete accepted source file as a top-level program. The generated JavaScript is enclosed in an asynchronous function that receives `globalThis` as its `global` parameter. Imported DEAL modules therefore use the same global execution context as the entry file.
+
+Template-literal substitutions are different: each `${...}` is an expression, not a standalone program. The tokenizer compiles the expression through the DEAL pipeline as a fragment, without adding another top-level wrapper or a statement terminator. This allows ordinary JavaScript expressions and DEAL invocation syntax to coexist inside template literals.
+
+```deal
+Use /deal/core;
+
+function makeLabel(value, suffix = "!") => value + suffix;
+
+const name = "DEAL";
+const plain = `Hello ${name}!`;
+const invoked = `Label: ${makeLabel by name, suffix: "?"}`;
+
+if (plain !== "Hello DEAL!" || invoked !== "Label: DEAL?")
+    throw new Error("Template interpolation failed");
+
+// A source comment at end-of-file must not consume the generated wrapper.
+```
+
+The compiler keeps the wrapper boundary on its own line after generated or source line comments. The public `Engine.CompileFragment(...)` method is the explicit fragment path for host integrations; normal `Compile(...)` calls continue to compile complete source files with their wrapper. Regression coverage verifies both paths and runtime coverage is provided by `test/runtimes/Compiler-Output-Boundaries.djs`.
