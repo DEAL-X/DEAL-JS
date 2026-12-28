@@ -298,6 +298,13 @@ if (!addressOnly)
                     "File-scoped namespace registration or namespace restoration failed. Missing: " +
                     string.Join(" | ", missingFileNamespaceParts) + " Output: " + fileNamespaceOutput +
                     " Errors: " + string.Join(" | ", namespaceEngine.Errors));
+
+            var explicitNamespaceOutput = namespaceEngine.Compile("Demo.File.identify(3);", null)?.Content ?? string.Empty;
+            if (namespaceEngine.Errors.Any() ||
+                !explicitNamespaceOutput.Contains("global.Demo.File.identify(", StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    "An explicitly qualified namespace command did not resolve with its registered accessibility. Output: " +
+                    explicitNamespaceOutput + " Errors: " + string.Join(" | ", namespaceEngine.Errors));
         }
         Console.WriteLine("DEAL namespace compilation regression test: PASS");
     }
