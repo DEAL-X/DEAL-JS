@@ -843,17 +843,23 @@ namespace MiMFa.Engine.DEAL.JS
                 case "internal":
                 case "public":
                     var previousAccessibility = CurrentAccessibility;
+                    var previousEngineAccessibility = Engine.CurrentAccessibility;
                     CurrentAccessibility = lname == "private" ? AccessType.Private
                         : lname == "protected" ? AccessType.Protected
                         : lname == "internal" ? AccessType.Internal
                         : AccessType.Public;
+                    Engine.CurrentAccessibility = CurrentAccessibility.ToString();
                     Node accessibleDefinition;
                     try
                     {
                         accessibleDefinition = SectionAssembleNode(walker);
                         accessibleDefinition = ApplyAccessibilityToAssignment(accessibleDefinition);
                     }
-                    finally { CurrentAccessibility = previousAccessibility; }
+                    finally
+                    {
+                        CurrentAccessibility = previousAccessibility;
+                        Engine.CurrentAccessibility = previousEngineAccessibility;
+                    }
                     // Accessibility is a declaration modifier, not emitted JavaScript.
                     return accessibleDefinition ?? node;
             }
