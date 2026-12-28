@@ -32,22 +32,6 @@ namespace MiMFa.Engine.DEAL.JS
             return true;
         }
 
-        protected virtual Node CreateGlobalCommandAttachment(string name)
-        {
-            // CreateDefineIdentifierNode already returns a complete line node.
-            return Engine.CreateDefineIdentifierNode(
-                "global." + name,
-                Engine.CreateNode(name, TokenType.IdentifierKeyword),
-                ""
-            );
-        }
-
-        protected virtual Node AttachGlobalCommand(Node declaration, string name)
-        {
-            // Keep the declaration and its global attachment as sibling procedures.
-            return Engine.CreateProceduresNode("", declaration, CreateGlobalCommandAttachment(name));
-        }
-
         public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
         {
             BreakSectionSwitch = BreakSequenceSwitch = 0;
@@ -340,21 +324,18 @@ namespace MiMFa.Engine.DEAL.JS
                     MoveToStartProcedure(ref walker);
                     Engine.SetActionCommand(name);
                     var action = Engine.CreateLineNode(
-                        Engine.CreateDefineIdentifierNode(name.Token.Value, null, "let")
-                    ).Add(
-                        Engine.CreateLineNode(
-                            Engine.CreateCallNode(
-                                Engine.CreatePackNode(
-                                    Engine.CreateDefineIdentifierNode(name.Token.Value,
-                                        Engine.CreateCallableNode(
-                                            NormalSectionAssembleNode(walker)
-                                        ), null
-                                    )
+                        Engine.CreateCallNode(
+                            Engine.CreatePackNode(
+                                Engine.CreateDefineIdentifierNode(
+                                    IsPrivateCommand ? name.Token.Value : "global." + name.Token.Value,
+                                    Engine.CreateCallableNode(
+                                        NormalSectionAssembleNode(walker)
+                                    ), null
                                 )
-                            ).Update(NodeType.Region | NodeType.Line)
-                        )
+                            )
+                        ).Update(NodeType.Region | NodeType.Line)
                     );
-                    return IsPrivateCommand ? action : action.Add(CreateGlobalCommandAttachment(name.Token.Value));
+                    return action;
 
                 case "function":
                 case "command":
@@ -414,7 +395,7 @@ namespace MiMFa.Engine.DEAL.JS
                                             AssembleNode(walker)
                             );
                             return lname == "command" && !IsPrivateCommand
-                                ? AttachGlobalCommand(declaration, commandName)
+                                ? Engine.CreateDefineIdentifierNode("global." + commandName, declaration, "")
                                 : declaration;
                         }
                         else
@@ -489,10 +470,14 @@ namespace MiMFa.Engine.DEAL.JS
                             else Engine?.SetFunctionCommand(cname.Update(cname.Token.Type | TokenType.FunctionKeyword), metadata);
                         }
                     }
-                    var definition = Engine.CreateDefineIdentifierNode(cname.Token.Value, m, cname.Value.Contains(".") ? "" : "var");
-                    return lname == "command" && !IsPrivateCommand && !cname.Value.Contains(".")
-                        ? AttachGlobalCommand(definition, cname.Token.Value)
-                        : definition;
+                    var definition = Engine.CreateDefineIdentifierNode(
+                        lname == "command" && !IsPrivateCommand && !cname.Value.Contains(".")
+                            ? "global." + cname.Token.Value
+                            : cname.Token.Value,
+                        m,
+                        cname.Value.Contains(".") || (lname == "command" && !IsPrivateCommand) ? "" : "var"
+                    );
+                    return definition;
 
                 case "implements":
                 case "extends":
