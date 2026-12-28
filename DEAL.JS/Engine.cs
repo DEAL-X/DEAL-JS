@@ -120,8 +120,7 @@ namespace MiMFa.Engine.DEAL.JS
                 scope = dot < 0 ? "" : scope.Substring(0, dot);
             }
 
-            var globalEntry = FindRegisteredEntry(name);
-            return globalEntry == null ? name : ApplyRegisteredAccessibility(globalEntry, name);
+            return name;
         }
 
         private bool SetRegisteredEntry(Keywords registry, string name, TokenType type, int location, object metadata, string defaultAccessibility, bool ignoreCase)
