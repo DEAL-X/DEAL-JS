@@ -13,7 +13,11 @@ var expectDirectory = Path.Combine(root, "test", "expects");
 Directory.CreateDirectory(outputDirectory);
 
 var inputs = Directory.GetFiles(inputDirectory, "*.djs", SearchOption.TopDirectoryOnly)
-    .Where(path => !Path.GetFileName(path).Equals("..djs", StringComparison.Ordinal))
+    // Hidden handler configuration is a resource fixture, not a standalone compiler snapshot.
+    .Where(path =>
+        !Path.GetFileName(path).Equals("..djs", StringComparison.Ordinal) &&
+        !Path.GetFileName(path).Equals(".djs", StringComparison.Ordinal)
+    )
     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
     .ToArray();
 
