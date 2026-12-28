@@ -54,15 +54,15 @@ use /deal/core;
             globalThis.runtimeGlobalFunction(4) !== 5)
             throw new Error("A function command was not attached to the global object.");
 
-        command runtimeAfterPrivate(value = 0) => value + 4;
-        if (globalThis.runtimeAfterPrivate !== runtimeAfterPrivate ||
-            globalThis.runtimeAfterPrivate(1) !== 5)
-            throw new Error("A command declared after a private command did not return to default global visibility.");
-
         private command runtimePrivateFunction(value = 0) => value + 2;
         if (runtimePrivateFunction(3) !== 5 ||
             Object.prototype.hasOwnProperty.call(globalThis, "runtimePrivateFunction"))
             throw new Error("A private function command leaked into the global object.");
+
+        command runtimeAfterPrivate(value = 0) => value + 4;
+        if (globalThis.runtimeAfterPrivate !== runtimeAfterPrivate ||
+            globalThis.runtimeAfterPrivate(1) !== 5)
+            throw new Error("A command declared after a private command did not return to default global visibility.");
 
         public command runtimePublicFunction(value = 0) => value + 3;
         if (globalThis.runtimePublicFunction !== runtimePublicFunction ||
