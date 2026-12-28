@@ -48,20 +48,6 @@ namespace MiMFa.Engine.DEAL.JS
             return Engine.CreateLineNode(declaration).Add(CreateGlobalCommandAttachment(name));
         }
 
-        protected virtual Node AssembleCommandBody(NodeWalker walker, bool normalSection)
-        {
-            bool previous = IsPrivateCommand;
-            IsPrivateCommand = false;
-            try
-            {
-                return normalSection ? NormalSectionAssembleNode(walker) : AssembleNode(walker);
-            }
-            finally
-            {
-                IsPrivateCommand = previous;
-            }
-        }
-
         public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
         {
             BreakSectionSwitch = BreakSequenceSwitch = 0;
@@ -361,7 +347,7 @@ namespace MiMFa.Engine.DEAL.JS
                                 Engine.CreatePackNode(
                                     Engine.CreateDefineIdentifierNode(name.Token.Value,
                                         Engine.CreateCallableNode(
-                                            AssembleCommandBody(walker, true)
+                                            NormalSectionAssembleNode(walker)
                                         ), null
                                     )
                                 )
@@ -385,16 +371,16 @@ namespace MiMFa.Engine.DEAL.JS
                             AssembleNode(walker),
                             walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
-                                AssembleCommandBody(MoveToStartProcedure(ref walker), true)
-                            ) : AssembleCommandBody(walker, false)
+                                NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
+                            ) : AssembleNode(walker)
                         );
                     if (next?.Is("{") == true)
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
                             Engine.CreatePackNode(),
                             walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
-                                AssembleCommandBody(MoveToStartProcedure(ref walker), true)
-                            ) : AssembleCommandBody(walker, false)
+                                NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
+                            ) : AssembleNode(walker)
                         );
                     var cname = walker.WalkProcedure();
                     next = walker.ProcedureFront;
@@ -420,11 +406,11 @@ namespace MiMFa.Engine.DEAL.JS
                                 : walker.ProcedureFront?.Is(AssignSigns) == true
                                     ? Engine.CreateReturnedBlockNode(
                                         lname == "command"
-                                            ? AssembleCommandBody(MoveToStartProcedure(ref walker), true)
+                                            ? NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
                                             : NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
                                       )
                                     : lname == "command"
-                                        ? AssembleCommandBody(walker, false)
+                                        ? AssembleNode(walker)
                                         : AssembleNode(walker);
                             var declaration = node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend)
                                 .AddRange(cname.Add(parameterList), body);
@@ -434,7 +420,7 @@ namespace MiMFa.Engine.DEAL.JS
                         }
                         else
                         {
-                            m = AssembleCommandBody(walker, true);
+                            m = NormalSectionAssembleNode(walker);
                             if (m.Count > 0)
                                 if (m.Top.Is("{"))
                                     m = Engine.CreateNode(node.Token.Value, TokenType.Statement, NodeType.Region | NodeType.Line, parameterList, m);
@@ -459,7 +445,7 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         if (next?.Is(TokenType.Middle | TokenType.Symbol) == true)
                             walker.Walk();
-                        m = lname == "command" ? AssembleCommandBody(walker, true) : NormalSectionAssembleNode(walker);
+                        m = lname == "command" ? NormalSectionAssembleNode(walker) : NormalSectionAssembleNode(walker);
                         if (m.Is("function")) // Detect functions
                         {
                             foreach (var item in m.Children)
