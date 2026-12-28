@@ -29,6 +29,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         /// <summary>The namespace currently active while assembling a namespace body.</summary>
         public string CurrentNamespace { get; private set; } = "";
+        public string CurrentAccessibility { get; set; } = "";
 
         public virtual string EnterNamespace(string name)
         {
@@ -68,6 +69,14 @@ namespace MiMFa.Engine.DEAL.JS
             return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
         }
 
+        private Keywords FindRegisteredEntry(string name)
+        {
+            return Keywords.Get(name.Split('.')) ??
+                ActionCommands.Get(name.ToLowerInvariant().Split('.')) ??
+                FunctionCommands.Get(name.ToLowerInvariant().Split('.')) ??
+                DefinitionCommands.Get(name.ToLowerInvariant().Split('.'));
+        }
+
         public virtual string ResolveRegisteredName(string name)
         {
             if (string.IsNullOrWhiteSpace(name) || name.Contains(".")) return name;
@@ -75,15 +84,31 @@ namespace MiMFa.Engine.DEAL.JS
             while (!string.IsNullOrWhiteSpace(scope))
             {
                 var candidate = scope + "." + name;
-                if (Keywords.Get(candidate.Split('.')) != null ||
-                    ActionCommands.Get(candidate.ToLowerInvariant().Split('.')) != null ||
-                    FunctionCommands.Get(candidate.ToLowerInvariant().Split('.')) != null ||
-                    DefinitionCommands.Get(candidate.ToLowerInvariant().Split('.')) != null)
-                    return candidate;
+                var entry = FindRegisteredEntry(candidate);
+                if (entry != null)
+                {
+                    switch ((entry.Accessibility ?? "").ToLowerInvariant())
+                    {
+                        case "public": return UniversalName + "." + candidate;
+                        case "internal": return GlobalName + "." + candidate;
+                        case "protected": return candidate;
+                        case "private": return LocalName + "." + candidate;
+                        default: return candidate;
+                    }
+                }
                 int dot = scope.LastIndexOf('.');
                 scope = dot < 0 ? "" : scope.Substring(0, dot);
             }
             return name;
+        }
+
+        private bool SetRegisteredEntry(Keywords registry, string name, TokenType type, int location, object metadata, string defaultAccessibility, bool ignoreCase)
+        {
+            var parts = name.Split('.');
+            var keys = parts.Select(n => new KeyValuePair<string, string>(ignoreCase ? n.ToLowerInvariant() : n, n)).ToArray();
+            string namespaceName = parts.Length > 1 ? string.Join(".", parts.Take(parts.Length - 1)) : "";
+            string accessibility = string.IsNullOrWhiteSpace(CurrentAccessibility) ? defaultAccessibility : CurrentAccessibility;
+            return registry.Set(type, location, metadata, namespaceName, accessibility, keys);
         }
 
         public virtual int RemoveScopedRegistrations(int fromLocality)
@@ -98,8 +123,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (node == null) return false;
             var name = QualifyName(node.Token.Value);
-            return Keywords.Set(node.Token.Type, node.Location, metadata,
-                name.Split('.').Select(n => new KeyValuePair<string, string>(n, n)).ToArray());
+            return SetRegisteredEntry(Keywords, name, node.Token.Type, node.Location, metadata, "Private", false);
         }
 
         public override Keywords GetKeyword(string name) => GetScopedEntry(Keywords, name);
@@ -145,7 +169,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (node == null) return false;
             var name = QualifyName(node.Token.Value);
-            return ActionCommands.Set(node.Token.Type, node.Location, metadata, name.Split('.').Select(n => new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
+            return SetRegisteredEntry(ActionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
         }
         public virtual Keywords GetActionCommand(string name) => GetScopedEntry(ActionCommands, name.ToLowerInvariant());
         public virtual Keywords GetActionCommand(params string[] namesHierarchy) => GetScopedEntry(ActionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
@@ -154,7 +178,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (node == null) return false;
             var name = QualifyName(node.Token.Value);
-            return FunctionCommands.Set(node.Token.Type, node.Location, metadata, name.Split('.').Select(n => new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
+            return SetRegisteredEntry(FunctionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
         }
         public virtual Keywords GetFunctionCommand(string name) => GetScopedEntry(FunctionCommands, name.ToLowerInvariant());
         public virtual Keywords GetFunctionCommand(params string[] namesHierarchy) => GetScopedEntry(FunctionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
@@ -166,7 +190,7 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metadata = null)
         {
             name = QualifyName(name);
-            return DefinitionCommands.Set(type, location, metadata, name.Split('.').Select(n => new KeyValuePair<string, string>(n.ToLowerInvariant(), n)).ToArray());
+            return SetRegisteredEntry(DefinitionCommands, name, type, location, metadata, "Internal", true);
         }
         public virtual Keywords GetDefinitionCommand(string name) => GetScopedEntry(DefinitionCommands, name.ToLowerInvariant());
         public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy) => GetScopedEntry(DefinitionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
