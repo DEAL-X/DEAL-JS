@@ -50,13 +50,19 @@ namespace MiMFa.Engine.DEAL.JS
         {
             BreakSectionSwitch = BreakSequenceSwitch = 0;
             if (!Initialize(compiler)) return new Node[0];
-            Assembled = new NodeWalker();
-            while (!walker.IsEnded)
+            var previousNamespace = Engine.CurrentNamespace;
+            try
             {
-                //Location = 0;
-                Assembled.Add(SectionAssembleNode(walker));
+                Assembled = new NodeWalker();
+                while (!walker.IsEnded)
+                    Assembled.Add(SectionAssembleNode(walker));
+                return Assembled.Content;
             }
-            return Assembled.Content;
+            finally
+            {
+                // A file-scoped namespace applies only to this compilation unit.
+                Engine.ExitNamespace(previousNamespace);
+            }
         }
 
         protected virtual Node TrimmedSectionAssembleNode(NodeWalker walker)
@@ -369,21 +375,6 @@ namespace MiMFa.Engine.DEAL.JS
                 targetRoot.Token.Value = AccessibleName(targetRoot.Token.Value, false);
             return definition;
         }
-        public override IEnumerable<Node> Assemble(NodeWalker walker, MiMFa.Engine.Engine compiler = null)
-        {
-            if (!Initialize(compiler)) return new Node[0];
-            var previousNamespace = Engine.CurrentNamespace;
-            try
-            {
-                return base.Assemble(walker, compiler).ToList();
-            }
-            finally
-            {
-                // A file-scoped namespace applies only to this compilation unit.
-                Engine.ExitNamespace(previousNamespace);
-            }
-        }
-
         protected override Node AssembleScopeNode(Node node, NodeWalker walker)
         {
             // The base assembler already removes ordinary keyword entries. Remove
