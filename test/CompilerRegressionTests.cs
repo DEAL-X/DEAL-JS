@@ -102,7 +102,10 @@ try
         const string agentBootstrap = @"use /deal/web/fetch; use /deal/data/file; const control = ""\u001b"";";
         var output = engine.Compile(agentBootstrap, null)?.Content ?? string.Empty;
         if (engine.Errors.Any() || !output.Contains("\\u001b", StringComparison.Ordinal))
-            throw new InvalidOperationException("The Agent module imports or JavaScript Unicode escapes failed during compilation.");
+            throw new InvalidOperationException(
+                "The Agent module imports or JavaScript Unicode escapes failed during compilation. " +
+                "Output: " + output + " Errors: " + string.Join(" | ", engine.Errors)
+            );
     }
     finally
     {
