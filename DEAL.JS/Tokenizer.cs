@@ -35,7 +35,17 @@ namespace MiMFa.Engine.DEAL.JS
 
         public override object Transform(object input, MiMFa.Engine.Engine compiler)
         {
-            return base.Transform(Regex.Replace((string)input, @"(^[\t ]*)[\*\+\-><]([\t ])(?!\s)", "$1 $2",RegexOptions.Multiline), compiler);
+            var source = (string)input;
+            // Accept accessibility before an async-generator declaration as well as
+            // after its declaration keyword: "Public async * command name".
+            source = Regex.Replace(
+                source,
+                @"\b(public|private|internal|protected)[ \t]+(async[ \t]*\*[ \t]+)(command|function|def)\b",
+                "$1 $3 $2",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
+            );
+            source = Regex.Replace(source, @"(^[\t ]*)[\*\+\-><]([\t ])(?!\s)", "$1 $2", RegexOptions.Multiline);
+            return base.Transform(source, compiler);
         }
         public override IEnumerable<Token> Tokenize(CodeWalker walker, MiMFa.Engine.Engine engine = null)
         {
