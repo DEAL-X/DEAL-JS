@@ -264,6 +264,23 @@ namespace MiMFa.Engine.DEAL.JS
             return false;
         }
 
+        private Node AssembleWithoutAccessibility(NodeWalker walker, bool normalSection = true)
+        {
+            var previousAccessibility = CurrentAccessibility;
+            var previousEngineAccessibility = Engine.Accessibility;
+            CurrentAccessibility = null;
+            Engine.Accessibility = "";
+            try
+            {
+                return normalSection ? NormalSectionAssembleNode(walker) : AssembleNode(walker);
+            }
+            finally
+            {
+                CurrentAccessibility = previousAccessibility;
+                Engine.Accessibility = previousEngineAccessibility;
+            }
+        }
+
         protected override Node AssembleNode(NodeWalker walker)
         {
             // DEAL words are contextual: inside a JavaScript object literal they
@@ -503,7 +520,7 @@ namespace MiMFa.Engine.DEAL.JS
                                 Engine.CreateDefineIdentifierNode(
                                     AccessibleName(name.Value, true),
                                     Engine.CreateCallableNode(
-                                        NormalSectionAssembleNode(walker)
+                                        AssembleWithoutAccessibility(walker)
                                     ), null
                                 )
                             )
@@ -535,8 +552,8 @@ namespace MiMFa.Engine.DEAL.JS
                             Engine.CreatePackNode(),
                             walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
-                                NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
-                            ) : AssembleNode(walker)
+                                AssembleWithoutAccessibility(MoveToStartProcedure(ref walker))
+                            ) : AssembleWithoutAccessibility(walker, false)
                         );
                     var cname = walker.WalkProcedure();
                     next = walker.ProcedureFront;
@@ -563,9 +580,7 @@ namespace MiMFa.Engine.DEAL.JS
                                 cname.LastProcedure.Count > 1 && walker.ProcedureFront?.Is(AssignSigns) != true ? null :
                                         walker.ProcedureFront?.Is(AssignSigns) == true ?
                                             Engine.CreateReturnedBlockNode(
-                                                NormalSectionAssembleNode(
-                                                        MoveToStartProcedure(ref walker)
-                                                )
+                                                AssembleWithoutAccessibility(MoveToStartProcedure(ref walker))
                                             ) :
                                             AssembleNode(walker)
                             );
@@ -606,7 +621,7 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         if (next?.Is(TokenType.Middle | TokenType.Symbol) == true)
                             walker.Walk();
-                        m = lname == "command" ? NormalSectionAssembleNode(walker) : NormalSectionAssembleNode(walker);
+                        m = AssembleWithoutAccessibility(walker);
                         if (m.Is("function")) // Detect functions
                         {
                             foreach (var item in m.Children)
