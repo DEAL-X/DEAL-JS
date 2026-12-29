@@ -32,19 +32,6 @@ namespace MiMFa.Engine.DEAL.JS
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        private sealed class RegisteredSymbol
-        {
-            public Keywords Registry { get; set; }
-            public string Name { get; set; }
-            public string Namespace { get; set; }
-            public string Accessibility { get; set; }
-            public int Locality { get; set; }
-        }
-
-        // The parser registries expose one active entry per name. Keep all accessibility
-        // variants here so declarations with the same name remain independently resolvable.
-        private readonly List<RegisteredSymbol> RegisteredSymbols = new List<RegisteredSymbol>();
-
         private void EnsureNamespacePath(string namespaceName)
         {
             if (string.IsNullOrWhiteSpace(namespaceName)) return;
@@ -102,47 +89,6 @@ namespace MiMFa.Engine.DEAL.JS
             }
             return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
         }
-        private Keywords FindRegisteredEntry(Keywords registry, string name, bool ignoreCase)
-        {
-            if (registry == null || string.IsNullOrWhiteSpace(name)) return null;
-            var current = registry;
-            foreach (var part in name.Split('.'))
-            {
-                var key = ignoreCase ? part.ToLowerInvariant() : part;
-                if (!current.TryGetValue(key, out current)) return null;
-            }
-            return current;
-        }
-        private Keywords FindRegisteredEntry(string name)
-        {
-            return FindRegisteredEntry(Keywords, name, false) ??
-                FindRegisteredEntry(ActionCommands, name, true) ??
-                FindRegisteredEntry(FunctionCommands, name, true) ??
-                FindRegisteredEntry(DefinitionCommands, name, true);
-        }
-        private string ApplyRegisteredAccessibility(Keywords entry, string qualifiedName)
-        {
-            switch ((entry?.Accessibility ?? "").ToLowerInvariant())
-            {
-                case "public": return UniversalName + "." + qualifiedName;
-                case "internal": return GlobalName + "." + qualifiedName;
-                case "protected": return qualifiedName;
-                case "private": return LocalName + "." + qualifiedName;
-                default: return qualifiedName;
-            }
-        }
-        private string ApplyRegisteredAccessibility(RegisteredSymbol entry, string qualifiedName)
-        {
-            switch ((entry?.Accessibility ?? "").ToLowerInvariant())
-            {
-                case "public": return UniversalName + "." + qualifiedName;
-                case "internal": return GlobalName + "." + qualifiedName;
-                case "protected": return qualifiedName;
-                case "private": return LocalName + "." + qualifiedName;
-                default: return qualifiedName;
-            }
-        }
-
         private static int AccessibilityPriority(string accessibility)
         {
             switch ((accessibility ?? "").ToLowerInvariant())
@@ -155,23 +101,36 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
-        private RegisteredSymbol FindRegisteredSymbol(string name, string namespaceName)
+        private IEnumerable<Keywords> FindRegisteredEntries(Keywords registry, string name, bool ignoreCase)
         {
-            return RegisteredSymbols
-                .Where(symbol =>
-                    (ReferenceEquals(symbol.Registry, Keywords)
-                        ? string.Equals(symbol.Namespace ?? "", namespaceName ?? "", StringComparison.Ordinal) &&
-                          string.Equals(symbol.Name, name, StringComparison.Ordinal)
-                        : string.Equals(symbol.Namespace ?? "", namespaceName ?? "", StringComparison.OrdinalIgnoreCase) &&
-                          string.Equals(symbol.Name, name, StringComparison.OrdinalIgnoreCase)))
-                .OrderBy(symbol => AccessibilityPriority(symbol.Accessibility))
-                .ThenByDescending(symbol => symbol.Locality)
+            if (registry == null || string.IsNullOrWhiteSpace(name)) return Enumerable.Empty<Keywords>();
+            var parts = name.Split('.');
+            if (ignoreCase) parts = parts.Select(part => part.ToLowerInvariant()).ToArray();
+            return registry.GetDefinitions(parts);
+        }
+
+        private Keywords FindRegisteredEntry(string name, string namespaceName)
+        {
+            var qualifiedName = string.IsNullOrWhiteSpace(namespaceName) ? name : namespaceName + "." + name;
+            return FindRegisteredEntries(Keywords, qualifiedName, false)
+                .Concat(FindRegisteredEntries(ActionCommands, qualifiedName, true))
+                .Concat(FindRegisteredEntries(FunctionCommands, qualifiedName, true))
+                .Concat(FindRegisteredEntries(DefinitionCommands, qualifiedName, true))
+                .OrderBy(entry => AccessibilityPriority(entry.Accessibility))
+                .ThenByDescending(entry => entry.Locality)
                 .FirstOrDefault();
         }
 
-        public virtual void RemoveRegisteredSymbols(int fromLocality)
+        private string ApplyRegisteredAccessibility(Keywords entry, string qualifiedName)
         {
-            RegisteredSymbols.RemoveAll(symbol => symbol.Locality >= fromLocality);
+            switch ((entry?.Accessibility ?? "").ToLowerInvariant())
+            {
+                case "public": return UniversalName + "." + qualifiedName;
+                case "internal": return GlobalName + "." + qualifiedName;
+                case "protected": return qualifiedName;
+                case "private": return LocalName + "." + qualifiedName;
+                default: return qualifiedName;
+            }
         }
 
         public virtual string ResolveRegisteredName(string name)
@@ -189,14 +148,14 @@ namespace MiMFa.Engine.DEAL.JS
                 var parts = name.Split('.');
                 var explicitNamespace = string.Join(".", parts.Take(parts.Length - 1));
                 EnsureNamespacePath(explicitNamespace);
-                var explicitSymbol = FindRegisteredSymbol(parts[parts.Length - 1], explicitNamespace);
+                var explicitSymbol = FindRegisteredEntry(parts[parts.Length - 1], explicitNamespace);
                 return explicitSymbol == null ? name : ApplyRegisteredAccessibility(explicitSymbol, name);
             }
 
             var scope = Namespace;
             while (true)
             {
-                var symbol = FindRegisteredSymbol(name, scope);
+                var symbol = FindRegisteredEntry(name, scope);
                 if (symbol != null)
                 {
                     var qualifiedName = string.IsNullOrWhiteSpace(scope) ? name : scope + "." + name;
@@ -208,6 +167,7 @@ namespace MiMFa.Engine.DEAL.JS
             }
             return name;
         }
+
         private bool SetRegisteredEntry(Keywords registry, string name, TokenType type, int location, object metadata, string defaultAccessibility, bool ignoreCase)
         {
             var parts = name.Split('.');
@@ -215,28 +175,11 @@ namespace MiMFa.Engine.DEAL.JS
             string namespaceName = parts.Length > 1 ? string.Join(".", parts.Take(parts.Length - 1)) : "";
             string accessibility = string.IsNullOrWhiteSpace(Accessibility) ? defaultAccessibility : Accessibility;
             EnsureNamespacePath(namespaceName);
-            bool stored = registry.Set(type, location, metadata, namespaceName, accessibility, keys);
-            if (stored)
-            {
-                RegisteredSymbols.RemoveAll(symbol => ReferenceEquals(symbol.Registry, registry) &&
-                    string.Equals(symbol.Name, parts[parts.Length - 1], ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) &&
-                    string.Equals(symbol.Namespace ?? "", namespaceName, ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) &&
-                    string.Equals(symbol.Accessibility ?? "", accessibility ?? "", StringComparison.OrdinalIgnoreCase) &&
-                    symbol.Locality == location);
-                RegisteredSymbols.Add(new RegisteredSymbol
-                {
-                    Registry = registry,
-                    Name = parts[parts.Length - 1],
-                    Namespace = namespaceName,
-                    Accessibility = accessibility,
-                    Locality = location
-                });
-            }
-            return stored;
+            return registry.Set(type, location, metadata, namespaceName, accessibility, keys);
         }
+
         public virtual int RemoveScopedRegistrations(int fromLocality)
         {
-            RemoveRegisteredSymbols(fromLocality);
             return Keywords.RemoveAll(fromLocality)
                 + ActionCommands.RemoveAll(fromLocality)
                 + FunctionCommands.RemoveAll(fromLocality)
