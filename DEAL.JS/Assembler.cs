@@ -544,8 +544,8 @@ namespace MiMFa.Engine.DEAL.JS
                             AssembleNode(walker),
                             walker.ProcedureFront?.Is(AssignSigns) == true ?
                             Engine.CreateReturnedBlockNode(
-                                NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
-                            ) : AssembleNode(walker)
+                                AssembleWithoutAccessibility(MoveToStartProcedure(ref walker))
+                            ) : AssembleWithoutAccessibility(walker, false)
                         );
                     if (next?.Is("{") == true)
                         return node.Update(NodeType.DefineStructure | NodeType.Region | NodeType.Line | NodeType.Prepend).AddRange(
@@ -596,7 +596,7 @@ namespace MiMFa.Engine.DEAL.JS
                         }
                         else
                         {
-                            m = NormalSectionAssembleNode(walker);
+                            m = AssembleWithoutAccessibility(walker);
                             if (m.Count > 0)
                                 if (m.Top.Is("{"))
                                     m = Engine.CreateNode(node.Token.Value, TokenType.Statement, NodeType.Region | NodeType.Line, parameterList, m);
