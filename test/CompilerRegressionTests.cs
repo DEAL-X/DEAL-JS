@@ -99,6 +99,11 @@ if (!addressOnly)
     {
         using var functionSyntaxEngine = new Engine();
         functionSyntaxEngine.Resource.ApplicationDirectory = root;
+        // Simulate a registered symbol colliding with the reserved JavaScript word.
+        functionSyntaxEngine.SetKeyword(new MiMFa.Engine.Model.Node(
+            new MiMFa.Engine.Model.Token(MiMFa.Engine.Model.TokenType.FunctionKeyword, "function"),
+            MiMFa.Engine.Model.NodeType.CallStructure
+        ));
         const string functionSyntaxSource = @"
             use /deal/make/number;
             function __functionSyntaxRegression(value = null) {
