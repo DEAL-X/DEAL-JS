@@ -65,6 +65,12 @@ namespace MiMFa.Engine.DEAL.JS
                     yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Line);
                     yield break;
 
+                // A JavaScript function declaration is syntax, not a registered DEAL keyword.
+                // Handle it before ExtractKeywordToken can reinterpret it as a callable name.
+                case "function":
+                    yield return new Node(token, NodeType.DefineStructure | NodeType.Prepend | NodeType.Line);
+                    yield break;
+
                 case "command":
                 case "def":
                     keywords = ExtractKeywordToken(token, walker, true);
