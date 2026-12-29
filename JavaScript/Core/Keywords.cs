@@ -8,6 +8,10 @@ namespace MiMFa.Engine.JavaScript
     public class Keywords : Dictionary<string, Keywords>
     {
         private readonly Dictionary<string, Stack<Keywords>> Shadowed = new Dictionary<string, Stack<Keywords>>();
+        // Multiple declarations of the same name can coexist in one lexical scope
+        // when they have different accessibility. The dictionary entry remains the
+        // parser-facing primary definition; these alternatives are used by resolution.
+        private readonly List<Keywords> Alternatives = new List<Keywords>();
 
         public string Name { get; set; }
         public string OriginalName { get; set; }
@@ -38,6 +42,7 @@ namespace MiMFa.Engine.JavaScript
             };
             foreach (var item in this)
                 clone[item.Key] = item.Value?.CloneTree();
+            clone.Alternatives.AddRange(Alternatives.Select(item => item.CloneTree()));
             return clone;
         }
 
@@ -156,6 +161,26 @@ namespace MiMFa.Engine.JavaScript
             MetaData = MetaData
         };
 
+        public virtual IEnumerable<Keywords> GetDefinitions(params string[] keysHierarchy)
+        {
+            if (keysHierarchy == null) yield break;
+            if (keysHierarchy.Length == 0)
+            {
+                yield return CloneShallow();
+                foreach (var alternative in Alternatives)
+                    yield return alternative.CloneShallow();
+                yield break;
+            }
+
+            if (!TryGetValue(keysHierarchy[0], out var keyword) || keyword == null)
+                yield break;
+
+            foreach (var definition in keyword.GetDefinitions(keysHierarchy.Skip(1).ToArray()))
+                yield return definition;
+        }
+
+
+
         public virtual Keywords Get(string name, TokenType type)
         {
             if (ContainsKey(name) && ((this[name].Type & type) == type))
@@ -199,12 +224,46 @@ namespace MiMFa.Engine.JavaScript
 
         public virtual bool Set(TokenType type, int location, object metaData, string namespaceName, string accessibility, params KeyValuePair<string, string>[] keyNames)
         {
-            if (!Set(type, location, metaData, keyNames)) return false;
+            if (keyNames == null || keyNames.Length == 0) return false;
+
             var current = this;
-            foreach (var item in keyNames) current = current[item.Key];
-            current.OriginalName = keyNames[keyNames.Length - 1].Value;
-            current.NamespaceName = namespaceName ?? "";
-            current.Accessibility = accessibility ?? "";
+            for (int i = 0; i < keyNames.Length - 1; i++)
+            {
+                var item = keyNames[i];
+                current.SetEntry(item.Key, item.Value, type, location, metaData);
+                current = current[item.Key];
+            }
+
+            var leaf = keyNames[keyNames.Length - 1];
+            if (!current.TryGetValue(leaf.Key, out var entry))
+            {
+                entry = new Keywords(leaf.Value, type, location);
+                current[leaf.Key] = entry;
+            }
+            else if (entry.Locality != location)
+            {
+                // Preserve the outer scope before replacing it with this declaration.
+                current.SetEntry(leaf.Key, leaf.Value, type, location, metaData);
+                entry = current[leaf.Key];
+            }
+            else if (!string.Equals(entry.Accessibility ?? "", accessibility ?? "", StringComparison.OrdinalIgnoreCase))
+            {
+                entry = entry.Alternatives.FirstOrDefault(item =>
+                    string.Equals(item.Accessibility ?? "", accessibility ?? "", StringComparison.OrdinalIgnoreCase));
+                if (entry == null)
+                {
+                    entry = new Keywords(leaf.Value, type, location);
+                    current[leaf.Key].Alternatives.Add(entry);
+                }
+            }
+
+            entry.Name = leaf.Value;
+            entry.OriginalName = leaf.Value;
+            entry.Type = type;
+            entry.Locality = location;
+            entry.NamespaceName = namespaceName ?? "";
+            entry.Accessibility = accessibility ?? "";
+            entry.MetaData = metaData;
             return true;
         }
 
@@ -238,7 +297,12 @@ namespace MiMFa.Engine.JavaScript
             int count = 0;
             foreach (var key in Keys.ToArray())
             {
-                while (TryGetValue(key, out var current) && current.Locality >= fromLocality)
+                if (!TryGetValue(key, out var current)) continue;
+
+                int removedAlternatives = current.Alternatives.RemoveAll(item => item.Locality >= fromLocality);
+                count += removedAlternatives;
+
+                while (TryGetValue(key, out current) && current.Locality >= fromLocality)
                 {
                     if (Shadowed.TryGetValue(key, out var stack) && stack.Count > 0)
                     {
@@ -251,6 +315,8 @@ namespace MiMFa.Engine.JavaScript
                         break;
                     }
                     count++;
+                    if (TryGetValue(key, out current))
+                        count += current.Alternatives.RemoveAll(item => item.Locality >= fromLocality);
                 }
             }
             return count;
