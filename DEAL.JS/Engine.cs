@@ -147,7 +147,7 @@ namespace MiMFa.Engine.DEAL.JS
                         : string.Equals(symbol.Name, name, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(symbol => AccessibilityPriority(symbol.Accessibility))
                 .ThenByDescending(symbol => symbol.Locality)
-                .LastOrDefaultByPriority();
+                .FirstOrDefault();
         }
 
         public virtual void RemoveRegisteredSymbols(int fromLocality)
