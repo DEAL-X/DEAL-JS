@@ -69,6 +69,11 @@ namespace MiMFa.Engine.DEAL.JS
             EnsureNamespacePath(Namespace);
             return previous;
         }
+        public virtual void EnsureNamespace(string name)
+        {
+            EnsureNamespacePath(name);
+        }
+
         public virtual void ExitNamespace(string previousNamespace)
         {
             Namespace = previousNamespace ?? "";
