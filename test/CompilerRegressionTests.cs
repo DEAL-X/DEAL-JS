@@ -106,7 +106,7 @@ if (!addressOnly)
             }
         ";
         var functionSyntaxOutput = functionSyntaxEngine.Compile(functionSyntaxSource, null)?.Content ?? string.Empty;
-        var compactFunctionSyntaxOutput = System.Text.RegularExpressions.Regex.Replace(functionSyntaxOutput, @"\\s+", string.Empty);
+        var compactFunctionSyntaxOutput = System.Text.RegularExpressions.Regex.Replace(functionSyntaxOutput, @"\s+", string.Empty);
         if (functionSyntaxEngine.Errors.Any() ||
             !compactFunctionSyntaxOutput.Contains("this.__functionSyntaxRegression=function(", StringComparison.Ordinal) ||
             compactFunctionSyntaxOutput.Contains("Function.__functionSyntaxRegression", StringComparison.Ordinal) ||
