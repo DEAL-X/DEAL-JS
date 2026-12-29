@@ -141,10 +141,12 @@ namespace MiMFa.Engine.DEAL.JS
         private RegisteredSymbol FindRegisteredSymbol(string name, string namespaceName)
         {
             return RegisteredSymbols
-                .Where(symbol => string.Equals(symbol.Namespace ?? "", namespaceName ?? "", StringComparison.Ordinal) &&
+                .Where(symbol =>
                     (ReferenceEquals(symbol.Registry, Keywords)
-                        ? string.Equals(symbol.Name, name, StringComparison.Ordinal)
-                        : string.Equals(symbol.Name, name, StringComparison.OrdinalIgnoreCase)))
+                        ? string.Equals(symbol.Namespace ?? "", namespaceName ?? "", StringComparison.Ordinal) &&
+                          string.Equals(symbol.Name, name, StringComparison.Ordinal)
+                        : string.Equals(symbol.Namespace ?? "", namespaceName ?? "", StringComparison.OrdinalIgnoreCase) &&
+                          string.Equals(symbol.Name, name, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(symbol => AccessibilityPriority(symbol.Accessibility))
                 .ThenByDescending(symbol => symbol.Locality)
                 .FirstOrDefault();
@@ -201,7 +203,7 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 RegisteredSymbols.RemoveAll(symbol => ReferenceEquals(symbol.Registry, registry) &&
                     string.Equals(symbol.Name, parts[parts.Length - 1], ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) &&
-                    string.Equals(symbol.Namespace ?? "", namespaceName, StringComparison.Ordinal) &&
+                    string.Equals(symbol.Namespace ?? "", namespaceName, ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) &&
                     string.Equals(symbol.Accessibility ?? "", accessibility ?? "", StringComparison.OrdinalIgnoreCase) &&
                     symbol.Locality == location);
                 RegisteredSymbols.Add(new RegisteredSymbol
