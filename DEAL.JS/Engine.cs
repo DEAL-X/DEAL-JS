@@ -126,6 +126,18 @@ namespace MiMFa.Engine.DEAL.JS
                 default: return qualifiedName;
             }
         }
+        private string ApplyRegisteredAccessibility(RegisteredSymbol entry, string qualifiedName)
+        {
+            switch ((entry?.Accessibility ?? "").ToLowerInvariant())
+            {
+                case "public": return UniversalName + "." + qualifiedName;
+                case "internal": return GlobalName + "." + qualifiedName;
+                case "protected": return qualifiedName;
+                case "private": return LocalName + "." + qualifiedName;
+                default: return qualifiedName;
+            }
+        }
+
         private static int AccessibilityPriority(string accessibility)
         {
             switch ((accessibility ?? "").ToLowerInvariant())
