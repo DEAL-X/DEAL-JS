@@ -301,6 +301,26 @@ namespace MiMFa.Engine.DEAL.JS
                     token.Update(TokenType.Keyword);
             }
             if (token != null &&
+                !token.Is(Engine.UniversalName, Engine.GlobalName, Engine.LocalName, "this") &&
+                walker.ProcedureFront?.Is(TokenType.ConcatenatorSymbol) == true)
+            {
+                var qualifiedParts = new List<string> { token.Value };
+                int offset = 2;
+                var member = walker.PeekProcedure(offset);
+                while (member != null)
+                {
+                    qualifiedParts.Add(member.Value);
+                    offset++;
+                    var separator = walker.PeekProcedure(offset);
+                    if (separator?.Is(TokenType.ConcatenatorSymbol) != true) break;
+                    offset++;
+                    member = walker.PeekProcedure(offset);
+                }
+                if (qualifiedParts.Count > 1)
+                    Engine.EnsureNamespace(string.Join(".", qualifiedParts.Take(qualifiedParts.Count - 1)));
+            }
+
+            if (token != null &&
                 token.Is(TokenType.Keyword, TokenType.FunctionKeyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) &&
                 walker.ProcedureBefore?.Is(TokenType.ConcatenatorSymbol) != true &&
                 !IsAccessibilityAssignmentTarget(walker) &&
