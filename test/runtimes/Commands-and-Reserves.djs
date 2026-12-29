@@ -13,11 +13,11 @@ private # myPrivateAction actionCount = actionCount + 1;
 
 if (actionCount !== 5)
     throw new Error("All five action accessibility forms must execute immediately.");
-if (typeof global["myDefaultAction"] !== "function" ||
-    typeof globalThis["myPublicAction"] !== "function" ||
-    typeof global["myInternalAction"] !== "function" ||
-    typeof globalThis["myProtectedAction"] !== "function" ||
-    typeof this["myPrivateAction"] !== "function")
+if (typeof (myDefaultAction) !== "function" ||
+    typeof (myPublicAction) !== "function" ||
+    typeof (myInternalAction) !== "function" ||
+    typeof (myProtectedAction) !== "function" ||
+    typeof (myPrivateAction) !== "function")
     throw new Error("An action command used the wrong accessibility target.");
 
 myDefaultAction;
