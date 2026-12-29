@@ -337,7 +337,7 @@ namespace MiMFa.Engine.DEAL.JS
                     yield return new Node(token, NodeType.Prepend | NodeType.Line);
                     yield break;
                 case "insert":
-                    if (walker.Front?.Is(",", "in", "by") == true)
+                    if (walker.Front?.Is(",", "in", "by", "all", "one", "any") == true)
                     {
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                         yield break;
