@@ -244,6 +244,44 @@ if (!addressOnly)
                     string.Join(" | ", missingAssignments) + " Output: " + assignmentOutput +
                     " Errors: " + string.Join(" | ", assignmentEngine.Errors));
         }
+        using (var resolutionEngine = new Engine())
+        {
+            const string resolutionSource = @"
+                internal x = ""X"";
+                public a = 4;
+                internal a = 40;
+                protected a = 400;
+                private a = 4000;
+                a = 40000;
+                public function b() => a;
+                public function c() => global.a;
+                public function d() => x;
+                const aVal = a + 1;
+                let bVal = b() + 1;
+                var cVal = c() + 1;
+                dVal = d() + 1;
+            ";
+            var resolutionOutput = resolutionEngine.Compile(resolutionSource, null)?.Content ?? string.Empty;
+            var expectedResolution = new[]
+            {
+                "global.x = \"X\"",
+                "globalThis.a = 4",
+                "global.a = 40",
+                "a = 400",
+                "this.a = 4000",
+                "this.a = 40000",
+                "this.a + 1",
+                "global.a",
+                "global.x"
+            };
+            var missingResolution = expectedResolution.Where(value =>
+                !resolutionOutput.Contains(value, StringComparison.Ordinal)).ToArray();
+            if (resolutionEngine.Errors.Any() || missingResolution.Length > 0)
+                throw new InvalidOperationException(
+                    "Accessibility-aware name resolution did not retain all definitions or select the private-to-public precedence. Missing: " +
+                    string.Join(" | ", missingResolution) + " Output: " + resolutionOutput +
+                    " Errors: " + string.Join(" | ", resolutionEngine.Errors));
+        }
         Console.WriteLine("DEAL declaration accessibility compilation regression test: PASS");
 
         using (var namespaceEngine = new Engine())
