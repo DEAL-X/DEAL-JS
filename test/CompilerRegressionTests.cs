@@ -97,6 +97,34 @@ if (!addressOnly)
     
     try
     {
+        using var functionSyntaxEngine = new Engine();
+        functionSyntaxEngine.Resource.ApplicationDirectory = root;
+        const string functionSyntaxSource = @"
+            use /deal/make/number;
+            function __functionSyntaxRegression(value = null) {
+                return value;
+            }
+        ";
+        var functionSyntaxOutput = functionSyntaxEngine.Compile(functionSyntaxSource, null)?.Content ?? string.Empty;
+        var compactFunctionSyntaxOutput = System.Text.RegularExpressions.Regex.Replace(functionSyntaxOutput, @"\\s+", string.Empty);
+        if (functionSyntaxEngine.Errors.Any() ||
+            !compactFunctionSyntaxOutput.Contains("this.__functionSyntaxRegression=function(", StringComparison.Ordinal) ||
+            compactFunctionSyntaxOutput.Contains("Function.__functionSyntaxRegression", StringComparison.Ordinal) ||
+            compactFunctionSyntaxOutput.Contains("Function.tryParseFloat", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "JavaScript function declarations were reinterpreted as registered keywords. Output: " +
+                functionSyntaxOutput + " Errors: " + string.Join(" | ", functionSyntaxEngine.Errors));
+        Console.WriteLine("Function declaration syntax regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("Function declaration syntax regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
+    try
+    {
         using var visibilityEngine = new Engine();
         const string accessibilitySource = @"
             command defaultCMD_1(value = 0) => value + 1;
