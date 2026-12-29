@@ -249,6 +249,21 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
+        private bool IsAccessibilityAssignmentTarget(NodeWalker walker)
+        {
+            if (!CurrentAccessibility.HasValue || walker?.ProcedureFront == null) return false;
+            int offset = 1;
+            var next = walker.ProcedureFront;
+            while (next != null)
+            {
+                if (next.Is(AssignSigns)) return true;
+                if (!next.Is(TokenType.ConcatenatorSymbol)) return false;
+                offset += 2;
+                next = walker.PeekProcedure(offset);
+            }
+            return false;
+        }
+
         protected override Node AssembleNode(NodeWalker walker)
         {
             // DEAL words are contextual: inside a JavaScript object literal they
@@ -271,6 +286,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (token != null &&
                 token.Is(TokenType.Keyword, TokenType.FunctionKeyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) &&
                 walker.ProcedureBefore?.Is(TokenType.ConcatenatorSymbol) != true &&
+                !IsAccessibilityAssignmentTarget(walker) &&
                 !(NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true) && walker.ProcedureFront?.Is(":") == true))
                 token.Value = Engine.ResolveRegisteredName(token.Value);
 
@@ -420,6 +436,7 @@ namespace MiMFa.Engine.DEAL.JS
             Engine?.ActionCommands.RemoveAll(scopeLocality);
             Engine?.FunctionCommands.RemoveAll(scopeLocality);
             Engine?.DefinitionCommands.RemoveAll(scopeLocality);
+            Engine?.RemoveRegisteredSymbols(scopeLocality);
             return result;
         }
 
@@ -796,7 +813,7 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                     MoveToStartProcedure(ref walker);
 
-                    Engine.Keywords.Set(nname);
+                    Engine.SetKeyword(nname.Update(Location));
                     var assignedValue = NormalSectionAssembleNode(walker);
                     if (string.IsNullOrEmpty(ntype))
                         return Engine.CreateDefineIdentifierNode(
@@ -893,7 +910,7 @@ namespace MiMFa.Engine.DEAL.JS
                 node.Is("=") &&
                 !Engine.HasCommand(before.Token.Value)
             )
-                Engine.Keywords.Set(before);
+                Engine.SetKeyword(before.Update(Location));
 
             if (node.Is("is"))
                 if (node.Count <= 0 && before?.Is(TokenType.Keyword) == true && next?.Is(TokenType.Keyword) == true)
