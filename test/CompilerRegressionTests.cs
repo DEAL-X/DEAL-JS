@@ -130,6 +130,41 @@ if (!addressOnly)
 
     try
     {
+        using var deleteEngine = new Engine();
+        const string deleteSource = @"
+            function deleteSyntaxRegression(key, object) {
+                delete this.current[key];
+                delete object.property;
+                delete object[key];
+            }
+        ";
+        var deleteOutput = deleteEngine.Compile(deleteSource, null)?.Content ?? string.Empty;
+        var compactDeleteOutput = System.Text.RegularExpressions.Regex.Replace(deleteOutput, @"\s+", string.Empty);
+        var requiredDeleteExpressions = new[]
+        {
+            "deletethis.current[key]",
+            "deleteobject.property",
+            "deleteobject[key]"
+        };
+        var missingDeleteExpressions = requiredDeleteExpressions.Where(value =>
+            !compactDeleteOutput.Contains(value, StringComparison.Ordinal)).ToArray();
+        if (deleteEngine.Errors.Any() || missingDeleteExpressions.Length > 0 ||
+            compactDeleteOutput.Contains("delete.", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "JavaScript delete expressions were altered by inferred member-access assembly. Missing: " +
+                string.Join(" | ", missingDeleteExpressions) + " Output: " + deleteOutput +
+                " Errors: " + string.Join(" | ", deleteEngine.Errors));
+        Console.WriteLine("JavaScript delete operator regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("JavaScript delete operator regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
+    try
+    {
         using var visibilityEngine = new Engine();
         const string accessibilitySource = @"
             command defaultCMD_1(value = 0) => value + 1;
