@@ -908,7 +908,9 @@ namespace MiMFa.Engine.DEAL.JS
             if (
                 before?.Is(TokenType.Keyword) == true &&
                 node.Is("=") &&
-                !Engine.HasCommand(before.Token.Value)
+                !Engine.HasCommand(before.Token.Value) &&
+                !before.Token.Value.Contains(".") &&
+                before.Ancestor(n => n?.Token?.Is(TokenType.ConcatenatorSymbol) == true) == null
             )
                 Engine.SetKeyword(before.Update(Location));
 
