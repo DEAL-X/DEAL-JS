@@ -320,7 +320,13 @@ namespace MiMFa.Engine.DEAL.JS
                     Engine.EnsureNamespace(string.Join(".", qualifiedParts.Take(qualifiedParts.Count - 1)));
             }
 
+            bool isFunctionSyntax = token != null &&
+                token.Is(TokenType.FunctionKeyword) &&
+                string.Equals(token.Value, "function", System.StringComparison.OrdinalIgnoreCase);
+            bool isDeclarationName = walker.ProcedureBefore?.Is("function", "command", "def") == true;
             if (token != null &&
+                !isFunctionSyntax &&
+                !isDeclarationName &&
                 token.Is(TokenType.Keyword, TokenType.FunctionKeyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) &&
                 walker.ProcedureBefore?.Is(TokenType.ConcatenatorSymbol) != true &&
                 !IsAccessibilityAssignmentTarget(walker) &&
