@@ -134,6 +134,7 @@ if (!addressOnly)
         const string deleteSource = @"
             function deleteSyntaxRegression(key, object) {
                 delete this.current[key];
+                if (this.current != null) delete this.current[key];
                 delete object.property;
                 delete object[key];
             }
@@ -143,6 +144,7 @@ if (!addressOnly)
         var requiredDeleteExpressions = new[]
         {
             "deletethis.current[key]",
+            "if(this.current!=null)deletethis.current[key]",
             "deleteobject.property",
             "deleteobject[key]"
         };
