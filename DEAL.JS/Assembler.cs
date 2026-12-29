@@ -479,7 +479,6 @@ namespace MiMFa.Engine.DEAL.JS
             Engine?.ActionCommands.RemoveAll(scopeLocality);
             Engine?.FunctionCommands.RemoveAll(scopeLocality);
             Engine?.DefinitionCommands.RemoveAll(scopeLocality);
-            Engine?.RemoveRegisteredSymbols(scopeLocality);
             return result;
         }
 
