@@ -58,6 +58,9 @@ namespace MiMFa.Engine.JavaScript
                     if (!Shadowed.TryGetValue(key, out var stack))
                         Shadowed[key] = stack = new Stack<Keywords>();
                     stack.Push(current.CloneTree());
+                    // The new scope starts with its own definitions, not the
+                    // accessibility alternatives belonging to the shadowed scope.
+                    current.Alternatives.Clear();
                 }
                 current.Name = name;
                 current.Type = type;
