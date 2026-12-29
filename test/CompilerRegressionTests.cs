@@ -309,7 +309,7 @@ if (!addressOnly)
             var missingNamespaceParts = expectedNamespaceParts.Where(value =>
                 !namespaceOutput.Contains(value, StringComparison.Ordinal)).ToArray();
             if (namespaceEngine.Errors.Any() || missingNamespaceParts.Length > 0 ||
-                namespaceEngine.CurrentNamespace.Length > 0)
+                namespaceEngine.Namespace.Length > 0)
                 throw new InvalidOperationException(
                     "Block namespace registration, command resolution, or namespace restoration failed. Missing: " +
                     string.Join(" | ", missingNamespaceParts) + " Output: " + namespaceOutput +
@@ -331,7 +331,7 @@ if (!addressOnly)
             var missingFileNamespaceParts = expectedFileNamespaceParts.Where(value =>
                 !fileNamespaceOutput.Contains(value, StringComparison.Ordinal)).ToArray();
             if (namespaceEngine.Errors.Any() || missingFileNamespaceParts.Length > 0 ||
-                namespaceEngine.CurrentNamespace.Length > 0)
+                namespaceEngine.Namespace.Length > 0)
                 throw new InvalidOperationException(
                     "File-scoped namespace registration or namespace restoration failed. Missing: " +
                     string.Join(" | ", missingFileNamespaceParts) + " Output: " + fileNamespaceOutput +
