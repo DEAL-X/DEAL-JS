@@ -15,6 +15,11 @@ namespace MiMFa.Engine.DEAL.JS
         public string UniversalName { get; set; } = "globalThis";
         public string GlobalName { get; set; } = "global";
         public string LocalName { get; set; } = "this";
+
+        /// <summary>The namespace currently active while assembling a namespace body.</summary>
+        public string Namespace { get; private set; } = "";
+        public string Accessibility { get; set; } = "";
+
         public string UseAttachmentSymbol { get; set; } = "+";
         public string UseDetachmentSymbol { get; set; } = "-";
         public List<string> AllowanceExtension { get; set; } = new List<string>() { ".js", ".djs", ".deal" };
@@ -27,28 +32,23 @@ namespace MiMFa.Engine.DEAL.JS
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>The namespace currently active while assembling a namespace body.</summary>
-        public string CurrentNamespace { get; private set; } = "";
-        public string CurrentAccessibility { get; set; } = "";
 
         public virtual string EnterNamespace(string name)
         {
-            var previous = CurrentNamespace;
+            var previous = Namespace;
             if (!string.IsNullOrWhiteSpace(name))
-                CurrentNamespace = string.IsNullOrWhiteSpace(previous) ? name.Trim('.') : previous + "." + name.Trim('.');
+                Namespace = string.IsNullOrWhiteSpace(previous) ? name.Trim('.') : previous + "." + name.Trim('.');
             return previous;
         }
-
         public virtual void ExitNamespace(string previousNamespace)
         {
-            CurrentNamespace = previousNamespace ?? "";
+            Namespace = previousNamespace ?? "";
         }
-
         public virtual string QualifyName(string name)
         {
-            if (string.IsNullOrWhiteSpace(name) || name.Contains(".") || string.IsNullOrWhiteSpace(CurrentNamespace))
+            if (string.IsNullOrWhiteSpace(name) || name.Contains(".") || string.IsNullOrWhiteSpace(Namespace))
                 return name;
-            return CurrentNamespace + "." + name;
+            return Namespace + "." + name;
         }
 
         private Keywords GetScopedEntry(Keywords registry, string name, TokenType? type = null)
@@ -57,7 +57,7 @@ namespace MiMFa.Engine.DEAL.JS
             if (name.Contains("."))
                 return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
 
-            var scope = CurrentNamespace;
+            var scope = Namespace;
             while (!string.IsNullOrWhiteSpace(scope))
             {
                 var candidate = scope + "." + name;
@@ -68,7 +68,6 @@ namespace MiMFa.Engine.DEAL.JS
             }
             return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
         }
-
         private Keywords FindRegisteredEntry(Keywords registry, string name, bool ignoreCase)
         {
             if (registry == null || string.IsNullOrWhiteSpace(name)) return null;
@@ -80,7 +79,6 @@ namespace MiMFa.Engine.DEAL.JS
             }
             return current;
         }
-
         private Keywords FindRegisteredEntry(string name)
         {
             return FindRegisteredEntry(Keywords, name, false) ??
@@ -88,7 +86,6 @@ namespace MiMFa.Engine.DEAL.JS
                 FindRegisteredEntry(FunctionCommands, name, true) ??
                 FindRegisteredEntry(DefinitionCommands, name, true);
         }
-
         private string ApplyRegisteredAccessibility(Keywords entry, string qualifiedName)
         {
             switch ((entry?.Accessibility ?? "").ToLowerInvariant())
@@ -100,7 +97,6 @@ namespace MiMFa.Engine.DEAL.JS
                 default: return qualifiedName;
             }
         }
-
         public virtual string ResolveRegisteredName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return name;
@@ -110,7 +106,7 @@ namespace MiMFa.Engine.DEAL.JS
                 return explicitEntry == null ? name : ApplyRegisteredAccessibility(explicitEntry, name);
             }
 
-            var scope = CurrentNamespace;
+            var scope = Namespace;
             while (!string.IsNullOrWhiteSpace(scope))
             {
                 var candidate = scope + "." + name;
@@ -122,16 +118,14 @@ namespace MiMFa.Engine.DEAL.JS
 
             return name;
         }
-
         private bool SetRegisteredEntry(Keywords registry, string name, TokenType type, int location, object metadata, string defaultAccessibility, bool ignoreCase)
         {
             var parts = name.Split('.');
             var keys = parts.Select(n => new KeyValuePair<string, string>(ignoreCase ? n.ToLowerInvariant() : n, n)).ToArray();
             string namespaceName = parts.Length > 1 ? string.Join(".", parts.Take(parts.Length - 1)) : "";
-            string accessibility = string.IsNullOrWhiteSpace(CurrentAccessibility) ? defaultAccessibility : CurrentAccessibility;
+            string accessibility = string.IsNullOrWhiteSpace(Accessibility) ? defaultAccessibility : Accessibility;
             return registry.Set(type, location, metadata, namespaceName, accessibility, keys);
         }
-
         public virtual int RemoveScopedRegistrations(int fromLocality)
         {
             return Keywords.RemoveAll(fromLocality)
@@ -181,7 +175,6 @@ namespace MiMFa.Engine.DEAL.JS
 
             Output op = base.Compile(content, source);
             if (op != null)
-                // Keep wrapper boundaries separate from generated line comments.
                 op.Content = $"(async function({GlobalName}) {{{Environment.NewLine}{op.Content}{Environment.NewLine}}}).bind({{}})({UniversalName});";
             return op;
         }

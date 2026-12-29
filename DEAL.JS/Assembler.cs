@@ -53,7 +53,7 @@ namespace MiMFa.Engine.DEAL.JS
             BreakSectionSwitch = BreakSequenceSwitch = 0;
             PreAccessibleDefinitions.Clear();
             if (!Initialize(compiler)) return new Node[0];
-            var previousNamespace = Engine.CurrentNamespace;
+            var previousNamespace = Engine.Namespace;
             try
             {
                 Assembled = new NodeWalker();
@@ -449,11 +449,11 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         walker.WalkProcedure();
                         Engine.EnterNamespace(namespaceName);
-                        return Engine.CreateNamespaceNode(Engine.CurrentNamespace, null);
+                        return Engine.CreateNamespaceNode(Engine.Namespace, null);
                     }
 
                     var previousNamespace = Engine.EnterNamespace(namespaceName);
-                    var fullNamespace = Engine.CurrentNamespace;
+                    var fullNamespace = Engine.Namespace;
                     Node namespaceBody;
                     try
                     {
@@ -854,12 +854,12 @@ namespace MiMFa.Engine.DEAL.JS
                 case "internal":
                 case "public":
                     var previousAccessibility = CurrentAccessibility;
-                    var previousEngineAccessibility = Engine.CurrentAccessibility;
+                    var previousEngineAccessibility = Engine.Accessibility;
                     CurrentAccessibility = lname == "private" ? AccessType.Private
                         : lname == "protected" ? AccessType.Protected
                         : lname == "internal" ? AccessType.Internal
                         : AccessType.Public;
-                    Engine.CurrentAccessibility = CurrentAccessibility.ToString();
+                    Engine.Accessibility = CurrentAccessibility.ToString();
                     Node accessibleDefinition;
                     try
                     {
@@ -870,7 +870,7 @@ namespace MiMFa.Engine.DEAL.JS
                     finally
                     {
                         CurrentAccessibility = previousAccessibility;
-                        Engine.CurrentAccessibility = previousEngineAccessibility;
+                        Engine.Accessibility = previousEngineAccessibility;
                     }
                     // Accessibility is a declaration modifier, not emitted JavaScript.
                     return accessibleDefinition ?? node;
