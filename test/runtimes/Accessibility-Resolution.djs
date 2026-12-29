@@ -1,4 +1,5 @@
 // Runtime regression: all accessibility variants remain registered and resolve by precedence.
+use /deal/core;
 internal x = "X";
 public a = 4;
 internal a = 40;
