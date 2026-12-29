@@ -235,6 +235,7 @@ namespace MiMFa.Engine.DEAL.JS
                         else if (
                             latest != null &&
                             (latest.Token.Is(TokenType.Keyword) || latest.Token.Is("[", "(")) &&
+                            !IsJavaScriptKeyword(latest.Token.Value) &&
                             !latest.Is(NodeType.DefineStructure) &&
                             !Engine.IsSeparators(latest.LastProcedureLeaf.Token) &&
                             next.Is(TokenType.Keyword) &&
