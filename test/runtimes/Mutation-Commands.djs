@@ -26,8 +26,13 @@ const deleted = [{ id: 1, score: 1 }, { id: 2, score: 5 }, { id: 3, score: 8 }];
 delete deleted where score > 3;
 if (deleted.length !== 1 || deleted[0].id !== 1)
     throw new Error("DELETE did not remove matching targets from the array.");
-if (Object.keys(deleted[0]).length !== 0)
-    throw new Error("DELETE did not delete the matched object's properties.");
+if (Object.keys(deleted[0]).length !== 2)
+    throw new Error("DELETE changed an unmatched object.");
+
+const direct = { id: 4, score: 9 };
+const directResult = Delete.delete(direct, item => item.score > 3);
+if (directResult !== undefined || Object.keys(direct).length !== 0)
+    throw new Error("DELETE did not clear a matched individual object.");
 
 const nested = [[{ id: 1 }, { id: 2 }], { id: 3 }];
 delete nested where id > 1;
