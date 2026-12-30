@@ -1,19 +1,41 @@
 use /deal/core;
-use ./all;
-use ./any;
-use ./one;
-
-// DELETE is a built-in Start instruction. This compatibility command defines
 
 command #Delete:start () {
     return Delete.delete(...arguments);
 };
 
-command #Delete.all:start; // [TODO] to delete all selected items (from array, object, or even from browser.window.document)
-command #Delete.one:start; // [TODO] to delete one selected item (from array, object, or even from browser.window.document)
-command #Delete.any:start; // [TODO] to delete any selected item(s) (from array, object, or even from browser.window.document)
+// The last argument is the WHERE predicate. Native DELETE without WHERE is
+// kept in the compiler and never enters this command.
+command #Delete.delete = function (targets, where) {
+    if (arguments.length < 2 || typeof where !== "function")
+        throw new TypeError("DEAL DELETE requires a target and a WHERE predicate.");
 
-// Core projection and collection helpers used by the built-in DEAL instructions.
-command Delete.delete = function () {
-    // [TODO] The main delete function
+    function remove(target) {
+        if (target == null) return undefined;
+        if (typeof target.record === "function" && target.records != null) {
+            let records = Array.from(target.records);
+            for (let index = records.length - 1; index >= 0; index--)
+                if (Delete.delete(records[index], where) === undefined)
+                    records.splice(index, 1);
+            target.records = records;
+            return target;
+        }
+        if (Array.isArray(target)) {
+            for (let index = target.length - 1; index >= 0; index--)
+                if (Delete.delete(target[index], where) === undefined)
+                    target.splice(index, 1);
+            return target.length ? target : undefined;
+        }
+        if (!where(target)) return target;
+        if (typeof target === "object")
+            for (const key of Object.keys(target)) delete target[key];
+        return undefined;
+    }
+
+    if (arguments.length === 2) return remove(targets);
+    const collection = Array.from(arguments).slice(0, -1);
+    for (let index = collection.length - 1; index >= 0; index--)
+        if (Delete.delete(collection[index], where) === undefined)
+            collection.splice(index, 1);
+    return collection.length ? collection : undefined;
 };

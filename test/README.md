@@ -5,7 +5,7 @@ This directory contains compiler fixtures and focused host smoke tests.
 - `inputs/` — DEAL and mixed JavaScript/DEAL source fixtures.
 - `expects/` — expected JavaScript snapshots for compiler comparisons.
 - `outputs/` — generated JavaScript snapshots produced by the test helper.
-- `runtimes/` — independent DEAL-first runtime tests for language syntax, data helpers, collection queries, files, Fetch, DOM actions, browser navigation, browser-object access, named/mixed arguments, and encryption.
+- `runtimes/` — independent DEAL-first runtime tests for language syntax, data helpers, collection queries and mutations, files, Fetch, DOM actions, browser navigation, browser-object access, named/mixed arguments, and encryption.
 - `CompilerRegressionTests.csproj` — the .NET regression runner for compiler fixtures, resource-address checks, and compilation of every DEAL runtime test source.
 
 ## Run the compiler regression suite
@@ -41,7 +41,7 @@ It reads from `/test/inputs/`, writes generated output to `/test/outputs/`, and 
 
 ## Runtime tests
 
-The `runtimes/` directory currently contains 16 separate executable `.djs` tests. Run `test/runtimes/..djs` in the DEAL Console and select `0` (`ALL ITEMS`) to execute the suite. The shared folder handler sorts files in natural-name order and continues after an individual test throws, so later tests still run. Each test identifies itself, logs its own start and success, reports a descriptive failure, and cleans up temporary resources.
+The `runtimes/` directory currently contains 17 separate executable `.djs` tests. Run `test/runtimes/..djs` in the DEAL Console and select `0` (`ALL ITEMS`) to execute the suite. The shared folder handler sorts files in natural-name order and continues after an individual test throws, so later tests still run. Each test identifies itself, logs its own start and success, reports a descriptive failure, and cleans up temporary resources.
 
 | Runtime test | Coverage |
 |---|---|
@@ -51,6 +51,7 @@ The `runtimes/` directory currently contains 16 separate executable `.djs` tests
 | `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
 | `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
 | `Collection-Queries.djs` | `select`, `collect`, `distinct by`, `where`, `order by`, `limit`, and `all`, `any`, `one` over records, nested paths, and regular expressions. |
+| `Mutation-Commands.djs` | `insert`, `update`, and `delete` over arrays, objects, nested target arrays, and File records. |
 | `File-Resources.djs` | `File`, `Temporary`, and `Local` creation, reading, writing, line/record operations, searching, and cleanup. |
 | `Fetch-Request-Response.djs` | `Headers`, `Request`, `Response`, body-use rules, byte decoding, and abort signals. |
 | `Send-Request-Preparation.djs` | Legacy `Send` GET query encoding, JSON bodies, and custom-method tunneling without network I/O. |
@@ -73,7 +74,7 @@ The compiler regression harness checks every accessibility target in generated J
 
 The compiler regression project does not claim to validate a live browser, external network service, or third-party driver. Run browser smoke tests with the required browser provider and driver installed. Keep generated files in `outputs/`; update `expects/` only when an intentional compiler change has been reviewed.
 
-The query `INSERT`, `UPDATE`, and `DELETE` modules are still TODO scaffolds and are deliberately not represented as passing runtime capabilities. Browser file pickers, downloads, and permission prompts require interactive host/driver behavior and remain outside the unattended runtime suite.
+Browser file pickers, downloads, and permission prompts require interactive host/driver behavior and remain outside the unattended runtime suite.
 
 
 The compiler regression checks distinguish complete-file compilation from expression-fragment compilation. Every accepted top-level source retains the `(async function(global) { ... })(globalThis)` wrapper, including imported modules; only template-literal substitutions use the fragment path. The runtime boundary test is deliberately written with a final line comment so the generated closing wrapper must remain syntactically reachable.

@@ -57,6 +57,33 @@ Reuse ./helpers/text;            // process this dependency again
 
 A leading slash is context-sensitive: it means the application resource root for local resources and the origin root when the active base is an HTTP(S) URL. A bare relative name is based on the process working directory; use `./` or `../` when the dependency must follow the importing file. Nested imports are resolved from the imported source's own address. `Use` skips a dependency already registered by the compiler, while `Reuse` forces processing again; `Reuse` does not promise a remote-cache refresh.
 
+## 10.2. Mutation instructions
+
+`insert`, `update`, and `delete` are built-in DEAL Start instructions for arrays, objects, and `File` resources. `by` is an optional target separator. The `where` suffix compiles to a predicate function passed as the final mutation argument.
+
+```deal
+Use /deal/core;
+Use /deal/query;
+Use /deal/data/file;
+
+const people = [
+    { Name: "Ada", Age: 37, Active: false },
+    { Name: "Grace", Age: 40, Active: false }
+];
+
+insert people, { Name: "Katherine", Age: 36, Active: false };
+update people, { Active: true } where Age > 37;
+delete people where Age < 38;
+```
+
+- `insert target, value...` appends values to an array or File records. For an object target, object fields are merged into that object.
+- `update target, fields` updates every target when `where` is omitted. With `where`, only matching targets are updated.
+- `delete target where condition` deletes matching objects' own properties. In an array of independent targets, an item whose deletion returns `undefined` is removed from that array in place; empty nested target arrays are removed by their parent.
+- For a File target, the predicate is applied to its records and the changed records are written back to the same File instance.
+- `delete object.property` without `where` retains native JavaScript delete semantics.
+
+Mutations return the latest changed target (or `undefined` when deletion removes that target). Array deletion iterates backward and mutates the original array without allocating an intermediate results array.
+
 ## Declaration accessibility
 
 DEAL accessibility modifiers are declaration modifiers. They select the JavaScript assignment target; they are not emitted as JavaScript keywords and do not leave stray words such as `Public` or `Internal` in the generated output.

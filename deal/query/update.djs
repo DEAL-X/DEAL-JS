@@ -1,19 +1,30 @@
 use /deal/core;
-use ./all;
-use ./any;
-use ./one;
-
-// UPDATE is a built-in Start instruction. This compatibility command defines
 
 command #Update:start () {
     return Update.update(...arguments);
 };
 
-command #Update.all:start; // [TODO] to update all selected items (in an array, object, or even in the browser.window.document)
-command #Update.one:start; // [TODO] to update one selected item (in an array, object, or even in the browser.window.document)
-command #Update.any:start; // [TODO] to update any selected item(s) (in an array, object, or even in the browser.window.document)
-
-// Core projection and collection helpers used by the built-in DEAL instructions.
-command #Update.update = function () {
-    // [TODO] The main update function
+command #Update.update = function (target, fields, where = null) {
+    if (target == null || fields == null) return target;
+    if (typeof where !== "function") where = () => true;
+    if (typeof target.record === "function" && target.records != null) {
+        let records = Array.from(target.records);
+        for (const record of records)
+            if (where(record) && record != null && typeof record === "object")
+                Object.assign(record, fields);
+        target.records = records;
+        return target;
+    }
+    if (Array.isArray(target)) {
+        for (const item of target) {
+            if (Array.isArray(item) || item != null && typeof item.record === "function")
+                Update.update(item, fields, where);
+            else if (where(item))
+                Update.update(item, fields, where);
+        }
+        return target;
+    }
+    if (typeof target === "object" && where(target))
+        Object.assign(target, fields);
+    return target;
 };

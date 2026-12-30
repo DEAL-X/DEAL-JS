@@ -1,0 +1,48 @@
+// Mutation runtime tests: arrays, objects, nested target arrays and File records.
+use /deal/core;
+use /deal/query;
+use /deal/data/file;
+use /deal/data/temporary;
+
+const inserted = [{ id: 1, score: 2 }];
+insert inserted, { id: 2, score: 4 }, { id: 3, score: 6 };
+if (inserted.length !== 3 || inserted[2].id !== 3)
+    throw new Error("INSERT did not append array records.");
+
+const updated = [
+    { id: 1, score: 2, active: false },
+    { id: 2, score: 4, active: false },
+    { id: 3, score: 6, active: false }
+];
+update updated, { active: true } where score > 3;
+if (updated[0].active !== false || updated[1].active !== true || updated[2].active !== true)
+    throw new Error("UPDATE did not target matching independent objects.");
+
+const single = { id: 4, active: false };
+update single, { active: true };
+if (!single.active) throw new Error("UPDATE without WHERE did not update its target.");
+
+const deleted = [{ id: 1, score: 1 }, { id: 2, score: 5 }, { id: 3, score: 8 }];
+delete deleted where score > 3;
+if (deleted.length !== 1 || deleted[0].id !== 1)
+    throw new Error("DELETE did not remove matching targets from the array.");
+if (Object.keys(deleted[0]).length !== 0)
+    throw new Error("DELETE did not delete the matched object's properties.");
+
+const nested = [[{ id: 1 }, { id: 2 }], { id: 3 }];
+delete nested where id > 1;
+if (nested.length !== 1 || nested[0].length !== 1 || nested[0][0].id !== 1)
+    throw new Error("DELETE did not clean nested target arrays.");
+
+const file = new File by Temporary.path(), "utf8";
+file.records = [{ id: 1, score: 1, active: false }, { id: 2, score: 5, active: false }];
+insert file, { id: 3, score: 9, active: false };
+update file, { active: true } where score > 3;
+let records = Array.from(file.records);
+if (records.length !== 3 || records[1].active !== true || records[0].active !== false)
+    throw new Error("INSERT or UPDATE did not persist File records.");
+delete file where score > 5;
+records = Array.from(file.records);
+if (records.length !== 2 || records.some(record => record.score > 5))
+    throw new Error("DELETE did not remove File records.");
+file.delete();

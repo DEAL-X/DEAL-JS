@@ -1575,12 +1575,15 @@ namespace MiMFa.Engine.DEAL.JS
                 return new Node(node.Token.Update(TokenType.IdentifierKeyword), NodeType.DefineStructure);
             switch (node.Token.Value.ToLower())
             {
-                case "insert": // [TODO]
-                    break;
-                case "delete": // [TODO]
-                    break;
-                case "update": // [TODO]
-                    break;
+                case "insert":
+                    node.Token.Update(TokenType.FunctionKeyword, "Insert.insert");
+                    return node.Update(NodeType.CallStructure).Add(AssembleMutationArguments(walker));
+                case "delete":
+                    node.Token.Update(TokenType.FunctionKeyword, "Delete.delete");
+                    return node.Update(NodeType.CallStructure).Add(AssembleMutationArguments(walker));
+                case "update":
+                    node.Token.Update(TokenType.FunctionKeyword, "Update.update");
+                    return node.Update(NodeType.CallStructure).Add(AssembleMutationArguments(walker));
                 case "select":
                     if (next == null) return new Node();
                     if (next.Is(TokenType.Keyword) && Engine.GetFunctionCommand("Select", next.Token.Value.ToLowerInvariant()) != null)
@@ -1731,6 +1734,63 @@ namespace MiMFa.Engine.DEAL.JS
             AddArgument(hasFrom ? NormalCompactAssembleNode(walker) : null);
             return Engine.CreatePackNode(arguments.ToArray());
         }
+        private Node AssembleWherePredicate(NodeWalker walker)
+        {
+            MoveToStartProcedure(ref walker);
+            var conditions = TrimmedSequenceAssembleNode(walker);
+            var argument = Engine.CreateNode(MainArgumentName, TokenType.IdentifierKeyword);
+            if (conditions.Is(NodeType.Append))
+                return Engine.CreateCallableNode(argument.Clone().Add(conditions));
+
+            Node qualifyCondition(Node key, string prefix)
+            {
+                if (key == null || key.IsEmpty())
+                    return Engine.CreateNode(prefix, TokenType.IdentifierKeyword);
+                if (key.Is(TokenType.IdentifierKeyword) && !key.Is("this", "self", "parent", prefix))
+                    key.Update(prefix + "." + key.Value);
+                if (key.Count > 0)
+                    for (int i = 0; i < key.Count; i++)
+                        key.Children[i] = qualifyCondition(key.Children[i], prefix);
+                return key;
+            }
+            return Engine.CreateCallableNode(qualifyCondition(conditions, argument.Token.Value));
+        }
+
+        private Node AssembleMutationArguments(NodeWalker walker)
+        {
+            var arguments = new List<Node>();
+            while (!walker.IsEnded)
+            {
+                var next = walker.ProcedureFront;
+                if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
+                    break;
+                if (next.Is("where"))
+                {
+                    walker.WalkProcedure();
+                    arguments.Add(AssembleWherePredicate(walker));
+                    break;
+                }
+                if (Engine.IsDelimiters(next))
+                {
+                    walker.WalkProcedure();
+                    continue;
+                }
+                var argument = AssembleNode(walker);
+                if (argument != null && !argument.IsEmpty())
+                    arguments.Add(argument);
+                next = walker.ProcedureFront;
+                if (next?.Is("where") == true)
+                    continue;
+                if (next != null && Engine.IsDelimiters(next))
+                {
+                    walker.WalkProcedure();
+                    continue;
+                }
+                break;
+            }
+            return Engine.CreatePackNode(arguments.ToArray());
+        }
+
         private Node PrepareSelectArguments(Node arguments)
         {
             if (arguments == null) return arguments;
@@ -1831,23 +1891,7 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] where a is 1
                     // Example: [7,5,1,3,6,5,9,1] where > 5
                     case "where":
-                        MoveToStartProcedure(ref walker);
-                        var wconds = TrimmedSequenceAssembleNode(walker);
-                        var arg = Engine.CreateNode(MainArgumentName, TokenType.IdentifierKeyword);
-                        if (wconds.Is(NodeType.Append))
-                            return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(arg.Clone().Add(wconds)));
-                        Node wTokenAccess(Node key, string prefix)
-                        {
-                            if (key == null || key.IsEmpty()) return Engine.CreateNode(prefix, TokenType.IdentifierKeyword);
-                            if (key.Is(TokenType.IdentifierKeyword) && !key.Is("this", "self", "parent", prefix))
-                                key.Update($"{prefix}.{key.Value}");
-                            if (key.Count > 0)
-                                for (int i = 0; i < key.Count; i++)
-                                    key.Children[i] = wTokenAccess(key.Children[i], prefix);
-                            return key;
-                        }
-
-                        return Engine.CreateCallFunctionNode($"{dot}filter", Engine.CreateCallableNode(wTokenAccess(wconds, arg.Token.Value)));
+                        return Engine.CreateCallFunctionNode(`${dot}filter`, AssembleWherePredicate(walker));
                     // Example: [7,5,1,3,6,5,9,1] distinct
                     // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
                     case "distinct":

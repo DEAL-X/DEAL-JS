@@ -317,35 +317,35 @@ namespace MiMFa.Engine.DEAL.JS
            
             return base.ParseSymbolToken(token, walker);
         }
+        private bool HasMutationWhereClause(TokenWalker walker)
+        {
+            // Inspect the grammatical procedure instead of testing only the next token.
+            for (int offset = 0; ; offset++)
+            {
+                var next = walker.PeekProcedure(offset);
+                if (next == null) return false;
+                if (next.Is(TokenType.Suffix) && next.Is("where")) return true;
+                if (next.Is(TokenType.End, TokenType.TerminatorSymbol) || next.Is(";")) return false;
+                if (offset > 0 && next.Is(TokenType.Start)) return false;
+            }
+        }
+
         protected override IEnumerable<Node> ParseStartToken(Token token, TokenWalker walker)
         {
             switch (token.Value.ToLower())
             {
                 case "delete":
-                    // "delete" has two distinct roles:
-                    // 1. JavaScript's unary delete operator: delete object[key]
-                    // 2. DEAL's collection instruction: delete all/one/any/by ...
-                    // Keep the native operator as a prefix node. Treating it as a
-                    // statement lets the assembler mistake its operand for a member
-                    // of the word "delete" (for example, delete.this.current).
-                    if (walker.Front?.Is(",", "by", "all", "one", "any") == true)
-                    {
+                    // A structural WHERE suffix identifies DEAL DELETE.
+                    // Without WHERE, keep JavaScript's unary delete operator.
+                    if (HasMutationWhereClause(walker))
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
-                        yield break;
+                    else
+                    {
+                        token.Update(TokenType.Keyword);
+                        yield return new Node(token, NodeType.Prepend | NodeType.Line);
                     }
-                    token.Update(TokenType.Keyword);
-                    yield return new Node(token, NodeType.Prepend | NodeType.Line);
                     yield break;
                 case "insert":
-                    if (walker.Front?.Is(",", "in", "by", "all", "one", "any") == true)
-                    {
-                        yield return new Node(token, NodeType.Prepend | NodeType.Line);
-                        yield break;
-                    }
-                    token.Update(TokenType.Keyword);
-                    foreach (var node in base.ParseKeywordToken(token, walker))
-                        yield return node;
-                    yield break;
                 case "update":
                 case "select":
                 case "collect":
