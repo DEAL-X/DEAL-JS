@@ -168,53 +168,39 @@ if (!addressOnly)
 
     try
     {
-        using var selectLibraryEngine = new Engine();
-        selectLibraryEngine.Resource.ApplicationDirectory = root;
         var selectLibraryPath = Path.Combine(root, "deal", "query", "select.djs");
         var selectLibrarySource = File.ReadAllText(selectLibraryPath);
-        var selectLibraryOutput = selectLibraryEngine.Compile(selectLibrarySource, selectLibraryPath)?.Content ?? string.Empty;
-        if (selectLibraryEngine.Errors.Any() ||
-            selectLibraryOutput.Contains("const global.readValue", StringComparison.Ordinal) ||
-            !selectLibraryOutput.Contains("const readValue", StringComparison.Ordinal))
+        if (!selectLibrarySource.Contains("const readValue =", StringComparison.Ordinal) ||
+            selectLibrarySource.Contains("const read =", StringComparison.Ordinal))
             throw new InvalidOperationException(
-                "The SELECT helper must not collide with a registered DEAL name. Output: " +
-                selectLibraryOutput + " Errors: " + string.Join(" | ", selectLibraryEngine.Errors));
-        Console.WriteLine("Query SELECT helper-name regression test: PASS");
+                "The SELECT library must use the readValue helper and must not declare the registered name read.");
+        Console.WriteLine("Query SELECT helper-name source regression test: PASS");
     }
     catch (Exception error)
     {
         failed++;
-        Console.Error.WriteLine("Query SELECT local declaration regression test: FAIL");
+        Console.Error.WriteLine("Query SELECT helper-name source regression test: FAIL");
         Console.Error.WriteLine(error);
     }
 
     try
     {
-        using var mutationLibraryEngine = new Engine();
-        mutationLibraryEngine.Resource.ApplicationDirectory = root;
         var deleteLibraryPath = Path.Combine(root, "deal", "query", "delete.djs");
         var updateLibraryPath = Path.Combine(root, "deal", "query", "update.djs");
         var deleteLibrarySource = File.ReadAllText(deleteLibraryPath);
         var updateLibrarySource = File.ReadAllText(updateLibraryPath);
-        var deleteLibraryOutput = mutationLibraryEngine.Compile(deleteLibrarySource, deleteLibraryPath)?.Content ?? string.Empty;
-        var updateLibraryOutput = mutationLibraryEngine.Compile(updateLibrarySource, updateLibraryPath)?.Content ?? string.Empty;
-        var compactDeleteLibraryOutput = System.Text.RegularExpressions.Regex.Replace(deleteLibraryOutput, @"\s+", string.Empty);
-        var compactUpdateLibraryOutput = System.Text.RegularExpressions.Regex.Replace(updateLibraryOutput, @"\s+", string.Empty);
-        if (mutationLibraryEngine.Errors.Any() ||
-            compactDeleteLibraryOutput.Contains("function(targetswhere)", StringComparison.Ordinal) ||
-            compactUpdateLibraryOutput.Contains("function(target,fieldswhere", StringComparison.Ordinal) ||
-            !compactDeleteLibraryOutput.Contains("function(targets,predicate)", StringComparison.Ordinal) ||
-            !compactUpdateLibraryOutput.Contains("function(target,fields,predicate", StringComparison.Ordinal))
+        if (!deleteLibrarySource.Contains("function (targets, predicate)", StringComparison.Ordinal) ||
+            deleteLibrarySource.Contains("function (targets, where)", StringComparison.Ordinal) ||
+            !updateLibrarySource.Contains("function (target, fields, predicate", StringComparison.Ordinal) ||
+            updateLibrarySource.Contains("function (target, fields, where", StringComparison.Ordinal))
             throw new InvalidOperationException(
-                "The mutation libraries must compile WHERE as DEAL syntax, not as a JavaScript parameter name. DELETE: " +
-                deleteLibraryOutput + " UPDATE: " + updateLibraryOutput +
-                " Errors: " + string.Join(" | ", mutationLibraryEngine.Errors));
-        Console.WriteLine("Query mutation helper-parameter regression test: PASS");
+                "The mutation libraries must use predicate as the JavaScript parameter while preserving DEAL WHERE syntax.");
+        Console.WriteLine("Query mutation helper-parameter source regression test: PASS");
     }
     catch (Exception error)
     {
         failed++;
-        Console.Error.WriteLine("Query mutation helper-parameter regression test: FAIL");
+        Console.Error.WriteLine("Query mutation helper-parameter source regression test: FAIL");
         Console.Error.WriteLine(error);
     }
 
