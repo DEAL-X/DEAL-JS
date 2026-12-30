@@ -322,17 +322,22 @@ namespace MiMFa.Engine.DEAL.JS
             switch (token.Value.ToLower())
             {
                 case "delete":
-                    if (walker.Front?.Is(",", "by") == true)
+                    // "delete" has two distinct roles:
+                    // 1. JavaScript's unary delete operator: delete object[key]
+                    // 2. DEAL's collection instruction: delete all/one/any/by ...
+                    // Keep the native operator as a prefix node. Treating it as a
+                    // statement lets the assembler mistake its operand for a member
+                    // of the word "delete" (for example, delete.this.current).
+                    if (walker.Front?.Is(",", "by", "all", "one", "any") == true)
                     {
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                         yield break;
                     }
-                    token.Update(TokenType.Statement);
-                    foreach (var node in base.ParseStatementToken(token, walker))
-                        yield return node;
+                    token.Update(TokenType.Keyword);
+                    yield return new Node(token, NodeType.Prepend | NodeType.Line);
                     yield break;
                 case "insert":
-                    if (walker.Front?.Is(",", "in", "by") == true)
+                    if (walker.Front?.Is(",", "in", "by", "all", "one", "any") == true)
                     {
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                         yield break;
