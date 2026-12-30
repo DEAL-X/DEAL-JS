@@ -341,8 +341,9 @@ namespace MiMFa.Engine.DEAL.JS
                         yield return new Node(token, NodeType.Prepend | NodeType.Line);
                     else
                     {
-                        token.Update(TokenType.Keyword);
-                        yield return new Node(token, NodeType.Prepend | NodeType.Line);
+                        // Keep DELETE as a prefix operator token, not a keyword
+                        // that the assembler may interpret as a namespace receiver.
+                        yield return new Node(token.Clone(TokenType.Symbol, "delete"), NodeType.Prepend | NodeType.Line);
                     }
                     yield break;
                 case "insert":
