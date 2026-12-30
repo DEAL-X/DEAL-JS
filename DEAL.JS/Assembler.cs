@@ -1792,37 +1792,43 @@ namespace MiMFa.Engine.DEAL.JS
                 hasArgument = true;
             }
 
-            while (!walker.IsEnded)
+            // Keep this context active throughout recursive assembly. CompactAssembleNodes
+            // may consume a suffix after the first argument's AssembleNode call returns.
+            var previousMutationArguments = IsMutationArguments;
+            IsMutationArguments = true;
+            try
             {
-                var next = walker.ProcedureFront;
-                if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
+                while (!walker.IsEnded)
+                {
+                    var next = walker.ProcedureFront;
+                    if (next == null || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
+                        break;
+                    if (next.Is("where"))
+                    {
+                        walker.WalkProcedure();
+                        AddArgument(AssembleWherePredicate(walker));
+                        break;
+                    }
+                    if (Engine.IsDelimiters(next))
+                    {
+                        walker.WalkProcedure();
+                        continue;
+                    }
+                    AddArgument(AssembleNode(walker));
+                    next = walker.ProcedureFront;
+                    if (next?.Is("where") == true)
+                        continue;
+                    if (next != null && Engine.IsDelimiters(next))
+                    {
+                        walker.WalkProcedure();
+                        continue;
+                    }
                     break;
-                if (next.Is("where"))
-                {
-                    walker.WalkProcedure();
-                    AddArgument(AssembleWherePredicate(walker));
-                    break;
                 }
-                if (Engine.IsDelimiters(next))
-                {
-                    walker.WalkProcedure();
-                    continue;
-                }
-                var previousMutationArguments = IsMutationArguments;
-                Node mutationArgument;
-                IsMutationArguments = true;
-                try { mutationArgument = AssembleNode(walker); }
-                finally { IsMutationArguments = previousMutationArguments; }
-                AddArgument(mutationArgument);
-                next = walker.ProcedureFront;
-                if (next?.Is("where") == true)
-                    continue;
-                if (next != null && Engine.IsDelimiters(next))
-                {
-                    walker.WalkProcedure();
-                    continue;
-                }
-                break;
+            }
+            finally
+            {
+                IsMutationArguments = previousMutationArguments;
             }
             return Engine.CreatePackNode(arguments.ToArray());
         }
@@ -1933,6 +1939,8 @@ namespace MiMFa.Engine.DEAL.JS
                             walker.MoveProcedure(-1);
                             return new Node();
                         }
+                        if (NodesStack.Any(parent => parent?.Is("function") == true))
+                            return node;
                         return Engine.CreateCallFunctionNode($"{dot}filter", AssembleWherePredicate(walker));
                     // Example: [7,5,1,3,6,5,9,1] distinct
                     // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
