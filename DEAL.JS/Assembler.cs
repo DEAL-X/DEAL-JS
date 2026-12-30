@@ -833,6 +833,25 @@ namespace MiMFa.Engine.DEAL.JS
                          NormalSectionAssembleNode(MoveToStartProcedure(ref walker))
                      );
 
+                case "var":
+                case "let":
+                case "const":
+                    // JavaScript lexical declarations are local bindings. Register
+                    // them explicitly so they shadow same-named private namespace
+                    // symbols without being rewritten to this.<name>.
+                    var variableDeclaration = CompactAssembleNode(walker);
+                    void registerLocalIdentifiers(Node current)
+                    {
+                        if (current == null) return;
+                        if (current.Count > 0)
+                            foreach (var child in current.Children)
+                                registerLocalIdentifiers(child);
+                        else if (current.Is(TokenType.Keyword))
+                            Engine.SetLocalKeyword(current);
+                    }
+                    registerLocalIdentifiers(variableDeclaration.ForceFirst);
+                    return node.Add(variableDeclaration);
+
                 case "consider":
                     string ntype = "";
                     if (next?.Is("const", "constant") == true)
