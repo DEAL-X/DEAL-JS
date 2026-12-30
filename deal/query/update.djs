@@ -19,8 +19,8 @@ command #Update.update = function (target, fields, where = null) {
         for (const item of target) {
             if (Array.isArray(item) || item != null && typeof item.record === "function")
                 Update.update(item, fields, where);
-            else if (where(item))
-                Update.update(item, fields, where);
+            else if (item != null && typeof item === "object" && where(item))
+                Object.assign(item, fields);
         }
         return target;
     }
