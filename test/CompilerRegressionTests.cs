@@ -172,17 +172,41 @@ if (!addressOnly)
         selectLibraryEngine.Resource.ApplicationDirectory = root;
         var selectLibraryOutput = selectLibraryEngine.Compile("use /deal/query/select;", null)?.Content ?? string.Empty;
         if (selectLibraryEngine.Errors.Any() ||
-            selectLibraryOutput.Contains("const global.read", StringComparison.Ordinal) ||
-            !selectLibraryOutput.Contains("const read", StringComparison.Ordinal))
+            selectLibraryOutput.Contains("const global.readValue", StringComparison.Ordinal) ||
+            !selectLibraryOutput.Contains("const readValue", StringComparison.Ordinal))
             throw new InvalidOperationException(
-                "Local JavaScript declarations must not be rewritten as registered DEAL commands. Output: " +
+                "The SELECT helper must not collide with a registered DEAL name. Output: " +
                 selectLibraryOutput + " Errors: " + string.Join(" | ", selectLibraryEngine.Errors));
-        Console.WriteLine("Query SELECT local declaration regression test: PASS");
+        Console.WriteLine("Query SELECT helper-name regression test: PASS");
     }
     catch (Exception error)
     {
         failed++;
         Console.Error.WriteLine("Query SELECT local declaration regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
+    try
+    {
+        using var mutationLibraryEngine = new Engine();
+        mutationLibraryEngine.Resource.ApplicationDirectory = root;
+        var deleteLibraryOutput = mutationLibraryEngine.Compile("use /deal/query/delete;", null)?.Content ?? string.Empty;
+        var updateLibraryOutput = mutationLibraryEngine.Compile("use /deal/query/update;", null)?.Content ?? string.Empty;
+        if (mutationLibraryEngine.Errors.Any() ||
+            deleteLibraryOutput.Contains("function (targets where)", StringComparison.Ordinal) ||
+            updateLibraryOutput.Contains("function (target, fields where", StringComparison.Ordinal) ||
+            !deleteLibraryOutput.Contains("function (targets, predicate)", StringComparison.Ordinal) ||
+            !updateLibraryOutput.Contains("function (target, fields, predicate", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "The mutation libraries must compile WHERE as DEAL syntax, not as a JavaScript parameter name. DELETE: " +
+                deleteLibraryOutput + " UPDATE: " + updateLibraryOutput +
+                " Errors: " + string.Join(" | ", mutationLibraryEngine.Errors));
+        Console.WriteLine("Query mutation helper-parameter regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("Query mutation helper-parameter regression test: FAIL");
         Console.Error.WriteLine(error);
     }
 
