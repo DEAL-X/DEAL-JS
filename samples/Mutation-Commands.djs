@@ -4,7 +4,7 @@ use /deal/query;
 use /deal/data/file;
 use /deal/data/temporary;
 
-const people = [
+consider people be [
     { id: 1, name: "Ada", score: 2, active: false },
     { id: 2, name: "Grace", score: 5, active: false },
     { id: 3, name: "Katherine", score: 8, active: false }
@@ -18,22 +18,22 @@ delete by people where score < 3;
 if (people.length !== 3 || people.some(person => !person.active || !person.reviewed))
     throw new Error("Array INSERT/UPDATE/DELETE did not produce the expected targets.");
 
-const settings = { mode: "draft", retries: 2 };
+consider settings be { mode: "draft", retries: 2 };
 update by settings, { mode: "published" } where retries > 1;
 if (settings.mode !== "published")
     throw new Error("UPDATE did not change an individual object.");
 
-const removable = { id: 5, enabled: false };
-const deletedTarget = Delete.delete(removable, item => item.id === 5);
+consider removable be { id: 5, enabled: false };
+consider deletedTarget be Delete.delete(removable, item => item.id === 5);
 if (deletedTarget !== undefined || Object.keys(removable).length !== 0)
     throw new Error("DEAL DELETE did not signal the deleted object with undefined.");
 
-const nested = [[{ id: 6 }, { id: 7 }], [{ id: 8 }]];
+consider nested be [[{ id: 6 }, { id: 7 }], [{ id: 8 }]];
 delete nested where id > 5;
 if (nested.length !== 0)
     throw new Error("DELETE did not remove empty nested target arrays.");
 
-const file = new File by Temporary.path("DEAL-Mutation-Sample-" + Date.now() + ".jsonl"), "utf8";
+consider file be new File by Temporary.path("DEAL-Mutation-Sample-" + Date.now() + ".jsonl"), "utf8";
 try {
     file.records = [
         { id: 1, score: 1, active: false },
@@ -50,7 +50,7 @@ try {
     file.delete();
 }
 
-const nativeObject = { obsolete: true };
+consider nativeObject be { obsolete: true };
 delete nativeObject.obsolete;
 if ("obsolete" in nativeObject)
     throw new Error("Native JavaScript DELETE semantics were not preserved.");

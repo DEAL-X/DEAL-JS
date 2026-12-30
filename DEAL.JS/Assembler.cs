@@ -1763,6 +1763,16 @@ namespace MiMFa.Engine.DEAL.JS
         private Node AssembleMutationArguments(NodeWalker walker)
         {
             var arguments = new List<Node>();
+            bool hasArgument = false;
+            void AddArgument(Node argument)
+            {
+                if (argument == null || argument.IsEmpty()) return;
+                if (hasArgument)
+                    arguments.Add(Engine.CreateNode(",", NodeType.Depend, TokenType.DelimiterSymbol));
+                arguments.Add(argument);
+                hasArgument = true;
+            }
+
             while (!walker.IsEnded)
             {
                 var next = walker.ProcedureFront;
@@ -1771,7 +1781,7 @@ namespace MiMFa.Engine.DEAL.JS
                 if (next.Is("where"))
                 {
                     walker.WalkProcedure();
-                    arguments.Add(AssembleWherePredicate(walker));
+                    AddArgument(AssembleWherePredicate(walker));
                     break;
                 }
                 if (Engine.IsDelimiters(next))
@@ -1779,9 +1789,7 @@ namespace MiMFa.Engine.DEAL.JS
                     walker.WalkProcedure();
                     continue;
                 }
-                var argument = AssembleNode(walker);
-                if (argument != null && !argument.IsEmpty())
-                    arguments.Add(argument);
+                AddArgument(AssembleNode(walker));
                 next = walker.ProcedureFront;
                 if (next?.Is("where") == true)
                     continue;

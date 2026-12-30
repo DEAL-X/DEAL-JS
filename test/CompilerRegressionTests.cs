@@ -174,7 +174,7 @@ if (!addressOnly)
             use /deal/query/insert;
             use /deal/query/update;
             use /deal/query/delete;
-            const targets = [{ score: 1 }, { score: 3 }];
+            consider targets be [{ score: 1 }, { score: 3 }];
             insert by targets, { score: 5 };
             update targets, { active: true };
             update by targets, { selected: true } where score > 2;
@@ -184,18 +184,27 @@ if (!addressOnly)
         var compactMutationOutput = System.Text.RegularExpressions.Regex.Replace(mutationOutput, @"\s+", string.Empty);
         var requiredMutationCalls = new[]
         {
-            "Insert.insert(targets,",
-            "Update.update(targets,",
-            "Delete.delete(targets,"
+            @"Insert\.insert\(this\.targets,",
+            @"Update\.update\(this\.targets,",
+            @"Delete\.delete\(this\.targets,"
         };
         var missingMutationCalls = requiredMutationCalls.Where(value =>
-            !compactMutationOutput.Contains(value, StringComparison.Ordinal)).ToArray();
+            !System.Text.RegularExpressions.Regex.IsMatch(compactMutationOutput, value)).ToArray();
         if (mutationEngine.Errors.Any() || missingMutationCalls.Length > 0)
             throw new InvalidOperationException(
                 "DEAL mutation instructions or the optional BY target separator were not assembled into their runtime calls. Missing: " +
                 string.Join(" | ", missingMutationCalls) + " Output: " + mutationOutput +
                 " Errors: " + string.Join(" | ", mutationEngine.Errors));
-        Console.WriteLine("DEAL mutation instruction compilation regression test: PASS");
+
+        using var mutationSampleEngine = new Engine();
+        mutationSampleEngine.Resource.ApplicationDirectory = root;
+        var mutationSamplePath = Path.Combine(root, "samples", "Mutation-Commands.djs");
+        var mutationSampleOutput = mutationSampleEngine.Compile(File.ReadAllText(mutationSamplePath), mutationSamplePath)?.Content ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(mutationSampleOutput) || mutationSampleEngine.Errors.Any())
+            throw new InvalidOperationException(
+                "The standalone mutation sample did not compile. Output: " + mutationSampleOutput +
+                " Errors: " + string.Join(" | ", mutationSampleEngine.Errors));
+        Console.WriteLine("DEAL mutation instruction and sample compilation regression test: PASS");
     }
     catch (Exception error)
     {
