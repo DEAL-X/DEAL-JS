@@ -251,7 +251,7 @@ command Select.select = function () {
         return [["0", value]];
     };
 
-    const read = (record, key) => {
+    const readValue = (record, key) => {
         if (record == null) return undefined;
         if (Array.isArray(record) || typeof record === "string") {
             const index = Number(key);
@@ -296,7 +296,7 @@ command Select.select = function () {
                 for (const [key, value] of toEntries(record))
                     output[key] = value;
             } else {
-                const value = read(record, field.source);
+                const value = readValue(record, field.source);
                 if (value !== undefined || record != null
                     && Object.prototype.hasOwnProperty.call(Object(record), field.source))
                     output[field.key] = value;
@@ -314,12 +314,12 @@ command Select.select = function () {
             && typeof source[Symbol.iterator] === "function") {
         const records = Array.isArray(source) ? source : Make.array(source);
         if (singleValueProjection)
-            return records.map(record => read(record, fields[0].source));
+            return records.map(record => readValue(record, fields[0].source));
         return records.map(project);
     }
 
     if (singleValueProjection)
-        return [read(source, fields[0].source)];
+        return [readValue(source, fields[0].source)];
 
     return project(source);
 };
