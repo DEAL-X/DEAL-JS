@@ -1891,7 +1891,7 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] where a is 1
                     // Example: [7,5,1,3,6,5,9,1] where > 5
                     case "where":
-                        return Engine.CreateCallFunctionNode(`${dot}filter`, AssembleWherePredicate(walker));
+                        return Engine.CreateCallFunctionNode($"{dot}filter", AssembleWherePredicate(walker));
                     // Example: [7,5,1,3,6,5,9,1] distinct
                     // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
                     case "distinct":
