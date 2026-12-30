@@ -66,7 +66,7 @@ Use /deal/core;
 Use /deal/query;
 Use /deal/data/file;
 
-const people = [
+Consider people be [
     { Name: "Ada", Age: 37, Active: false },
     { Name: "Grace", Age: 40, Active: false }
 ];

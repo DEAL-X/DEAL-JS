@@ -33,12 +33,12 @@ if (Object.keys(deleted[0]).length !== 2)
     throw new Error("DELETE changed an unmatched object.");
 
 consider direct be { id: 4, score: 9 };
-const directResult = Delete.delete(direct, item => item.score > 3);
+consider directResult be Delete.delete(direct, item => item.score > 3);
 if (directResult !== undefined || Object.keys(direct).length !== 0)
     throw new Error("DELETE did not clear a matched individual object.");
 
 consider allRemoved be [{ id: 5 }, { id: 6 }];
-const allRemovedResult = Delete.delete(allRemoved, () => true);
+consider allRemovedResult be Delete.delete(allRemoved, () => true);
 if (allRemovedResult !== undefined || allRemoved.length !== 0)
     throw new Error("DELETE did not return undefined for an emptied target collection.");
 
@@ -61,7 +61,7 @@ consider file be new File by Temporary.path(), "utf8";
 file.records = [{ id: 1, score: 1, active: false }, { id: 2, score: 5, active: false }];
 insert file, { id: 3, score: 9, active: false };
 update by file, { active: true } where score > 3;
-let records = Array.from(file.records);
+consider records be Array.from(file.records);
 if (records.length !== 3 || records[1].active !== true || records[0].active !== false)
     throw new Error("INSERT or UPDATE did not persist File records.");
 delete by file where score > 5;

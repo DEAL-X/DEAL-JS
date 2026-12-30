@@ -43,7 +43,7 @@ try {
     update by file, { active: true } where score > 2;
     delete by file where score > 5;
 
-    const records = Array.from(file.records);
+    consider records be Array.from(file.records);
     if (records.length !== 2 || records[0].active || !records[1].active)
         throw new Error("File record mutations were not persisted.");
 } finally {
