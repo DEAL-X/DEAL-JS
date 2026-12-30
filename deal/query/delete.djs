@@ -35,7 +35,7 @@ command Delete.delete = function (targets, predicate) {
     if (arguments.length === 2) return remove(targets);
     const collection = Array.from(arguments).slice(0, -1);
     for (let index = collection.length - 1; index >= 0; index--)
-        if (Delete.delete(collection[index], where) === undefined)
+        if (Delete.delete(collection[index], predicate) === undefined)
             collection.splice(index, 1);
     return collection.length ? collection : undefined;
 };
