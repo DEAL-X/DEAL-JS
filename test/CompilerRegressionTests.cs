@@ -167,6 +167,40 @@ if (!addressOnly)
 
     try
     {
+        using var mutationEngine = new Engine();
+        mutationEngine.Resource.ApplicationDirectory = root;
+        const string mutationSource = @"
+            use /deal/core;
+            use /deal/query/insert;
+            use /deal/query/update;
+            use /deal/query/delete;
+            const targets = [{ score: 1 }, { score: 3 }];
+            insert targets, { score: 5 };
+            update targets, { active: true };
+            update targets, { selected: true } where score > 2;
+            delete targets where score > 4;
+        ";
+        var mutationOutput = mutationEngine.Compile(mutationSource, null)?.Content ?? string.Empty;
+        var compactMutationOutput = System.Text.RegularExpressions.Regex.Replace(mutationOutput, @"\s+", string.Empty);
+        var requiredMutationCalls = new[] { "Insert.insert(", "Update.update(", "Delete.delete(" };
+        var missingMutationCalls = requiredMutationCalls.Where(value =>
+            !compactMutationOutput.Contains(value, StringComparison.Ordinal)).ToArray();
+        if (mutationEngine.Errors.Any() || missingMutationCalls.Length > 0)
+            throw new InvalidOperationException(
+                "DEAL mutation instructions were not assembled into their runtime calls. Missing: " +
+                string.Join(" | ", missingMutationCalls) + " Output: " + mutationOutput +
+                " Errors: " + string.Join(" | ", mutationEngine.Errors));
+        Console.WriteLine("DEAL mutation instruction compilation regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("DEAL mutation instruction compilation regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
+    try
+    {
         using var visibilityEngine = new Engine();
         const string accessibilitySource = @"
             command defaultCMD_1(value = 0) => value + 1;
