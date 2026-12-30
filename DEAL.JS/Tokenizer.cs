@@ -308,7 +308,7 @@ namespace MiMFa.Engine.DEAL.JS
                     if (current == "@")
                         if (next == "\"" || next == "'" || next == "`") // Is an unescaped string
                             return TokenizeString(walker, location, true);
-                        else if (Regex.IsMatch(next, @"\w", RegexOptions.CultureInvariant)) // Is a pute and unchanged word
+                        else if (Regex.IsMatch(next, @"\w", RegexOptions.CultureInvariant)) // Is a pure and unchanged word
                         {
                             walker.Walk();
                             return GetAcceptedToken(TokenType.UndefinedData, string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"\w"))), location);
