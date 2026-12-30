@@ -1579,6 +1579,10 @@ namespace MiMFa.Engine.DEAL.JS
                     node.Token.Update(TokenType.FunctionKeyword, "Insert.insert");
                     return node.Update(NodeType.CallStructure).Add(AssembleMutationArguments(walker));
                 case "delete":
+                    // The parser marks native JavaScript DELETE as Keyword;
+                    // only a Start token is the DEAL mutation instruction.
+                    if (node.Token.Is(TokenType.Keyword))
+                        return base.AssembleStartNode(node, walker);
                     node.Token.Update(TokenType.FunctionKeyword, "Delete.delete");
                     return node.Update(NodeType.CallStructure).Add(AssembleMutationArguments(walker));
                 case "update":
