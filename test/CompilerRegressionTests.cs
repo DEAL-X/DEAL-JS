@@ -192,11 +192,13 @@ if (!addressOnly)
         mutationLibraryEngine.Resource.ApplicationDirectory = root;
         var deleteLibraryOutput = mutationLibraryEngine.Compile("use /deal/query/delete;", null)?.Content ?? string.Empty;
         var updateLibraryOutput = mutationLibraryEngine.Compile("use /deal/query/update;", null)?.Content ?? string.Empty;
+        var compactDeleteLibraryOutput = System.Text.RegularExpressions.Regex.Replace(deleteLibraryOutput, @"\s+", string.Empty);
+        var compactUpdateLibraryOutput = System.Text.RegularExpressions.Regex.Replace(updateLibraryOutput, @"\s+", string.Empty);
         if (mutationLibraryEngine.Errors.Any() ||
-            deleteLibraryOutput.Contains("function (targets where)", StringComparison.Ordinal) ||
-            updateLibraryOutput.Contains("function (target, fields where", StringComparison.Ordinal) ||
-            !deleteLibraryOutput.Contains("function (targets, predicate)", StringComparison.Ordinal) ||
-            !updateLibraryOutput.Contains("function (target, fields, predicate", StringComparison.Ordinal))
+            compactDeleteLibraryOutput.Contains("function(targetswhere)", StringComparison.Ordinal) ||
+            compactUpdateLibraryOutput.Contains("function(target,fieldswhere", StringComparison.Ordinal) ||
+            !compactDeleteLibraryOutput.Contains("function(targets,predicate)", StringComparison.Ordinal) ||
+            !compactUpdateLibraryOutput.Contains("function(target,fields,predicate", StringComparison.Ordinal))
             throw new InvalidOperationException(
                 "The mutation libraries must compile WHERE as DEAL syntax, not as a JavaScript parameter name. DELETE: " +
                 deleteLibraryOutput + " UPDATE: " + updateLibraryOutput +
