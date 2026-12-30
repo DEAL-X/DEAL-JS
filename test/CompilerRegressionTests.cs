@@ -168,6 +168,26 @@ if (!addressOnly)
 
     try
     {
+        using var selectLibraryEngine = new Engine();
+        selectLibraryEngine.Resource.ApplicationDirectory = root;
+        var selectLibraryOutput = selectLibraryEngine.Compile("use /deal/query/select;", null)?.Content ?? string.Empty;
+        if (selectLibraryEngine.Errors.Any() ||
+            selectLibraryOutput.Contains("const global.read", StringComparison.Ordinal) ||
+            !selectLibraryOutput.Contains("const read", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Local JavaScript declarations must not be rewritten as registered DEAL commands. Output: " +
+                selectLibraryOutput + " Errors: " + string.Join(" | ", selectLibraryEngine.Errors));
+        Console.WriteLine("Query SELECT local declaration regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("Query SELECT local declaration regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
+    try
+    {
         using var mutationEngine = new Engine();
         mutationEngine.Resource.ApplicationDirectory = root;
         const string mutationSource = @"
@@ -193,7 +213,9 @@ if (!addressOnly)
             !System.Text.RegularExpressions.Regex.IsMatch(compactMutationOutput, value)).ToArray();
         var malformedMutationWhere = compactMutationOutput.Contains("targets.filter(", StringComparison.Ordinal)
             || compactMutationOutput.Contains("fieldswhere", StringComparison.Ordinal)
-            || compactMutationOutput.Contains("targetswhere", StringComparison.Ordinal);
+            || compactMutationOutput.Contains("targetswhere", StringComparison.Ordinal)
+            || compactMutationOutput.Contains("function(target,fieldswhere", StringComparison.Ordinal)
+            || compactMutationOutput.Contains("function(targets.filter", StringComparison.Ordinal);
         if (mutationEngine.Errors.Any() || missingMutationCalls.Length > 0 || malformedMutationWhere)
             throw new InvalidOperationException(
                 "DEAL mutation instructions or the optional BY target separator were not assembled into their runtime calls. Missing: " +
