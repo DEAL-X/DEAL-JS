@@ -305,8 +305,14 @@ namespace MiMFa.Engine.DEAL.JS
                         return TokenizePath(walker, location);
 
                     var next = walker.Peek(1);
-                    if (current == "@" && (next == "\"" || next == "'" || next == "`"))
-                        return TokenizeString(walker, location, true);
+                    if (current == "@")
+                        if (next == "\"" || next == "'" || next == "`") // Is an unescaped string
+                            return TokenizeString(walker, location, true);
+                        else if (Regex.IsMatch(next, @"\w", RegexOptions.CultureInvariant)) // Is a pute and unchanged word
+                        {
+                            walker.Walk();
+                            return GetAcceptedToken(TokenType.UndefinedData, string.Concat(walker.WalkWhile(ch => Regex.IsMatch(ch, @"\w"))), location);
+                        }
                     if (current == "`" && next == "`" && walker.Peek(2) == "`")
                     {
                         int sind = walker.Index;
