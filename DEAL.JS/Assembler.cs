@@ -13,6 +13,7 @@ namespace MiMFa.Engine.DEAL.JS
 
         public int LastIndex { get; set; } = -1;
         private bool IsSelectProjection { get; set; }
+        private bool IsMutationArguments { get; set; }
         private int ByArgumentSwitch { get; set; }
         private AccessType? CurrentAccessibility { get; set; }
         private bool IsNamespaceBodyNext { get; set; }
@@ -388,6 +389,22 @@ namespace MiMFa.Engine.DEAL.JS
                 case "private":
                 case "protected":
                 case "public":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static bool IsJavaScriptOperator(string value)
+        {
+            switch (value)
+            {
+                case "&&": case "||": case "??":
+                case "==": case "===": case "!=": case "!==":
+                case "<": case ">": case "<=": case ">=":
+                case "+": case "-": case "*": case "/": case "%": case "**":
+                case "&": case "|": case "^": case "<<": case ">>": case ">>>":
+                case "in": case "instanceof":
                     return true;
                 default:
                     return false;
@@ -978,6 +995,7 @@ namespace MiMFa.Engine.DEAL.JS
             }
             else if (
                 (Engine.IsAcceptors(before) || Engine.IsDelimiters(before)) &&
+                !IsJavaScriptOperator(node.Token.Value) &&
                 !node.Is(BreakSigns) &&
                 (Engine.IsSeparators(next) || Engine.IsComplementors(next) || Engine.IsMediators(next) || Engine.IsFinalizers(next) || Engine.IsOrganizers(next))
             )
@@ -1789,7 +1807,12 @@ namespace MiMFa.Engine.DEAL.JS
                     walker.WalkProcedure();
                     continue;
                 }
-                AddArgument(AssembleNode(walker));
+                var previousMutationArguments = IsMutationArguments;
+                Node mutationArgument;
+                IsMutationArguments = true;
+                try { mutationArgument = AssembleNode(walker); }
+                finally { IsMutationArguments = previousMutationArguments; }
+                AddArgument(mutationArgument);
                 next = walker.ProcedureFront;
                 if (next?.Is("where") == true)
                     continue;
@@ -1903,6 +1926,12 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] where a is 1
                     // Example: [7,5,1,3,6,5,9,1] where > 5
                     case "where":
+                        if (IsMutationArguments && !IsInsideCallArguments(walker) && !Inwrap())
+                        {
+                            // Leave the mutation WHERE clause for AssembleMutationArguments.
+                            walker.MoveProcedure(-1);
+                            return new Node();
+                        }
                         return Engine.CreateCallFunctionNode($"{dot}filter", AssembleWherePredicate(walker));
                     // Example: [7,5,1,3,6,5,9,1] distinct
                     // Example: [{a:2,b:22},{a:1,b:23},{a:1,b:21}] distinct by a, b
