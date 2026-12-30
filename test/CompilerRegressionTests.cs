@@ -170,7 +170,9 @@ if (!addressOnly)
     {
         using var selectLibraryEngine = new Engine();
         selectLibraryEngine.Resource.ApplicationDirectory = root;
-        var selectLibraryOutput = selectLibraryEngine.Compile("use /deal/query/select;", null)?.Content ?? string.Empty;
+        var selectLibraryPath = Path.Combine(root, "deal", "query", "select.djs");
+        var selectLibrarySource = File.ReadAllText(selectLibraryPath);
+        var selectLibraryOutput = selectLibraryEngine.Compile(selectLibrarySource, selectLibraryPath)?.Content ?? string.Empty;
         if (selectLibraryEngine.Errors.Any() ||
             selectLibraryOutput.Contains("const global.readValue", StringComparison.Ordinal) ||
             !selectLibraryOutput.Contains("const readValue", StringComparison.Ordinal))
@@ -190,8 +192,12 @@ if (!addressOnly)
     {
         using var mutationLibraryEngine = new Engine();
         mutationLibraryEngine.Resource.ApplicationDirectory = root;
-        var deleteLibraryOutput = mutationLibraryEngine.Compile("use /deal/query/delete;", null)?.Content ?? string.Empty;
-        var updateLibraryOutput = mutationLibraryEngine.Compile("use /deal/query/update;", null)?.Content ?? string.Empty;
+        var deleteLibraryPath = Path.Combine(root, "deal", "query", "delete.djs");
+        var updateLibraryPath = Path.Combine(root, "deal", "query", "update.djs");
+        var deleteLibrarySource = File.ReadAllText(deleteLibraryPath);
+        var updateLibrarySource = File.ReadAllText(updateLibraryPath);
+        var deleteLibraryOutput = mutationLibraryEngine.Compile(deleteLibrarySource, deleteLibraryPath)?.Content ?? string.Empty;
+        var updateLibraryOutput = mutationLibraryEngine.Compile(updateLibrarySource, updateLibraryPath)?.Content ?? string.Empty;
         var compactDeleteLibraryOutput = System.Text.RegularExpressions.Regex.Replace(deleteLibraryOutput, @"\s+", string.Empty);
         var compactUpdateLibraryOutput = System.Text.RegularExpressions.Regex.Replace(updateLibraryOutput, @"\s+", string.Empty);
         if (mutationLibraryEngine.Errors.Any() ||
