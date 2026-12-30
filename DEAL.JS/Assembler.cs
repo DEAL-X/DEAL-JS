@@ -325,7 +325,8 @@ namespace MiMFa.Engine.DEAL.JS
             bool isFunctionSyntax = token != null &&
                 token.Is(TokenType.FunctionKeyword) &&
                 string.Equals(token.Value, "function", System.StringComparison.OrdinalIgnoreCase);
-            bool isDeclarationName = walker.ProcedureBefore?.Is("function", "command", "def") == true;
+            bool isDeclarationName =
+                walker.ProcedureBefore?.Is("function", "command", "def", "const", "let", "var", "consider") == true;
             if (token != null &&
                 !isFunctionSyntax &&
                 !isDeclarationName &&
@@ -1926,7 +1927,7 @@ namespace MiMFa.Engine.DEAL.JS
                     // Example: [{a:2,b:22,c:230},{a:1,b:23,c:301}, {a:1,b:21, c:130}] where a is 1
                     // Example: [7,5,1,3,6,5,9,1] where > 5
                     case "where":
-                        if (IsMutationArguments && !IsInsideCallArguments(walker) && !Inwrap())
+                        if (IsMutationArguments)
                         {
                             // Leave the mutation WHERE clause for AssembleMutationArguments.
                             walker.MoveProcedure(-1);
