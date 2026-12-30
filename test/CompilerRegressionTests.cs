@@ -83,6 +83,7 @@ if (!addressOnly)
             invocationCount != 6 ||
             !compactPrepositionOutput.Contains("myFile.clear()", StringComparison.Ordinal) ||
             !compactPrepositionOutput.Contains("\"data\".trim()", StringComparison.Ordinal) ||
+            compactPrepositionOutput.Contains(")\"||\"typeof", StringComparison.Ordinal) ||
             !compactPrepositionOutput.Contains("[1,2,3,4,5,6,7,8,9,10]", StringComparison.Ordinal) ||
             !compactPrepositionOutput.Contains("Select.select(\"Name\",people)", StringComparison.Ordinal))
             throw new InvalidOperationException("The BY/ON/TO/FROM/INTO/THAT prepositions did not compile as invocation scopes or ordinary comma separators. Output: " + prepositionOutput + " Errors: " + string.Join(" | ", engine.Errors));
@@ -190,7 +191,10 @@ if (!addressOnly)
         };
         var missingMutationCalls = requiredMutationCalls.Where(value =>
             !System.Text.RegularExpressions.Regex.IsMatch(compactMutationOutput, value)).ToArray();
-        if (mutationEngine.Errors.Any() || missingMutationCalls.Length > 0)
+        var malformedMutationWhere = compactMutationOutput.Contains("targets.filter(", StringComparison.Ordinal)
+            || compactMutationOutput.Contains("fieldswhere", StringComparison.Ordinal)
+            || compactMutationOutput.Contains("targetswhere", StringComparison.Ordinal);
+        if (mutationEngine.Errors.Any() || missingMutationCalls.Length > 0 || malformedMutationWhere)
             throw new InvalidOperationException(
                 "DEAL mutation instructions or the optional BY target separator were not assembled into their runtime calls. Missing: " +
                 string.Join(" | ", missingMutationCalls) + " Output: " + mutationOutput +
