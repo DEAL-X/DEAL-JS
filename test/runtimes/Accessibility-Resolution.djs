@@ -25,3 +25,17 @@ if (cVal !== 41)
     throw new Error("An explicitly qualified global reference was changed.");
 if (dVal !== "X1")
     throw new Error("An unqualified internal reference did not resolve to global.x.");
+
+private records = "private records";
+private values = "private values";
+
+public function localBindings() {
+    let records = [];
+    let values = [];
+    records.push("record");
+    values.push("value");
+    return records.length + values.length;
+}
+
+if (localBindings() !== 2)
+    throw new Error("Local let bindings did not shadow private namespace symbols.");

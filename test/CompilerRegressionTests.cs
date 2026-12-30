@@ -57,6 +57,41 @@ if (!addressOnly)
 {
     try
     {
+        using var localBindingEngine = new Engine();
+        const string localBindingSource = @"
+            private records = ""outer records"";
+            private values = ""outer values"";
+            function localBindingCheck() {
+                let records = [];
+                const values = [];
+                records.push(1);
+                values.push(2);
+                return records.length + values.length;
+            }
+        ";
+        var localBindingOutput = localBindingEngine.Compile(localBindingSource, null)?.Content ?? string.Empty;
+        var compactLocalBindingOutput = System.Text.RegularExpressions.Regex.Replace(localBindingOutput, @"\s+", string.Empty);
+        if (localBindingEngine.Errors.Any() ||
+            !compactLocalBindingOutput.Contains("letrecords=[];", StringComparison.Ordinal) ||
+            !compactLocalBindingOutput.Contains("constvalues=[];", StringComparison.Ordinal) ||
+            !compactLocalBindingOutput.Contains("records.push(1)", StringComparison.Ordinal) ||
+            !compactLocalBindingOutput.Contains("values.push(2)", StringComparison.Ordinal) ||
+            compactLocalBindingOutput.Contains("this.records.push", StringComparison.Ordinal) ||
+            compactLocalBindingOutput.Contains("this.values.push", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Local JavaScript declarations were incorrectly resolved as private namespace members. Output: " +
+                localBindingOutput + " Errors: " + string.Join(" | ", localBindingEngine.Errors));
+        Console.WriteLine("Local binding shadowing compilation regression test: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("Local binding shadowing compilation regression test: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
+    try
+    {
         const string prepositionSource = @"
     use /deal/core;
     function myFunc(data, path) => data + path;
