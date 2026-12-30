@@ -489,3 +489,7 @@ Use ./modules/-experimental; // explicit import is still allowed
 ```
 
 The `+` and `-` markers apply to local directory loading. They do not change HTTP(S) URL resolution.
+
+## Mutation instructions
+
+The standalone [mutation sample](samples/Mutation-Commands.djs) demonstrates the optional `by` separator, array and object targets, File records, WHERE predicates, nested-array cleanup, and the distinction between DEAL collection deletion and native JavaScript `delete`. The same cases are exercised by `test/runtimes/Mutation-Commands.djs`; the compiler regression suite checks that the built-in instructions compile to their corresponding runtime calls.

@@ -175,19 +175,24 @@ if (!addressOnly)
             use /deal/query/update;
             use /deal/query/delete;
             const targets = [{ score: 1 }, { score: 3 }];
-            insert targets, { score: 5 };
+            insert by targets, { score: 5 };
             update targets, { active: true };
-            update targets, { selected: true } where score > 2;
-            delete targets where score > 4;
+            update by targets, { selected: true } where score > 2;
+            delete by targets where score > 4;
         ";
         var mutationOutput = mutationEngine.Compile(mutationSource, null)?.Content ?? string.Empty;
         var compactMutationOutput = System.Text.RegularExpressions.Regex.Replace(mutationOutput, @"\s+", string.Empty);
-        var requiredMutationCalls = new[] { "Insert.insert(", "Update.update(", "Delete.delete(" };
+        var requiredMutationCalls = new[]
+        {
+            "Insert.insert(targets,",
+            "Update.update(targets,",
+            "Delete.delete(targets,"
+        };
         var missingMutationCalls = requiredMutationCalls.Where(value =>
             !compactMutationOutput.Contains(value, StringComparison.Ordinal)).ToArray();
         if (mutationEngine.Errors.Any() || missingMutationCalls.Length > 0)
             throw new InvalidOperationException(
-                "DEAL mutation instructions were not assembled into their runtime calls. Missing: " +
+                "DEAL mutation instructions or the optional BY target separator were not assembled into their runtime calls. Missing: " +
                 string.Join(" | ", missingMutationCalls) + " Output: " + mutationOutput +
                 " Errors: " + string.Join(" | ", mutationEngine.Errors));
         Console.WriteLine("DEAL mutation instruction compilation regression test: PASS");

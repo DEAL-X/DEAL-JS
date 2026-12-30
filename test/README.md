@@ -51,7 +51,7 @@ The `runtimes/` directory currently contains 17 separate executable `.djs` tests
 | `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
 | `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
 | `Collection-Queries.djs` | `select`, `collect`, `distinct by`, `where`, `order by`, `limit`, and `all`, `any`, `one` over records, nested paths, and regular expressions. |
-| `Mutation-Commands.djs` | `insert`, `update`, and `delete` over arrays, objects, nested target arrays, and File records. |
+| `Mutation-Commands.djs` | Optional `by` target separators; array/object/File INSERT and UPDATE; WHERE-filtered DELETE; nested-array cleanup via `undefined`; in-place array identity; and native one-operand JavaScript `delete`. |
 | `File-Resources.djs` | `File`, `Temporary`, and `Local` creation, reading, writing, line/record operations, searching, and cleanup. |
 | `Fetch-Request-Response.djs` | `Headers`, `Request`, `Response`, body-use rules, byte decoding, and abort signals. |
 | `Send-Request-Preparation.djs` | Legacy `Send` GET query encoding, JSON bodies, and custom-method tunneling without network I/O. |

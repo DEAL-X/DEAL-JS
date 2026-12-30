@@ -59,7 +59,7 @@ A leading slash is context-sensitive: it means the application resource root for
 
 ## 10.2. Mutation instructions
 
-`insert`, `update`, and `delete` are built-in DEAL Start instructions for arrays, objects, and `File` resources. `by` is an optional target separator. The `where` suffix compiles to a predicate function passed as the final mutation argument.
+`insert`, `update`, and `delete` are built-in DEAL Start instructions for arrays, objects, and `File` resources. Each instruction accepts its target directly or with the optional `by` separator. The `where` suffix compiles to a predicate function and is passed as the final argument to the mutation command.
 
 ```deal
 Use /deal/core;
@@ -71,18 +71,28 @@ const people = [
     { Name: "Grace", Age: 40, Active: false }
 ];
 
-insert people, { Name: "Katherine", Age: 36, Active: false };
+// BY is optional; both forms identify the target.
+insert by people, { Name: "Katherine", Age: 36, Active: false };
 update people, { Active: true } where Age > 37;
-delete people where Age < 38;
+update by people, { Reviewed: true } where Active;
+delete by people where Age < 38;
+```
+
+The instruction forms are:
+
+```deal
+insert [by] target, value...
+update [by] target, fields [where condition]
+delete [by] target where condition
 ```
 
 - `insert target, value...` appends values to an array or File records. For an object target, object fields are merged into that object.
-- `update target, fields` updates every target when `where` is omitted. With `where`, only matching targets are updated.
-- `delete target where condition` deletes matching objects' own properties. In an array of independent targets, an item whose deletion returns `undefined` is removed from that array in place; empty nested target arrays are removed by their parent.
-- For a File target, the predicate is applied to its records and the changed records are written back to the same File instance.
-- `delete object.property` without `where` retains native JavaScript delete semantics.
+- `update target, fields` updates every matching object in an array of independent targets; without `where`, every target is updated.
+- `delete target where condition` evaluates the predicate against each target. A matching object has its own properties deleted; when that operation returns `undefined`, its containing array removes the object in place. Empty nested target arrays are removed by their parent.
+- For a `File` target, the predicate is applied to its records and the changed records are written back to the same File instance.
+- DEAL `delete` requires `where`. A one-operand statement such as `delete object.property` remains the native JavaScript delete operator.
 
-Mutations return the latest changed target (or `undefined` when deletion removes that target). Array deletion iterates backward and mutates the original array without allocating an intermediate results array.
+Mutations return the latest changed target (or `undefined` when deletion removes that target). Array deletion iterates backward and mutates the original array without allocating an intermediate results array. The executable example is in [`samples/Mutation-Commands.djs`](samples/Mutation-Commands.djs), with compiler and runtime coverage under [`test/`](test/README.md).
 
 ## Declaration accessibility
 
