@@ -93,6 +93,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             switch ((accessibility ?? "").ToLowerInvariant())
             {
+                case "local": return -1;
                 case "private": return 0;
                 case "protected": return 1;
                 case "internal": return 2;
@@ -125,6 +126,7 @@ namespace MiMFa.Engine.DEAL.JS
         {
             switch ((entry?.Accessibility ?? "").ToLowerInvariant())
             {
+                case "local": return qualifiedName.Substring(qualifiedName.LastIndexOf('.') + 1);
                 case "public": return UniversalName + "." + qualifiedName;
                 case "internal": return GlobalName + "." + qualifiedName;
                 case "protected": return qualifiedName;
@@ -191,6 +193,17 @@ namespace MiMFa.Engine.DEAL.JS
             if (node == null) return false;
             var name = QualifyName(node.Token.Value);
             return SetRegisteredEntry(Keywords, name, node.Token.Type, node.Location, metadata, "Private", false);
+        }
+
+        /// <summary>
+        /// Registers a JavaScript lexical binding. Local bindings shadow namespace
+        /// accessibility declarations but are emitted as ordinary lexical names.
+        /// </summary>
+        public virtual bool SetLocalKeyword(Node node)
+        {
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return SetRegisteredEntry(Keywords, name, node.Token.Type, node.Location, null, "Local", false);
         }
 
         public override Keywords GetKeyword(string name) => GetScopedEntry(Keywords, name);
