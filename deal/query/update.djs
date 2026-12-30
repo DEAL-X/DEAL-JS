@@ -4,7 +4,7 @@ command #Update:start () {
     return Update.update(...arguments);
 };
 
-command #Update.update = function (target, fields, where = null) {
+command Update.update = function (target, fields, where = null) {
     if (target == null || fields == null) return target;
     if (typeof where !== "function") where = () => true;
     if (typeof target.record === "function" && target.records != null) {

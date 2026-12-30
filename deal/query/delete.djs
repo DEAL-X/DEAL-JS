@@ -6,7 +6,7 @@ command #Delete:start () {
 
 // The last argument is the WHERE predicate. Native DELETE without WHERE is
 // kept in the compiler and never enters this command.
-command #Delete.delete = function (targets, where) {
+command Delete.delete = function (targets, where) {
     if (arguments.length < 2 || typeof where !== "function")
         throw new TypeError("DEAL DELETE requires a target and a WHERE predicate.");
 

@@ -4,7 +4,7 @@ command #Insert:start () {
     return Insert.insert(...arguments);
 };
 
-command #Insert.insert = function (target) {
+command Insert.insert = function (target) {
     if (target == null) return target;
     let values = Array.from(arguments).slice(1);
     if (typeof target.record === "function" && target.records != null) {
