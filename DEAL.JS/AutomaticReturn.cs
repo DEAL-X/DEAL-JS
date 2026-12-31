@@ -60,6 +60,7 @@ namespace MiMFa.Engine.DEAL.JS
             int parentheses = 0, brackets = 0, braces = 0;
             int segmentStart = -1, lastStatementStart = -1;
             string segmentFirstToken = null, lastStatementFirstToken = null;
+            bool segmentHasFunction = false, lastStatementHasFunction = false;
             string previousToken = null;
             bool functionPending = false, arrowPending = false, controlPending = false;
             bool explicitReturn = false;
@@ -150,7 +151,11 @@ namespace MiMFa.Engine.DEAL.JS
                 if (arrowPending && token != "{") arrowPending = false;
 
                 if (token == "return" && functionDepth == 0 && previousToken != "." && !IsPropertyName(code, i)) explicitReturn = true;
-                if (token == "function") functionPending = true;
+                if (token == "function")
+                {
+                    functionPending = true;
+                    if (parentheses == 0 && brackets == 0 && braces == 0) segmentHasFunction = true;
+                }
                 if (token == "=>") arrowPending = true;
                 if (token == "if" || token == "for" || token == "while" ||
                     token == "switch" || token == "catch" || token == "with")
@@ -164,8 +169,10 @@ namespace MiMFa.Engine.DEAL.JS
                         {
                             lastStatementStart = segmentStart;
                             lastStatementFirstToken = segmentFirstToken;
+                            lastStatementHasFunction = segmentHasFunction;
                             segmentStart = -1;
                             segmentFirstToken = null;
+                            segmentHasFunction = false;
                         }
                     }
                     else if (segmentStart < 0 && token != "}")
@@ -223,8 +230,10 @@ namespace MiMFa.Engine.DEAL.JS
                     {
                         lastStatementStart = segmentStart;
                         lastStatementFirstToken = segmentFirstToken;
+                        lastStatementHasFunction = segmentHasFunction;
                         segmentStart = -1;
                         segmentFirstToken = null;
+                        segmentHasFunction = false;
                     }
                 }
 
@@ -235,7 +244,8 @@ namespace MiMFa.Engine.DEAL.JS
 
             int insertion = segmentStart >= 0 ? segmentStart : lastStatementStart;
             string firstToken = segmentStart >= 0 ? segmentFirstToken : lastStatementFirstToken;
-            if (insertion < 0 || string.IsNullOrEmpty(firstToken)) return code;
+            if (insertion < 0 || string.IsNullOrEmpty(firstToken) ||
+                (segmentStart >= 0 ? segmentHasFunction : lastStatementHasFunction)) return code;
 
             switch (firstToken)
             {
