@@ -153,7 +153,7 @@ if (!addressOnly)
             }
         ";
         var classMethodOutput = classMethodEngine.Compile(classMethodSource, null)?.Content ?? string.Empty;
-        var compactClassMethodOutput = System.Text.RegularExpressions.Regex.Replace(classMethodOutput, @"\\s+", string.Empty);
+        var compactClassMethodOutput = System.Text.RegularExpressions.Regex.Replace(classMethodOutput, @"\s+", string.Empty);
         if (classMethodEngine.Errors.Any() ||
             !compactClassMethodOutput.Contains("first(query=null){", StringComparison.Ordinal) ||
             !compactClassMethodOutput.Contains("returnthis.first(query);", StringComparison.Ordinal) ||
