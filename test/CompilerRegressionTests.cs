@@ -114,6 +114,15 @@ if (!addressOnly)
             !compactNestedReturnOutput.Contains("return5;", StringComparison.Ordinal))
             throw new InvalidOperationException("A nested function return incorrectly suppressed the outer automatic return. Output: " + nestedReturnOutput);
 
+        string nestedScopesOutput = automaticReturnEngine.Compile(
+            "const holder = { getValue() { return 9; } };\\nconst callback = () => { return 8; };\\n5;", null)?.Content ?? string.Empty;
+        string compactNestedScopesOutput = System.Text.RegularExpressions.Regex.Replace(nestedScopesOutput, @"\\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() ||
+            !compactNestedScopesOutput.Contains("return9;", StringComparison.Ordinal) ||
+            !compactNestedScopesOutput.Contains("return8;", StringComparison.Ordinal) ||
+            !compactNestedScopesOutput.Contains("return5;", StringComparison.Ordinal))
+            throw new InvalidOperationException("Nested object-method or arrow-function returns incorrectly suppressed the outer automatic return. Output: " + nestedScopesOutput);
+
         string declarationOutput = automaticReturnEngine.Compile("const onlyDeclaration = 1;", null)?.Content ?? string.Empty;
         string compactDeclarationOutput = System.Text.RegularExpressions.Regex.Replace(declarationOutput, @"\s+", string.Empty);
         if (automaticReturnEngine.Errors.Any() || compactDeclarationOutput.Contains("returnconst", StringComparison.Ordinal))
