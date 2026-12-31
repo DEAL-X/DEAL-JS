@@ -724,7 +724,7 @@ namespace MiMFa.Engine.DEAL.JS
                 if (current == '/' && i + 1 < code.Length && code[i + 1] == '/')
                 {
                     i += 2;
-                    while (i < code.Length && code[i] != '\\r' && code[i] != '\\n') i++;
+                    while (i < code.Length && code[i] != '\r' && code[i] != '\n') i++;
                     continue;
                 }
                 if (current == '/' && i + 1 < code.Length && code[i + 1] == '*')
@@ -734,13 +734,13 @@ namespace MiMFa.Engine.DEAL.JS
                     i = Math.Min(code.Length, i + 2);
                     continue;
                 }
-                if (current == '"' || current == '\\'' || current == '`')
+                if (current == '"' || current == '\'' || current == '`')
                 {
                     char quote = current;
                     int start = i++;
                     while (i < code.Length)
                     {
-                        if (code[i] == '\\\\') { i = Math.Min(code.Length, i + 2); continue; }
+                        if (code[i] == '\\') { i = Math.Min(code.Length, i + 2); continue; }
                         if (code[i++] == quote) break;
                     }
                     if (parentheses == 0 && brackets == 0 && braces == 0 && segmentStart < 0)
@@ -840,7 +840,7 @@ namespace MiMFa.Engine.DEAL.JS
                     bool lineBreak = false;
                     while (next < code.Length && char.IsWhiteSpace(code[next]))
                     {
-                        if (code[next] == '\\r' || code[next] == '\\n') lineBreak = true;
+                        if (code[next] == '\r' || code[next] == '\n') lineBreak = true;
                         next++;
                     }
                     if (lineBreak && (next >= code.Length ||
