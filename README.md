@@ -1096,7 +1096,7 @@ An explicit CLR dictionary conversion remains available for APIs that specifical
 engine.AddHostObject("host", new ExtendedHostFunctions());
 ```
 
-Use `Use /deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately.
+Use `Use /deal/make;` to load the Make directory. Its directory entry file and sibling modules are processed by normal directory resolution, so there is no need to import `deal/make/object` or `deal/make/.djs` separately. `USE` also includes the resolved module source in the current compiled program, with nested dependencies emitted before the module that uses them. A directory with a `.djs` entry loads that entry (and its `+` attachments); when no entry exists, normal folder-content resolution applies. This remains true when the engine has already loaded the module in an earlier interactive command: the current compilation still emits its code.
 ## DEAL.JS learning path and samples
 
 The runnable, progressive tutorial and practical collection is maintained in the [DEAL Console repository](https://github.com/DEAL-X/Console/tree/development/Sample). Start with its [sample overview](https://github.com/DEAL-X/Console/blob/development/Sample/README.md). Compiler fixtures and the independent, capability-oriented DEAL runtime tests are maintained under [`test/`](test/README.md); the .NET regression runner compiles every runtime source on CI.
