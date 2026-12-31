@@ -1148,7 +1148,7 @@ The `INSERT`, `UPDATE`, and `DELETE` query modules currently contain compatibili
 
 ## Template interpolation and compilation boundaries
 
-DEAL.JS compiles a complete accepted source file as a top-level program. The generated JavaScript is enclosed in an asynchronous function that receives `globalThis` as its `global` parameter. Imported DEAL modules therefore use the same global execution context as the entry file.
+DEAL.JS compiles a complete accepted source file as a top-level program. The generated JavaScript is enclosed in an asynchronous function that receives `globalThis` as its `global` parameter. Imported DEAL modules therefore use the same global execution context as the entry file. When the outer program has no explicit `return`, the compiler returns its final top-level expression automatically, so a host can receive the program result without requiring a manual `return`. Returns inside nested functions, methods, or callbacks do not count as returns from the outer program. Declarations and control-flow statements are not rewritten as expressions. `CompileFragment(...)` remains an expression-fragment path and does not add this complete-file return behavior.
 
 Template-literal substitutions are different: each `${...}` is an expression, not a standalone program. The tokenizer compiles the expression through the DEAL pipeline as a fragment, without adding another top-level wrapper or a statement terminator. This allows ordinary JavaScript expressions and DEAL invocation syntax to coexist inside template literals.
 
