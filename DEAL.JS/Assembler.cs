@@ -252,6 +252,33 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
+        private bool IsClassMemberName(NodeWalker walker)
+        {
+            if (walker?.ProcedureFront?.Is("(") != true) return false;
+
+            // The nearest class node identifies the active class body. Its opening
+            // brace is present in NodesStack; additional braces mean we are inside
+            // a method body or nested block, where ordinary identifier resolution
+            // must continue to work.
+            foreach (var ancestor in NodesStack)
+            {
+                if (ancestor?.Token?.Is("class") == true) return false;
+                if (ancestor?.Token?.Is("{") == true)
+                {
+                    // A direct class member has exactly one active block before
+                    // the class node: the class body itself.
+                    int nestedBlocks = 0;
+                    foreach (var item in NodesStack)
+                    {
+                        if (item?.Token?.Is("class") == true) break;
+                        if (item?.Token?.Is("{") == true) nestedBlocks++;
+                    }
+                    return nestedBlocks == 1;
+                }
+            }
+            return false;
+        }
+
         private bool IsAccessibilityAssignmentTarget(NodeWalker walker)
         {
             if (!CurrentAccessibility.HasValue || walker?.ProcedureFront == null) return false;
@@ -333,10 +360,12 @@ namespace MiMFa.Engine.DEAL.JS
             // such as "get this.count()".
             bool isAccessorName = IsAccessorNameNext;
             if (isAccessorName) IsAccessorNameNext = false;
+            bool isClassMemberName = IsClassMemberName(walker);
             if (token != null &&
                 !isFunctionSyntax &&
                 !isDeclarationName &&
                 !isAccessorName &&
+                !isClassMemberName &&
                 token.Is(TokenType.Keyword, TokenType.FunctionKeyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) &&
                 walker.ProcedureBefore?.Is(TokenType.ConcatenatorSymbol) != true &&
                 !IsAccessibilityAssignmentTarget(walker) &&
