@@ -51,6 +51,29 @@ namespace MiMFa.Engine.DEAL.JS
             return index < code.Length && code[index] == ':';
         }
 
+        private static bool IsNextBlock(string code, int index)
+        {
+            while (index < code.Length)
+            {
+                if (char.IsWhiteSpace(code[index])) { index++; continue; }
+                if (code[index] == '/' && index + 1 < code.Length && code[index + 1] == '/')
+                {
+                    index += 2;
+                    while (index < code.Length && code[index] != '\r' && code[index] != '\n') index++;
+                    continue;
+                }
+                if (code[index] == '/' && index + 1 < code.Length && code[index + 1] == '*')
+                {
+                    index += 2;
+                    while (index + 1 < code.Length && !(code[index] == '*' && code[index + 1] == '/')) index++;
+                    index = Math.Min(code.Length, index + 2);
+                    continue;
+                }
+                return code[index] == '{';
+            }
+            return false;
+        }
+
         private static bool IsLabel(string code, int index)
         {
             while (index < code.Length && IsIdentifierPart(code[index])) index++;
@@ -195,12 +218,8 @@ namespace MiMFa.Engine.DEAL.JS
                         break;
                     case ")":
                         if (parentheses > 0) parentheses--;
-                        if (parentheses == 0 && controlPending)
-                        {
-                            int next = i;
-                            while (next < code.Length && char.IsWhiteSpace(code[next])) next++;
-                            if (next >= code.Length || code[next] != '{') controlPending = false;
-                        }
+                        if (parentheses == 0 && controlPending && !IsNextBlock(code, i))
+                            controlPending = false;
                         break;
                     case "[":
                         brackets++;
