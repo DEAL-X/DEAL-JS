@@ -62,7 +62,7 @@ namespace MiMFa.Engine.DEAL.JS
             string segmentFirstToken = null, lastStatementFirstToken = null;
             bool segmentHasFunction = false, lastStatementHasFunction = false;
             string previousToken = null;
-            bool functionPending = false, arrowPending = false, controlPending = false;
+            bool arrowPending = false, controlPending = false;
             bool explicitReturn = false;
 
             for (int i = 0; i < code.Length;)
@@ -153,7 +153,6 @@ namespace MiMFa.Engine.DEAL.JS
                 if (token == "return" && functionDepth == 0 && previousToken != "." && !IsPropertyName(code, i)) explicitReturn = true;
                 if (token == "function")
                 {
-                    functionPending = true;
                     if (parentheses == 0 && brackets == 0 && braces == 0) segmentHasFunction = true;
                 }
                 if (token == "=>") arrowPending = true;
@@ -208,7 +207,6 @@ namespace MiMFa.Engine.DEAL.JS
                         functionBlocks.Push(isFunctionBlock);
                         if (isFunctionBlock) functionDepth++;
                         braces++;
-                        if (isFunctionBlock) functionPending = false;
                         arrowPending = false;
                         controlPending = false;
                         break;
