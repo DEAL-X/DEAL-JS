@@ -1052,7 +1052,7 @@ static void RunNestedUseResolutionTests()
     File.WriteAllText(attachedNormalFile, "const attachedNormalMarker = true;");
     File.WriteAllText(detachedFile, "const excludedResourceMarker = true;");
     File.WriteAllText(mainFile, "use ./modules/parent; use ./modules/no-index; use ./modules/attached/normal; use ./modules/attached/;");
-    File.WriteAllText(parentEntry, "use ../shared;");
+    File.WriteAllText(parentEntry, "use ../shared; command parentResourceMarker = \"loaded\";");
     File.WriteAllText(sharedEntry, "command nestedResourceMarker = \"loaded\";");
     File.WriteAllText(noIndexOne, "const noIndexOne = true;");
     File.WriteAllText(noIndexTwo, "const noIndexTwo = true;");
@@ -1073,6 +1073,11 @@ static void RunNestedUseResolutionTests()
         bool sharedLoaded = nestedEngine.Dependencies.Any(path =>
             path.Replace('\\', '/').EndsWith("/modules/shared/.djs", StringComparison.OrdinalIgnoreCase));
         var sharedModuleOutput = nestedEngine.Compile(File.ReadAllText(sharedEntry), sharedEntry)?.Content ?? string.Empty;
+        var cachedParentOutput = nestedEngine.Compile("use ./modules/parent;", mainFile)?.Content ?? string.Empty;
+        int sharedCodePosition = cachedParentOutput.IndexOf("global.nestedResourceMarker", StringComparison.Ordinal);
+        int parentCodePosition = cachedParentOutput.IndexOf("global.parentResourceMarker", StringComparison.Ordinal);
+        if (nestedEngine.Errors.Any() || sharedCodePosition < 0 || parentCodePosition <= sharedCodePosition)
+            throw new InvalidOperationException("USE did not emit cached module code in dependency order. Output: " + cachedParentOutput);
         if (nestedEngine.Errors.Any() ||
             !sharedModuleOutput.StartsWith("(async function(global) {", StringComparison.Ordinal) ||
             !sharedModuleOutput.Contains("global.nestedResourceMarker", StringComparison.Ordinal) ||
