@@ -709,6 +709,7 @@ namespace MiMFa.Engine.DEAL.JS
             string beforePreviousToken = null;
             bool functionPending = false;
             bool arrowPending = false;
+            bool controlPending = false;
             bool explicitReturn = false;
 
             for (int i = 0; i < code.Length;)
@@ -780,6 +781,8 @@ namespace MiMFa.Engine.DEAL.JS
                     functionPending = true;
                 if (token == "=>")
                     arrowPending = true;
+                if (token == "if" || token == "for" || token == "while" || token == "switch" || token == "catch" || token == "with")
+                    controlPending = true;
 
                 if (parentheses == 0 && brackets == 0 && braces == 0)
                 {
@@ -815,21 +818,42 @@ namespace MiMFa.Engine.DEAL.JS
                         if (brackets > 0) brackets--;
                         break;
                     case "{":
-                        bool isFunctionBlock = functionPending || arrowPending ||
-                            (previousToken == ")" && beforePreviousToken != null &&
-                             beforePreviousToken != "if" && beforePreviousToken != "for" &&
-                             beforePreviousToken != "while" && beforePreviousToken != "switch" &&
-                             beforePreviousToken != "catch" && beforePreviousToken != "with");
+                        bool isFunctionBlock = (functionPending && parentheses == 0 && brackets == 0) ||
+                            (arrowPending && parentheses == 0 && brackets == 0) ||
+                            (previousToken == ")" && !controlPending && parentheses == 0 && brackets == 0);
                         functionBlocks.Push(isFunctionBlock);
                         if (isFunctionBlock) functionDepth++;
                         braces++;
-                        functionPending = false;
+                        if (isFunctionBlock) functionPending = false;
                         arrowPending = false;
+                        controlPending = false;
                         break;
                     case "}":
                         if (braces > 0) braces--;
                         if (functionBlocks.Count > 0 && functionBlocks.Pop()) functionDepth--;
                         break;
+                }
+
+                if (token == "}" && braces == 0 && segmentStart >= 0)
+                {
+                    int next = i;
+                    bool lineBreak = false;
+                    while (next < code.Length && char.IsWhiteSpace(code[next]))
+                    {
+                        if (code[next] == '\\r' || code[next] == '\\n') lineBreak = true;
+                        next++;
+                    }
+                    if (lineBreak && (next >= code.Length ||
+                        !(code.Substring(next).StartsWith("else", StringComparison.Ordinal) ||
+                          code.Substring(next).StartsWith("catch", StringComparison.Ordinal) ||
+                          code.Substring(next).StartsWith("finally", StringComparison.Ordinal) ||
+                          code.Substring(next).StartsWith("while", StringComparison.Ordinal))))
+                    {
+                        lastStatementStart = segmentStart;
+                        lastStatementFirstToken = segmentFirstToken;
+                        segmentStart = -1;
+                        segmentFirstToken = null;
+                    }
                 }
 
                 beforePreviousToken = previousToken;
