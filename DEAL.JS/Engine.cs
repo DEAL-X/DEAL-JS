@@ -7,6 +7,8 @@ using MiMFa.Engine.Stage;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Text;
 
 namespace MiMFa.Engine.DEAL.JS
 {
@@ -31,6 +33,54 @@ namespace MiMFa.Engine.DEAL.JS
         public Keywords DefinitionCommands { get; } = new Keywords("", TokenType.Unknown, -1);
 
         public Dictionary<string, string> Reserves { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        // Source files referenced by USE while compiling the current input.
+        internal List<string> UsedDependencies { get; } = new List<string>();
+        private readonly HashSet<string> _usedDependencySet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        internal void RegisterUsedDependency(string path)
+        {
+            if (!string.IsNullOrWhiteSpace(path) && _usedDependencySet.Add(path))
+                UsedDependencies.Add(path);
+        }
+
+        private void ClearUsedDependencies()
+        {
+            UsedDependencies.Clear();
+            _usedDependencySet.Clear();
+        }
+
+        private void AppendDependency(string path, HashSet<string> visited, StringBuilder output)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !visited.Add(path)) return;
+
+            // Folder modules may have +attachment files that must run before their entry.
+            if (!Path.GetFileName(path).StartsWith(UseAttachmentSymbol, StringComparison.Ordinal))
+            {
+                string directory = Path.GetDirectoryName(path);
+                string temporaryDirectory = Path.GetFullPath(Resource.TempDirectory)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string fullPath = Path.GetFullPath(path);
+                bool isCachedRemoteFile = fullPath.StartsWith(
+                    temporaryDirectory + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase);
+                if (!isCachedRemoteFile && !string.IsNullOrEmpty(directory) && Directory.Exists(directory))
+                    foreach (var attachment in Directory.GetFiles(directory, UseAttachmentSymbol + "*"))
+                        AppendDependency(attachment, visited, output);
+            }
+
+            string content = Resource.GetFileText(path, Encoding.UTF8);
+            ClearUsedDependencies();
+            Output dependency = base.Compile(content, path);
+            var children = UsedDependencies.ToArray();
+            ClearUsedDependencies();
+
+            foreach (var child in children)
+                AppendDependency(child, visited, output);
+
+            if (dependency != null && !string.IsNullOrWhiteSpace(dependency.Content))
+                output.AppendLine(dependency.Content);
+        }
 
         private void EnsureNamespacePath(string namespaceName)
         {
@@ -238,13 +288,23 @@ namespace MiMFa.Engine.DEAL.JS
             if (!string.IsNullOrEmpty(s) && !AcceptanceExtension.Any(a=>s.EndsWith(a)))
                 return new Output(content, source);
 
+            ClearUsedDependencies();
             Output op = base.Compile(content, source);
             if (op != null)
             {
-                string compiled = AutomaticReturn.Apply(op.Content);
+                var dependencies = UsedDependencies.ToArray();
+                ClearUsedDependencies();
+
+                var dependencyCode = new StringBuilder();
+                var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var dependency in dependencies)
+                    AppendDependency(dependency, visited, dependencyCode);
+
+                string compiled = dependencyCode.ToString() + AutomaticReturn.Apply(op.Content);
                 op.Content = "(async function(" + GlobalName + ") {" + Environment.NewLine +
                     compiled + Environment.NewLine + "}).bind({})(" + UniversalName + ");";
             }
+            ClearUsedDependencies();
             return op;
         }
 
