@@ -92,6 +92,51 @@ if (!addressOnly)
 
     try
     {
+        using var automaticReturnEngine = new Engine();
+        string automaticReturnOutput = automaticReturnEngine.Compile("const first = 1;\\nfirst + 2;", null)?.Content ?? string.Empty;
+        string compactAutomaticReturnOutput = System.Text.RegularExpressions.Regex.Replace(automaticReturnOutput, @"\\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() ||
+            !compactAutomaticReturnOutput.Contains("returnfirst+2;", StringComparison.Ordinal))
+            throw new InvalidOperationException("The final top-level expression was not returned automatically. Output: " + automaticReturnOutput);
+
+        string explicitReturnOutput = automaticReturnEngine.Compile("const first = 1;\\nreturn first;", null)?.Content ?? string.Empty;
+        string compactExplicitReturnOutput = System.Text.RegularExpressions.Regex.Replace(explicitReturnOutput, @"\\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() ||
+            System.Text.RegularExpressions.Regex.Matches(compactExplicitReturnOutput, @"return").Count != 1 ||
+            !compactExplicitReturnOutput.Contains("returnfirst;", StringComparison.Ordinal))
+            throw new InvalidOperationException("An explicit return was duplicated or changed. Output: " + explicitReturnOutput);
+
+        string nestedReturnOutput = automaticReturnEngine.Compile(
+            "function nestedReturn() { return 9; }\\n5;", null)?.Content ?? string.Empty;
+        string compactNestedReturnOutput = System.Text.RegularExpressions.Regex.Replace(nestedReturnOutput, @"\\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() ||
+            !compactNestedReturnOutput.Contains("return9;", StringComparison.Ordinal) ||
+            !compactNestedReturnOutput.Contains("return5;", StringComparison.Ordinal))
+            throw new InvalidOperationException("A nested function return incorrectly suppressed the outer automatic return. Output: " + nestedReturnOutput);
+
+        string declarationOutput = automaticReturnEngine.Compile("const onlyDeclaration = 1;", null)?.Content ?? string.Empty;
+        string compactDeclarationOutput = System.Text.RegularExpressions.Regex.Replace(declarationOutput, @"\\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() || compactDeclarationOutput.Contains("returnconst", StringComparison.Ordinal))
+            throw new InvalidOperationException("An automatic return was inserted before a declaration. Output: " + declarationOutput);
+
+        string blockReturnOutput = automaticReturnEngine.Compile("if (true) { return 4; }\\n5;", null)?.Content ?? string.Empty;
+        string compactBlockReturnOutput = System.Text.RegularExpressions.Regex.Replace(blockReturnOutput, @"\\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() ||
+            System.Text.RegularExpressions.Regex.Matches(compactBlockReturnOutput, @"return").Count != 1 ||
+            !compactBlockReturnOutput.Contains("return4;", StringComparison.Ordinal))
+            throw new InvalidOperationException("An explicit return inside a control-flow block was not detected. Output: " + blockReturnOutput);
+
+        Console.WriteLine("Automatic top-level return regression tests: PASS");
+    }
+    catch (Exception error)
+    {
+        failed++;
+        Console.Error.WriteLine("Automatic top-level return regression tests: FAIL");
+        Console.Error.WriteLine(error);
+    }
+
+    try
+    {
         const string prepositionSource = @"
     use /deal/core;
     function myFunc(data, path) => data + path;
