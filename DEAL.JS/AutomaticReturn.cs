@@ -189,6 +189,12 @@ namespace MiMFa.Engine.DEAL.JS
                         break;
                     case ")":
                         if (parentheses > 0) parentheses--;
+                        if (parentheses == 0 && controlPending)
+                        {
+                            int next = i;
+                            while (next < code.Length && char.IsWhiteSpace(code[next])) next++;
+                            if (next >= code.Length || code[next] != '{') controlPending = false;
+                        }
                         break;
                     case "[":
                         brackets++;
