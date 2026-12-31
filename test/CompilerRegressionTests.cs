@@ -136,7 +136,7 @@ if (!addressOnly)
             }
         ";
         var accessorOutput = accessorEngine.Compile(accessorSource, null)?.Content ?? string.Empty;
-        var compactAccessorOutput = System.Text.RegularExpressions.Regex.Replace(accessorOutput, @"\\s+", string.Empty);
+        var compactAccessorOutput = System.Text.RegularExpressions.Regex.Replace(accessorOutput, @"\s+", string.Empty);
         if (accessorEngine.Errors.Any() ||
             !compactAccessorOutput.Contains("getcount(){", StringComparison.Ordinal) ||
             !compactAccessorOutput.Contains("setcount(length){", StringComparison.Ordinal) ||
