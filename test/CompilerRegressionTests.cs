@@ -127,6 +127,25 @@ if (!addressOnly)
             throw new InvalidOperationException(
                 "The core noise-word reserve removed the JavaScript identifier 'each'. Output: " +
                 eachIdentifierOutput + " Errors: " + string.Join(" | ", eachIdentifierEngine.Errors));
+        using var accessorEngine = new Engine();
+        const string accessorSource = @"
+            private count = 0;
+            class File {
+                get count() { return this._count; }
+                set count(length) { this._count = length; }
+            }
+        ";
+        var accessorOutput = accessorEngine.Compile(accessorSource, null)?.Content ?? string.Empty;
+        var compactAccessorOutput = System.Text.RegularExpressions.Regex.Replace(accessorOutput, @"\\s+", string.Empty);
+        if (accessorEngine.Errors.Any() ||
+            !compactAccessorOutput.Contains("getcount(){", StringComparison.Ordinal) ||
+            !compactAccessorOutput.Contains("setcount(length){", StringComparison.Ordinal) ||
+            compactAccessorOutput.Contains("getthis.count", StringComparison.Ordinal) ||
+            compactAccessorOutput.Contains("setthis.count", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "JavaScript getter/setter property names were rewritten as DEAL-accessible identifiers. Output: " +
+                accessorOutput + " Errors: " + string.Join(" | ", accessorEngine.Errors));
+        Console.WriteLine("JavaScript accessor-name regression test: PASS");
         Console.WriteLine("Multi-binding and reserved-noise JavaScript identifier regression tests: PASS");
         Console.WriteLine("Local binding shadowing compilation regression test: PASS");
     }
