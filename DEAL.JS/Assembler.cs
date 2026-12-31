@@ -17,6 +17,7 @@ namespace MiMFa.Engine.DEAL.JS
         private int ByArgumentSwitch { get; set; }
         private AccessType? CurrentAccessibility { get; set; }
         private bool IsNamespaceBodyNext { get; set; }
+        private bool IsAccessorNameNext { get; set; }
         private readonly HashSet<Node> PreAccessibleDefinitions = new HashSet<Node>();
 
         private string AccessibleName(string name, bool isCommand)
@@ -330,7 +331,8 @@ namespace MiMFa.Engine.DEAL.JS
             // JavaScript accessor names are property keys, not variable references.
             // Resolving a registered DEAL symbol here would produce invalid syntax
             // such as "get this.count()".
-            bool isAccessorName = walker.ProcedureBefore?.Is("get", "set") == true;
+            bool isAccessorName = IsAccessorNameNext;
+            if (isAccessorName) IsAccessorNameNext = false;
             if (token != null &&
                 !isFunctionSyntax &&
                 !isDeclarationName &&
@@ -546,6 +548,14 @@ namespace MiMFa.Engine.DEAL.JS
 
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
+            // The base JavaScript assembler consumes accessor names through CompactAssembleNode.
+            // Mark exactly that next identifier so DEAL accessibility resolution cannot rewrite it.
+            if (node?.Token?.Is("get", "set") == true)
+            {
+                IsAccessorNameNext = true;
+                return base.AssembleStatementNode(node, walker);
+            }
+
             var before = walker.ProcedureBefore;
             var next = walker.ProcedureFront;
             var next2 = walker.ProcedureAfter;
