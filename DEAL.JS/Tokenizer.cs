@@ -614,6 +614,30 @@ namespace MiMFa.Engine.DEAL.JS
         }
 
 
+        private bool IsJavaScriptIdentifierUse(CodeWalker walker, string word, string replacement)
+        {
+            // "each" is also a JavaScript helper name. Keep it intact when it
+            // occupies an identifier position; otherwise retain its noise-word behavior.
+            if (!string.Equals(word, "each", StringComparison.OrdinalIgnoreCase) ||
+                !string.IsNullOrEmpty(replacement))
+                return false;
+
+            var previous = LastToken?.Value;
+            var next = walker.Peek(word.Length);
+            if (next == "(" || next == "=" || next == "," || next == ")" ||
+                next == "]" || next == "}" || next == ":" || next == "." || next == ";")
+                return true;
+
+            return string.Equals(previous, "var", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(previous, "let", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(previous, "const", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(previous, "function", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(previous, "command", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(previous, "def", StringComparison.OrdinalIgnoreCase) ||
+                previous == "(" || previous == "[" || previous == "," ||
+                previous == "=" || previous == "return" || previous == "=>";
+        }
+
         protected virtual bool ReservesApplier(CodeWalker walker, string word, Position location)
         {
             try
@@ -624,6 +648,7 @@ namespace MiMFa.Engine.DEAL.JS
                 {
                     if (word == reserve.Key)
                     {
+                        if (IsJavaScriptIdentifierUse(walker, word, reserve.Value)) return false;
                         if (setAcc) SetAcceptedType(reserve.Value, t.Type);
                         if (word == reserve.Value) SwitchNamespace = true;
                         else walker.Replace(location.Index, word.Length, reserve.Value.ToCharArray().Select(v => v.ToString()).ToArray());
