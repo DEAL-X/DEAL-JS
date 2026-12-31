@@ -270,6 +270,7 @@ namespace MiMFa.Engine.DEAL.JS
                 case "for":
                 case "while":
                 case "do":
+                case "with":
                 case "switch":
                 case "try":
                 case "catch":
