@@ -44,10 +44,13 @@ try
     var rootImportOutput = engine.Compile("use /deal/core;", null)?.Content ?? string.Empty;
     if (!rootImportOutput.Contains("Used", StringComparison.Ordinal))
         throw new InvalidOperationException("The compiler did not load a slash-prefixed application-root module address.");
-    if (!rootImportOutput.Contains("callable.toString()", StringComparison.Ordinal) ||
-        rootImportOutput.Contains("this..", StringComparison.Ordinal))
-        throw new InvalidOperationException("The shared named-argument helper emitted malformed JavaScript while compiling the core attachment. Output: " + rootImportOutput);
-    Console.WriteLine("Slash-prefixed USE and shared core attachment regression tests: PASS");
+    var coreAttachmentPath = Path.Combine(root, "DEAL", "core", "+deal.djs");
+    var coreAttachmentOutput = engine.Compile(File.ReadAllText(coreAttachmentPath), coreAttachmentPath)?.Content ?? string.Empty;
+    if (engine.Errors.Any() ||
+        !coreAttachmentOutput.Contains("callable.toString()", StringComparison.Ordinal) ||
+        coreAttachmentOutput.Contains("this..", StringComparison.Ordinal))
+        throw new InvalidOperationException("The shared named-argument helper emitted malformed JavaScript. Output: " + coreAttachmentOutput);
+    Console.WriteLine("Slash-prefixed USE and shared core attachment regressions: PASS");
 }
 catch (Exception error)
 {
