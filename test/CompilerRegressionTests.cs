@@ -87,6 +87,47 @@ if (!addressOnly)
             throw new InvalidOperationException(
                 "Local JavaScript declarations were incorrectly resolved as private namespace members. Output: " +
                 localBindingOutput + " Errors: " + string.Join(" | ", localBindingEngine.Errors));
+        using var multiLocalBindingEngine = new Engine();
+        const string multiLocalBindingSource = @"
+            private open = ""outer open"";
+            private quote = ""outer quote"";
+            private escaped = ""outer escaped"";
+            private index = 99;
+            function multiLocalBindingCheck(signature) {
+                const open = signature.indexOf(""("");
+                let quote = """", escaped = false, index = 0;
+                return open + quote.length + (escaped ? 1 : 0) + index;
+            }
+        ";
+        var multiLocalBindingOutput = multiLocalBindingEngine.Compile(multiLocalBindingSource, null)?.Content ?? string.Empty;
+        var compactMultiLocalBindingOutput = System.Text.RegularExpressions.Regex.Replace(multiLocalBindingOutput, @"\s+", string.Empty);
+        if (multiLocalBindingEngine.Errors.Any() ||
+            !compactMultiLocalBindingOutput.Contains("constopen=signature.indexOf", StringComparison.Ordinal) ||
+            !compactMultiLocalBindingOutput.Contains("letquote=\"\",escaped=false,index=0;", StringComparison.Ordinal) ||
+            compactMultiLocalBindingOutput.Contains("this.open", StringComparison.Ordinal) ||
+            compactMultiLocalBindingOutput.Contains("this.quote", StringComparison.Ordinal) ||
+            compactMultiLocalBindingOutput.Contains("this.escaped", StringComparison.Ordinal) ||
+            compactMultiLocalBindingOutput.Contains("this.index", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Multi-variable JavaScript declarations or local references were rewritten as private members. Output: " +
+                multiLocalBindingOutput + " Errors: " + string.Join(" | ", multiLocalBindingEngine.Errors));
+
+        using var eachIdentifierEngine = new Engine();
+        eachIdentifierEngine.Resource.ApplicationDirectory = root;
+        const string eachIdentifierSource = @"
+            use /deal/core;
+            var each = function (arr, func = (o, i) => o) { return arr.map(func); };
+            const result = each([1, 2], value => value + 1);
+        ";
+        var eachIdentifierOutput = eachIdentifierEngine.Compile(eachIdentifierSource, null)?.Content ?? string.Empty;
+        var compactEachIdentifierOutput = System.Text.RegularExpressions.Regex.Replace(eachIdentifierOutput, @"\s+", string.Empty);
+        if (eachIdentifierEngine.Errors.Any() ||
+            !compactEachIdentifierOutput.Contains("vareach=function", StringComparison.Ordinal) ||
+            !compactEachIdentifierOutput.Contains("=each([1,2]", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "The core noise-word reserve removed the JavaScript identifier 'each'. Output: " +
+                eachIdentifierOutput + " Errors: " + string.Join(" | ", eachIdentifierEngine.Errors));
+        Console.WriteLine("Multi-binding and reserved-noise JavaScript identifier regression tests: PASS");
         Console.WriteLine("Local binding shadowing compilation regression test: PASS");
     }
     catch (Exception error)
