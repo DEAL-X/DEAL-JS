@@ -135,6 +135,13 @@ if (!addressOnly)
         if (automaticReturnEngine.Errors.Any() || compactDeclarationOutput.Contains("returnconst", StringComparison.Ordinal))
             throw new InvalidOperationException("An automatic return was inserted before a declaration. Output: " + declarationOutput);
 
+        string labelledBlockOutput = automaticReturnEngine.Compile(
+            "outerLoop: for (let i = 0; i < 1; i++) { break outerLoop; }", null)?.Content ?? string.Empty;
+        string compactLabelledBlockOutput = System.Text.RegularExpressions.Regex.Replace(labelledBlockOutput, @"\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() ||
+            compactLabelledBlockOutput.Contains("returnouterLoop:", StringComparison.Ordinal))
+            throw new InvalidOperationException("A labelled control-flow statement was incorrectly returned as an expression. Output: " + labelledBlockOutput);
+
         string blockReturnOutput = automaticReturnEngine.Compile("if (true) { return 4; }\n5;", null)?.Content ?? string.Empty;
         string compactBlockReturnOutput = System.Text.RegularExpressions.Regex.Replace(blockReturnOutput, @"\s+", string.Empty);
         if (automaticReturnEngine.Errors.Any() ||
