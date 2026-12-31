@@ -51,6 +51,13 @@ namespace MiMFa.Engine.DEAL.JS
             return index < code.Length && code[index] == ':';
         }
 
+        private static bool IsLabel(string code, int index)
+        {
+            while (index < code.Length && IsIdentifierPart(code[index])) index++;
+            while (index < code.Length && char.IsWhiteSpace(code[index])) index++;
+            return index < code.Length && code[index] == ':';
+        }
+
         public static string Apply(string code)
         {
             if (string.IsNullOrWhiteSpace(code)) return code;
@@ -248,7 +255,8 @@ namespace MiMFa.Engine.DEAL.JS
             int insertion = segmentStart >= 0 ? segmentStart : lastStatementStart;
             string firstToken = segmentStart >= 0 ? segmentFirstToken : lastStatementFirstToken;
             if (insertion < 0 || string.IsNullOrEmpty(firstToken) ||
-                (segmentStart >= 0 ? segmentHasFunction : lastStatementHasFunction)) return code;
+                (segmentStart >= 0 ? segmentHasFunction : lastStatementHasFunction) ||
+                firstToken == "{" || (IsIdentifierStart(firstToken[0]) && IsLabel(code, insertion))) return code;
 
             switch (firstToken)
             {
