@@ -41,7 +41,7 @@ class DEAL {
         // Recover simple formal parameter names when Engine metadata is unavailable.
         const inferParameters = callable => {
             let signature;
-            try { signature = Function.prototype.toString.call(callable); }
+            try { signature = callable.toString(); }
             catch (_) { return []; }
             const arrow = signature.indexOf("=>");
             const open = signature.indexOf("(");
