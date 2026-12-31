@@ -204,8 +204,7 @@ namespace MiMFa.Engine.DEAL.JS
                         break;
                     case "{":
                         bool isFunctionBlock =
-                            ((functionPending || arrowPending) && parentheses == 0 && brackets == 0) ||
-                            (previousToken == ")" && !controlPending && parentheses == 0 && brackets == 0);
+                            arrowPending || (previousToken == ")" && !controlPending);
                         functionBlocks.Push(isFunctionBlock);
                         if (isFunctionBlock) functionDepth++;
                         braces++;
