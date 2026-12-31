@@ -123,6 +123,13 @@ if (!addressOnly)
             !compactNestedScopesOutput.Contains("return5;", StringComparison.Ordinal))
             throw new InvalidOperationException("Nested object-method or arrow-function returns incorrectly suppressed the outer automatic return. Output: " + nestedScopesOutput);
 
+        string functionOnlyOutput = automaticReturnEngine.Compile(
+            "function onlyFunction() { return 1; }", null)?.Content ?? string.Empty;
+        string compactFunctionOnlyOutput = System.Text.RegularExpressions.Regex.Replace(functionOnlyOutput, @"\s+", string.Empty);
+        if (automaticReturnEngine.Errors.Any() ||
+            compactFunctionOnlyOutput.Contains("returnthis.onlyFunction", StringComparison.Ordinal))
+            throw new InvalidOperationException("A function declaration was incorrectly returned as the outer program result. Output: " + functionOnlyOutput);
+
         string declarationOutput = automaticReturnEngine.Compile("const onlyDeclaration = 1;", null)?.Content ?? string.Empty;
         string compactDeclarationOutput = System.Text.RegularExpressions.Regex.Replace(declarationOutput, @"\s+", string.Empty);
         if (automaticReturnEngine.Errors.Any() || compactDeclarationOutput.Contains("returnconst", StringComparison.Ordinal))
