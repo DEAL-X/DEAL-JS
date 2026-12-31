@@ -479,10 +479,14 @@ namespace MiMFa.Engine.DEAL.JS
             file = Path.IsPathRooted(file) ? Path.GetFullPath(file) : Engine.Resource.Normalize(file);
             try
             {
-                if (!force && Engine.HasDependency(file)) return 1;
                 if (!Engine.Resource.Exists(file)) return 0;
                 var entity = Engine.Resource.Entity(file);
                 if (!entity.IsFile) return 0;
+
+                // Record the reference even when its source was loaded earlier in this
+                // engine session; the current output still needs the module's code.
+                Engine.RegisterUsedDependency(file);
+                if (!force && Engine.HasDependency(file)) return 1;
 
                 if (!isRemote && (entity.Name?.StartsWith(Engine.UseAttachmentSymbol) != true))
                 {
