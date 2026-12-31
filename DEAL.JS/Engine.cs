@@ -232,6 +232,645 @@ namespace MiMFa.Engine.DEAL.JS
             return fragment + Environment.NewLine;
         }
 
+        private static bool IsIdentifierStart(char value)
+        {
+            return char.IsLetter(value) || value == '_' || value == '
+
+        public virtual bool SetActionCommand(Node node, object metadata = null)
+        {
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return SetRegisteredEntry(ActionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
+        }
+        public virtual Keywords GetActionCommand(string name) => GetScopedEntry(ActionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetActionCommand(params string[] namesHierarchy) => GetScopedEntry(ActionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
+
+        public virtual bool SetFunctionCommand(Node node, object metadata = null)
+        {
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return SetRegisteredEntry(FunctionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
+        }
+        public virtual Keywords GetFunctionCommand(string name) => GetScopedEntry(FunctionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetFunctionCommand(params string[] namesHierarchy) => GetScopedEntry(FunctionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
+
+        public virtual bool SetDefinitionCommand(Node node, object metadata = null)
+        {
+            return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location, metadata);
+        }
+        public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metadata = null)
+        {
+            name = QualifyName(name);
+            return SetRegisteredEntry(DefinitionCommands, name, type, location, metadata, "Internal", true);
+        }
+        public virtual Keywords GetDefinitionCommand(string name) => GetScopedEntry(DefinitionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy) => GetScopedEntry(DefinitionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
+
+        public virtual bool HasCommand(string name) => HasCommand(name.Split('.'));
+        public virtual bool HasCommand(params string[] namesHierarchy)
+        {
+            return GetCommand(namesHierarchy) != null;
+        }
+        public virtual Keywords GetCommand(string name) => GetCommand(name.Split('.'));
+        public virtual Keywords GetCommand(params string[] namesHierarchy)
+        {
+            return GetActionCommand(namesHierarchy) ??
+                GetFunctionCommand(namesHierarchy) ??
+                GetDefinitionCommand(namesHierarchy);
+        }
+
+        public virtual Keywords GetKeywordOrCommand(params string[] namesHierarchy)
+        {
+            var name = string.Join(".", namesHierarchy);
+            return GetKeyword(name) ??
+                GetActionCommand(name) ??
+                GetFunctionCommand(name) ??
+                GetDefinitionCommand(name);
+        }
+
+        public virtual string GetAllowanceFile(string path)
+        {
+            foreach (var item in AllowanceExtension)
+            {
+                var s = Resource.Normalize(path + item);
+                if (Resource.Exists(s)) return s;
+            }
+            return path;
+        }
+
+        public virtual bool IsGlobalNeeder(Node node) => node != null && node.Has(n => n.Token.Is("return", "yield", "{", "do", "begin", "end"));
+        public virtual bool IsAcceptors(Node node) => IsAcceptors(node?.Token);
+        public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (GetKeyword(token.Value, TokenType.FunctionKeyword) ?? GetFunctionCommand(token.Value) ?? null) != null);
+
+
+        public virtual Node TrimSeparators(Node node)
+        {
+            if (node.Is(NodeType.BlockStructure) && node.Token.Is("{")) return node;
+            return node.Trim(n => (n.Ancestor(p => p.Is(NodeType.BlockStructure))?.Token.Is("{") != true && n.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment)) || n.Token.Is(TokenType.DelimiterSymbol, TokenType.Comment));
+        }
+
+        public virtual Node CreateNode(string value = "", params Node[] children) =>
+            CreateNode(value, NodeType.Chunk, TokenType.Unknown, children);
+        public virtual Node CreateNode(string value, TokenType tokenType, NodeType nodeType = NodeType.Chunk, params Node[] children) =>
+            CreateNode(value, nodeType, tokenType, children);
+        public virtual Node CreateNode(string value, NodeType nodeType, TokenType tokenType = TokenType.Unknown, params Node[] children)
+        {
+            return new Node(new Token(tokenType, value), nodeType, children);
+        }
+        public virtual Node CreateDotNode(params Node[] children)
+        {
+            return CreateNode(".", TokenType.ConcatenatorSymbol, NodeType.Depend, children);
+        }
+        public virtual Node CreateOpenPackNode(NodeType? type = null)
+        {
+            return CreateNode("(", TokenType.Start | TokenType.Scope, type?? NodeType.BlockStructure | NodeType.Line | NodeType.Prepend);
+        }
+        public virtual Node CreateClosePackNode(NodeType? type = null)
+        {
+            return CreateNode(")", TokenType.End | TokenType.Scope, type ?? NodeType.BlockStructure | NodeType.Append);
+        }
+        public virtual Node CreateOpenBlockNode(NodeType? type = null)
+        {
+            return CreateNode("{", TokenType.Start | TokenType.Scope, type ?? NodeType.BlockStructure | NodeType.Region | NodeType.Depend);
+        }
+        public virtual Node CreateCloseBlockNode(NodeType? type = null)
+        {
+            return CreateNode("}", TokenType.End | TokenType.Scope, type ?? NodeType.BlockStructure | NodeType.Append);
+        }
+        public virtual Node CreatePackNode(params Node[] children)
+        {
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("(")) return children[0];
+            return new Node(new Token(TokenType.Scope, "("), NodeType.BlockStructure, children);
+        }
+        public virtual Node CreateLineNode(Node node)
+        {
+            if (node == null) return CreateNode(";", TokenType.TerminatorSymbol, NodeType.Append);
+            if (node.Seek(n=>n.Parent != null && !n.Is(TokenType.Comment)) == null) return node.Update(node.Type | NodeType.Line);
+            if (node.LastProcedureLeaf.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
+                node.LastProcedureLeaf.Token.Update(TokenType.TerminatorSymbol, ";");
+            else if (!node.Is(NodeType.BlockStructure))
+                return node.Add(CreateNode(";", TokenType.TerminatorSymbol, NodeType.Append));
+            return node.Update(node.Type | NodeType.Line);
+        }
+        public virtual Node CreateBlockNode(params KeyValuePair<Node, Node>[] collection)
+        {
+            List<Node> children = new List<Node>();
+            foreach (var item in collection)
+                children.Add(CreateNode("key:", item.Key.Is(TokenType.StringData)? item.Key : item.Key.Update(item.Key.Type, item.Key.Token.Update(TokenType.StringData, $"\"{item.Key.Value}\"")), CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append | NodeType.Line), CreateNode("value:", item.Value)));
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), NodeType.BlockStructure | NodeType.Region | NodeType.Line, children.ToArray());
+        }
+        public virtual Node CreatePairBlockNode(Node key, Node value)
+        {
+            return CreateBlockNode(new KeyValuePair<Node, Node>(key, value));
+        }
+        public virtual Node CreateBlockNode(params Node[] children)
+        {
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("{")) return children[0];
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), NodeType.BlockStructure | NodeType.Region | NodeType.Line, children);
+        }
+        public virtual Node CreateReturnedBlockNode(Node child)
+        {
+            if ((child.Is(NodeType.BlockStructure) && child.Token.Is("{")) || (child.Token.IsEmpty() && child.FirstProcedure.Is(NodeType.BlockStructure) && child.FirstProcedure.Is("{")))
+                return child;
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), 
+                NodeType.BlockStructure | NodeType.Region | NodeType.Line,
+                CreateNode("return", TokenType.Statement, NodeType.Prepend).Add(child));
+        }
+        public virtual Node CreatePackOrBlockNode(params Node[] children)
+        {
+            children = children.Where(c => !c.Is(NodeType.None)).ToArray();
+            if (children.Length == 0) return CreatePackNode();
+            if (children.Length > 1) return CreateBlockNode(children);
+            if (children[0].Is(NodeType.BlockStructure)) return children[0];
+            if (children[0].Is(NodeType.Structure) && !children[0].Is(NodeType.CallStructure) || IsGlobalNeeder(children[0])) return CreateBlockNode(children[0]);
+            return TrimSeparators(CreatePackNode(children[0]));
+        }
+        public virtual Node CreateArgumentsPackNode(params Node[] children)
+        {
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("(")) return children[0];
+            List<Node> newchildren = children.ToList();
+            children = new Node[0];
+            Node comma = CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append);
+            for (int i = newchildren.Count - 1; i > 0; i--)
+                newchildren.Insert(i, comma.Clone());
+            return new Node(new Token(TokenType.Scope, "("), NodeType.BlockStructure, newchildren.ToArray());
+        }
+        public virtual Node CreateCallNode(Node node, Node pack = null)
+        {
+            return CreateNode("", TrimSeparators(node),  CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
+        }
+        public virtual Node CreateCallNode(string name, Node pack = null)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
+        }
+        public virtual Node CreateCallFunctionNode(string name, params Node[] args)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreateArgumentsPackNode(args));
+        }
+        public virtual Node CreateDefineIdentifierNode(string name, Node value, string state = "var")
+        {
+            if (string.IsNullOrEmpty(state)) return new Node(
+                new Token(TokenType.IdentifierKeyword, name), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
+                value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+             );
+            else return new Node(
+                new Token(TokenType.Statement, state), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
+                CreateNode(name, TokenType.IdentifierKeyword, NodeType.Prepend | NodeType.Chunk,
+                    value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+                )
+            );
+        }
+        public virtual Node CreateDefineFunctionNode(string name, Node body, params Node[] args)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.DefineStructure,
+                CreatePackNode(args),
+                body
+            );
+        }
+        public virtual Node CreateProceduresNode(string value = "", params Node[] children)
+        {
+            return new Node(new Token(TokenType.Unknown, value), NodeType.Prepend, children.ToArray());
+        }
+        public virtual Node CreateCallableNode(Node body, params Node[] args)
+        {
+            return CreatePackNode(
+                CreateNode("function", TokenType.Start | TokenType.Statement, NodeType.DefineStructure | NodeType.Prepend),
+                CreatePackNode(args),
+                CreateReturnedBlockNode(body)
+            );
+        }
+        public virtual Node CreateNamespaceNode(string ns, Node node)
+        {
+            var statements = new List<Node>();
+            string path = UniversalName;
+            foreach (var part in (ns ?? "").Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                path += "." + part;
+                string initialization = path + " = " + path + " || {};";
+                statements.Add(new Node(new Token(TokenType.Unknown, initialization), NodeType.Line));
+                string localPath = "this" + path.Substring(UniversalName.Length);
+                string localInitialization = localPath + " = " + localPath + " || " + path + ";";
+                statements.Add(new Node(new Token(TokenType.Unknown, localInitialization), NodeType.Line));
+            }
+            if (node != null) statements.Add(node);
+            return new Node(null, NodeType.Chunk, 0, statements.ToArray());
+        }
+    }
+}
+;
+        }
+
+        private static bool IsIdentifierPart(char value)
+        {
+            return char.IsLetterOrDigit(value) || value == '_' || value == '
+
+        public virtual bool SetActionCommand(Node node, object metadata = null)
+        {
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return SetRegisteredEntry(ActionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
+        }
+        public virtual Keywords GetActionCommand(string name) => GetScopedEntry(ActionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetActionCommand(params string[] namesHierarchy) => GetScopedEntry(ActionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
+
+        public virtual bool SetFunctionCommand(Node node, object metadata = null)
+        {
+            if (node == null) return false;
+            var name = QualifyName(node.Token.Value);
+            return SetRegisteredEntry(FunctionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
+        }
+        public virtual Keywords GetFunctionCommand(string name) => GetScopedEntry(FunctionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetFunctionCommand(params string[] namesHierarchy) => GetScopedEntry(FunctionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
+
+        public virtual bool SetDefinitionCommand(Node node, object metadata = null)
+        {
+            return SetDefinitionCommand(node.Token.Value, node.Token.Type, node.Location, metadata);
+        }
+        public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metadata = null)
+        {
+            name = QualifyName(name);
+            return SetRegisteredEntry(DefinitionCommands, name, type, location, metadata, "Internal", true);
+        }
+        public virtual Keywords GetDefinitionCommand(string name) => GetScopedEntry(DefinitionCommands, name.ToLowerInvariant());
+        public virtual Keywords GetDefinitionCommand(params string[] namesHierarchy) => GetScopedEntry(DefinitionCommands, string.Join(".", namesHierarchy).ToLowerInvariant());
+
+        public virtual bool HasCommand(string name) => HasCommand(name.Split('.'));
+        public virtual bool HasCommand(params string[] namesHierarchy)
+        {
+            return GetCommand(namesHierarchy) != null;
+        }
+        public virtual Keywords GetCommand(string name) => GetCommand(name.Split('.'));
+        public virtual Keywords GetCommand(params string[] namesHierarchy)
+        {
+            return GetActionCommand(namesHierarchy) ??
+                GetFunctionCommand(namesHierarchy) ??
+                GetDefinitionCommand(namesHierarchy);
+        }
+
+        public virtual Keywords GetKeywordOrCommand(params string[] namesHierarchy)
+        {
+            var name = string.Join(".", namesHierarchy);
+            return GetKeyword(name) ??
+                GetActionCommand(name) ??
+                GetFunctionCommand(name) ??
+                GetDefinitionCommand(name);
+        }
+
+        public virtual string GetAllowanceFile(string path)
+        {
+            foreach (var item in AllowanceExtension)
+            {
+                var s = Resource.Normalize(path + item);
+                if (Resource.Exists(s)) return s;
+            }
+            return path;
+        }
+
+        public virtual bool IsGlobalNeeder(Node node) => node != null && node.Has(n => n.Token.Is("return", "yield", "{", "do", "begin", "end"));
+        public virtual bool IsAcceptors(Node node) => IsAcceptors(node?.Token);
+        public virtual bool IsAcceptors(Token token) => token != null && (token.Is(TokenType.FunctionKeyword) || (GetKeyword(token.Value, TokenType.FunctionKeyword) ?? GetFunctionCommand(token.Value) ?? null) != null);
+
+
+        public virtual Node TrimSeparators(Node node)
+        {
+            if (node.Is(NodeType.BlockStructure) && node.Token.Is("{")) return node;
+            return node.Trim(n => (n.Ancestor(p => p.Is(NodeType.BlockStructure))?.Token.Is("{") != true && n.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol, TokenType.Comment)) || n.Token.Is(TokenType.DelimiterSymbol, TokenType.Comment));
+        }
+
+        public virtual Node CreateNode(string value = "", params Node[] children) =>
+            CreateNode(value, NodeType.Chunk, TokenType.Unknown, children);
+        public virtual Node CreateNode(string value, TokenType tokenType, NodeType nodeType = NodeType.Chunk, params Node[] children) =>
+            CreateNode(value, nodeType, tokenType, children);
+        public virtual Node CreateNode(string value, NodeType nodeType, TokenType tokenType = TokenType.Unknown, params Node[] children)
+        {
+            return new Node(new Token(tokenType, value), nodeType, children);
+        }
+        public virtual Node CreateDotNode(params Node[] children)
+        {
+            return CreateNode(".", TokenType.ConcatenatorSymbol, NodeType.Depend, children);
+        }
+        public virtual Node CreateOpenPackNode(NodeType? type = null)
+        {
+            return CreateNode("(", TokenType.Start | TokenType.Scope, type?? NodeType.BlockStructure | NodeType.Line | NodeType.Prepend);
+        }
+        public virtual Node CreateClosePackNode(NodeType? type = null)
+        {
+            return CreateNode(")", TokenType.End | TokenType.Scope, type ?? NodeType.BlockStructure | NodeType.Append);
+        }
+        public virtual Node CreateOpenBlockNode(NodeType? type = null)
+        {
+            return CreateNode("{", TokenType.Start | TokenType.Scope, type ?? NodeType.BlockStructure | NodeType.Region | NodeType.Depend);
+        }
+        public virtual Node CreateCloseBlockNode(NodeType? type = null)
+        {
+            return CreateNode("}", TokenType.End | TokenType.Scope, type ?? NodeType.BlockStructure | NodeType.Append);
+        }
+        public virtual Node CreatePackNode(params Node[] children)
+        {
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("(")) return children[0];
+            return new Node(new Token(TokenType.Scope, "("), NodeType.BlockStructure, children);
+        }
+        public virtual Node CreateLineNode(Node node)
+        {
+            if (node == null) return CreateNode(";", TokenType.TerminatorSymbol, NodeType.Append);
+            if (node.Seek(n=>n.Parent != null && !n.Is(TokenType.Comment)) == null) return node.Update(node.Type | NodeType.Line);
+            if (node.LastProcedureLeaf.Token.Is(TokenType.DelimiterSymbol, TokenType.TerminatorSymbol))
+                node.LastProcedureLeaf.Token.Update(TokenType.TerminatorSymbol, ";");
+            else if (!node.Is(NodeType.BlockStructure))
+                return node.Add(CreateNode(";", TokenType.TerminatorSymbol, NodeType.Append));
+            return node.Update(node.Type | NodeType.Line);
+        }
+        public virtual Node CreateBlockNode(params KeyValuePair<Node, Node>[] collection)
+        {
+            List<Node> children = new List<Node>();
+            foreach (var item in collection)
+                children.Add(CreateNode("key:", item.Key.Is(TokenType.StringData)? item.Key : item.Key.Update(item.Key.Type, item.Key.Token.Update(TokenType.StringData, $"\"{item.Key.Value}\"")), CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append | NodeType.Line), CreateNode("value:", item.Value)));
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), NodeType.BlockStructure | NodeType.Region | NodeType.Line, children.ToArray());
+        }
+        public virtual Node CreatePairBlockNode(Node key, Node value)
+        {
+            return CreateBlockNode(new KeyValuePair<Node, Node>(key, value));
+        }
+        public virtual Node CreateBlockNode(params Node[] children)
+        {
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("{")) return children[0];
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), NodeType.BlockStructure | NodeType.Region | NodeType.Line, children);
+        }
+        public virtual Node CreateReturnedBlockNode(Node child)
+        {
+            if ((child.Is(NodeType.BlockStructure) && child.Token.Is("{")) || (child.Token.IsEmpty() && child.FirstProcedure.Is(NodeType.BlockStructure) && child.FirstProcedure.Is("{")))
+                return child;
+            return new Node(new Token(TokenType.Start | TokenType.Scope, "{"), 
+                NodeType.BlockStructure | NodeType.Region | NodeType.Line,
+                CreateNode("return", TokenType.Statement, NodeType.Prepend).Add(child));
+        }
+        public virtual Node CreatePackOrBlockNode(params Node[] children)
+        {
+            children = children.Where(c => !c.Is(NodeType.None)).ToArray();
+            if (children.Length == 0) return CreatePackNode();
+            if (children.Length > 1) return CreateBlockNode(children);
+            if (children[0].Is(NodeType.BlockStructure)) return children[0];
+            if (children[0].Is(NodeType.Structure) && !children[0].Is(NodeType.CallStructure) || IsGlobalNeeder(children[0])) return CreateBlockNode(children[0]);
+            return TrimSeparators(CreatePackNode(children[0]));
+        }
+        public virtual Node CreateArgumentsPackNode(params Node[] children)
+        {
+            if (children.Length == 1 && children[0].Is(NodeType.BlockStructure) && children[0].Token.Is("(")) return children[0];
+            List<Node> newchildren = children.ToList();
+            children = new Node[0];
+            Node comma = CreateNode(",", TokenType.DelimiterSymbol, NodeType.Append);
+            for (int i = newchildren.Count - 1; i > 0; i--)
+                newchildren.Insert(i, comma.Clone());
+            return new Node(new Token(TokenType.Scope, "("), NodeType.BlockStructure, newchildren.ToArray());
+        }
+        public virtual Node CreateCallNode(Node node, Node pack = null)
+        {
+            return CreateNode("", TrimSeparators(node),  CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
+        }
+        public virtual Node CreateCallNode(string name, Node pack = null)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreatePackNode(pack == null ? new Node[0] : new Node[] { pack }));
+        }
+        public virtual Node CreateCallFunctionNode(string name, params Node[] args)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.CallStructure, CreateArgumentsPackNode(args));
+        }
+        public virtual Node CreateDefineIdentifierNode(string name, Node value, string state = "var")
+        {
+            if (string.IsNullOrEmpty(state)) return new Node(
+                new Token(TokenType.IdentifierKeyword, name), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
+                value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+             );
+            else return new Node(
+                new Token(TokenType.Statement, state), NodeType.DefineStructure | NodeType.Line | NodeType.Independ,
+                CreateNode(name, TokenType.IdentifierKeyword, NodeType.Prepend | NodeType.Chunk,
+                    value == null ? null : CreateNode("=", TokenType.Middle | TokenType.Symbol, NodeType.Depend, value)
+                )
+            );
+        }
+        public virtual Node CreateDefineFunctionNode(string name, Node body, params Node[] args)
+        {
+            return new Node(new Token(TokenType.FunctionKeyword, name), NodeType.DefineStructure,
+                CreatePackNode(args),
+                body
+            );
+        }
+        public virtual Node CreateProceduresNode(string value = "", params Node[] children)
+        {
+            return new Node(new Token(TokenType.Unknown, value), NodeType.Prepend, children.ToArray());
+        }
+        public virtual Node CreateCallableNode(Node body, params Node[] args)
+        {
+            return CreatePackNode(
+                CreateNode("function", TokenType.Start | TokenType.Statement, NodeType.DefineStructure | NodeType.Prepend),
+                CreatePackNode(args),
+                CreateReturnedBlockNode(body)
+            );
+        }
+        public virtual Node CreateNamespaceNode(string ns, Node node)
+        {
+            var statements = new List<Node>();
+            string path = UniversalName;
+            foreach (var part in (ns ?? "").Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                path += "." + part;
+                string initialization = path + " = " + path + " || {};";
+                statements.Add(new Node(new Token(TokenType.Unknown, initialization), NodeType.Line));
+                string localPath = "this" + path.Substring(UniversalName.Length);
+                string localInitialization = localPath + " = " + localPath + " || " + path + ";";
+                statements.Add(new Node(new Token(TokenType.Unknown, localInitialization), NodeType.Line));
+            }
+            if (node != null) statements.Add(node);
+            return new Node(null, NodeType.Chunk, 0, statements.ToArray());
+        }
+    }
+}
+;
+        }
+
+        /// <summary>
+        /// Adds an implicit return to the final top-level statement when it is an
+        /// expression. Returns inside nested functions do not suppress this behavior.
+        /// </summary>
+        private static string AddAutomaticReturn(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return code;
+
+            var functionBlocks = new Stack<bool>();
+            int functionDepth = 0;
+            int parentheses = 0;
+            int brackets = 0;
+            int braces = 0;
+            int segmentStart = -1;
+            int lastStatementStart = -1;
+            string segmentFirstToken = null;
+            string lastStatementFirstToken = null;
+            string previousToken = null;
+            string beforePreviousToken = null;
+            bool functionPending = false;
+            bool arrowPending = false;
+            bool explicitReturn = false;
+
+            for (int i = 0; i < code.Length;)
+            {
+                char current = code[i];
+                if (char.IsWhiteSpace(current))
+                {
+                    i++;
+                    continue;
+                }
+
+                if (current == '/' && i + 1 < code.Length && code[i + 1] == '/')
+                {
+                    i += 2;
+                    while (i < code.Length && code[i] != '\\r' && code[i] != '\\n') i++;
+                    continue;
+                }
+                if (current == '/' && i + 1 < code.Length && code[i + 1] == '*')
+                {
+                    i += 2;
+                    while (i + 1 < code.Length && !(code[i] == '*' && code[i + 1] == '/')) i++;
+                    i = Math.Min(code.Length, i + 2);
+                    continue;
+                }
+                if (current == '"' || current == '\\'' || current == '`')
+                {
+                    char quote = current;
+                    int start = i++;
+                    while (i < code.Length)
+                    {
+                        if (code[i] == '\\\\') { i = Math.Min(code.Length, i + 2); continue; }
+                        if (code[i++] == quote) break;
+                    }
+                    if (parentheses == 0 && brackets == 0 && braces == 0 && segmentStart < 0)
+                    {
+                        segmentStart = start;
+                        segmentFirstToken = code.Substring(start, i - start);
+                    }
+                    previousToken = "<literal>";
+                    beforePreviousToken = null;
+                    arrowPending = false;
+                    continue;
+                }
+
+                int tokenStart = i;
+                string token;
+                if (IsIdentifierStart(current))
+                {
+                    i++;
+                    while (i < code.Length && IsIdentifierPart(code[i])) i++;
+                    token = code.Substring(tokenStart, i - tokenStart);
+                }
+                else if (current == '=' && i + 1 < code.Length && code[i + 1] == '>')
+                {
+                    i += 2;
+                    token = "=>";
+                }
+                else
+                {
+                    i++;
+                    token = current.ToString();
+                }
+
+                if (arrowPending && token != "{") arrowPending = false;
+
+                if (token == "return" && functionDepth == 0)
+                    explicitReturn = true;
+                if (token == "function")
+                    functionPending = true;
+                if (token == "=>")
+                    arrowPending = true;
+
+                if (parentheses == 0 && brackets == 0 && braces == 0)
+                {
+                    if (token == ";")
+                    {
+                        if (segmentStart >= 0)
+                        {
+                            lastStatementStart = segmentStart;
+                            lastStatementFirstToken = segmentFirstToken;
+                            segmentStart = -1;
+                            segmentFirstToken = null;
+                        }
+                    }
+                    else if (segmentStart < 0 && token != "}")
+                    {
+                        segmentStart = tokenStart;
+                        segmentFirstToken = token;
+                    }
+                }
+
+                switch (token)
+                {
+                    case "(":
+                        parentheses++;
+                        break;
+                    case ")":
+                        if (parentheses > 0) parentheses--;
+                        break;
+                    case "[":
+                        brackets++;
+                        break;
+                    case "]":
+                        if (brackets > 0) brackets--;
+                        break;
+                    case "{":
+                        bool isFunctionBlock = functionPending || arrowPending ||
+                            (previousToken == ")" && beforePreviousToken != null &&
+                             beforePreviousToken != "if" && beforePreviousToken != "for" &&
+                             beforePreviousToken != "while" && beforePreviousToken != "switch" &&
+                             beforePreviousToken != "catch" && beforePreviousToken != "with");
+                        functionBlocks.Push(isFunctionBlock);
+                        if (isFunctionBlock) functionDepth++;
+                        braces++;
+                        functionPending = false;
+                        arrowPending = false;
+                        break;
+                    case "}":
+                        if (braces > 0) braces--;
+                        if (functionBlocks.Count > 0 && functionBlocks.Pop()) functionDepth--;
+                        break;
+                }
+
+                beforePreviousToken = previousToken;
+                previousToken = token;
+            }
+
+            if (explicitReturn) return code;
+
+            int insertion = segmentStart >= 0 ? segmentStart : lastStatementStart;
+            string firstToken = segmentStart >= 0 ? segmentFirstToken : lastStatementFirstToken;
+            if (insertion < 0 || string.IsNullOrEmpty(firstToken)) return code;
+
+            switch (firstToken)
+            {
+                case "var":
+                case "let":
+                case "const":
+                case "function":
+                case "class":
+                case "if":
+                case "else":
+                case "for":
+                case "while":
+                case "do":
+                case "switch":
+                case "try":
+                case "catch":
+                case "finally":
+                case "return":
+                case "throw":
+                case "break":
+                case "continue":
+                case "debugger":
+                case "import":
+                case "export":
+                    return code;
+            }
+
+            return code.Insert(insertion, "return ");
+        }
+
         public override Output Compile(string content, string source)
         {
             string s = source?.ToLowerInvariant();
@@ -240,7 +879,10 @@ namespace MiMFa.Engine.DEAL.JS
 
             Output op = base.Compile(content, source);
             if (op != null)
-                op.Content = $"(async function({GlobalName}) {{{Environment.NewLine}{op.Content}{Environment.NewLine}}}).bind({{}})({UniversalName});";
+            {
+                string compiled = AddAutomaticReturn(op.Content);
+                op.Content = $"(async function({GlobalName}) {{{Environment.NewLine}{compiled}{Environment.NewLine}}}).bind({{}})({UniversalName});";
+            }
             return op;
         }
 
