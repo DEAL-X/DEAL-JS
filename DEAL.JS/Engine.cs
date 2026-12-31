@@ -688,9 +688,35 @@ namespace MiMFa.Engine.DEAL.JS
 ;
         }
 
+        private static bool IsRegexStart(string previousToken)
+        {
+            if (string.IsNullOrEmpty(previousToken)) return true;
+            switch (previousToken)
+            {
+                case "(":
+                case "[":
+                case "{":
+                case "=":
+                case ":":
+                case ",":
+                case ";":
+                case "!":
+                case "?":
+                case "=>":
+                case "return":
+                case "case":
+                case "&&":
+                case "||":
+                case "??":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>
-        /// Adds an implicit return to the final top-level statement when it is an
-        /// expression. Returns inside nested functions do not suppress this behavior.
+        /// Adds an implicit return to the final top-level expression. Return
+        /// statements in nested functions do not suppress the outer return.
         /// </summary>
         private static string AddAutomaticReturn(string code)
         {
@@ -698,18 +724,11 @@ namespace MiMFa.Engine.DEAL.JS
 
             var functionBlocks = new Stack<bool>();
             int functionDepth = 0;
-            int parentheses = 0;
-            int brackets = 0;
-            int braces = 0;
-            int segmentStart = -1;
-            int lastStatementStart = -1;
-            string segmentFirstToken = null;
-            string lastStatementFirstToken = null;
+            int parentheses = 0, brackets = 0, braces = 0;
+            int segmentStart = -1, lastStatementStart = -1;
+            string segmentFirstToken = null, lastStatementFirstToken = null;
             string previousToken = null;
-            string beforePreviousToken = null;
-            bool functionPending = false;
-            bool arrowPending = false;
-            bool controlPending = false;
+            bool functionPending = false, arrowPending = false, controlPending = false;
             bool explicitReturn = false;
 
             for (int i = 0; i < code.Length;)
@@ -734,22 +753,44 @@ namespace MiMFa.Engine.DEAL.JS
                     i = Math.Min(code.Length, i + 2);
                     continue;
                 }
-                if (current == '"' || current == '\'' || current == '`')
+
+                if (current == '/' && IsRegexStart(previousToken))
                 {
-                    char quote = current;
+                    int start = i++;
+                    bool inCharacterClass = false;
+                    while (i < code.Length)
+                    {
+                        if (code[i] == '\\') { i = Math.Min(code.Length, i + 2); continue; }
+                        if (code[i] == '[') inCharacterClass = true;
+                        else if (code[i] == ']') inCharacterClass = false;
+                        else if (code[i] == '/' && !inCharacterClass) { i++; break; }
+                        i++;
+                    }
+                    while (i < code.Length && IsIdentifierPart(code[i])) i++;
+                    if (parentheses == 0 && brackets == 0 && braces == 0 && segmentStart < 0)
+                    {
+                        segmentStart = start;
+                        segmentFirstToken = "<literal>";
+                    }
+                    previousToken = "<literal>";
+                    arrowPending = false;
+                    continue;
+                }
+
+                if (current == '"' || current == '\'' || current == (char)96)
+                {
                     int start = i++;
                     while (i < code.Length)
                     {
                         if (code[i] == '\\') { i = Math.Min(code.Length, i + 2); continue; }
-                        if (code[i++] == quote) break;
+                        if (code[i++] == current) break;
                     }
                     if (parentheses == 0 && brackets == 0 && braces == 0 && segmentStart < 0)
                     {
                         segmentStart = start;
-                        segmentFirstToken = code.Substring(start, i - start);
+                        segmentFirstToken = "<literal>";
                     }
                     previousToken = "<literal>";
-                    beforePreviousToken = null;
                     arrowPending = false;
                     continue;
                 }
@@ -775,13 +816,11 @@ namespace MiMFa.Engine.DEAL.JS
 
                 if (arrowPending && token != "{") arrowPending = false;
 
-                if (token == "return" && functionDepth == 0)
-                    explicitReturn = true;
-                if (token == "function")
-                    functionPending = true;
-                if (token == "=>")
-                    arrowPending = true;
-                if (token == "if" || token == "for" || token == "while" || token == "switch" || token == "catch" || token == "with")
+                if (token == "return" && functionDepth == 0) explicitReturn = true;
+                if (token == "function") functionPending = true;
+                if (token == "=>") arrowPending = true;
+                if (token == "if" || token == "for" || token == "while" ||
+                    token == "switch" || token == "catch" || token == "with")
                     controlPending = true;
 
                 if (parentheses == 0 && brackets == 0 && braces == 0)
@@ -818,8 +857,8 @@ namespace MiMFa.Engine.DEAL.JS
                         if (brackets > 0) brackets--;
                         break;
                     case "{":
-                        bool isFunctionBlock = (functionPending && parentheses == 0 && brackets == 0) ||
-                            (arrowPending && parentheses == 0 && brackets == 0) ||
+                        bool isFunctionBlock =
+                            ((functionPending || arrowPending) && parentheses == 0 && brackets == 0) ||
                             (previousToken == ")" && !controlPending && parentheses == 0 && brackets == 0);
                         functionBlocks.Push(isFunctionBlock);
                         if (isFunctionBlock) functionDepth++;
@@ -856,7 +895,6 @@ namespace MiMFa.Engine.DEAL.JS
                     }
                 }
 
-                beforePreviousToken = previousToken;
                 previousToken = token;
             }
 
@@ -905,7 +943,8 @@ namespace MiMFa.Engine.DEAL.JS
             if (op != null)
             {
                 string compiled = AddAutomaticReturn(op.Content);
-                op.Content = $"(async function({GlobalName}) {{{Environment.NewLine}{compiled}{Environment.NewLine}}}).bind({{}})({UniversalName});";
+                op.Content = "(async function(" + GlobalName + ") {" + Environment.NewLine +
+                    compiled + Environment.NewLine + "}).bind({})(" + UniversalName + ");";
             }
             return op;
         }
