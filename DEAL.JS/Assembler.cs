@@ -501,6 +501,44 @@ namespace MiMFa.Engine.DEAL.JS
             return result;
         }
 
+        private void RegisterLocalDeclarationIdentifiers(NodeWalker walker)
+        {
+            int offset = 0;
+            int depth = 0;
+            bool expectBinding = true;
+            var candidate = walker.ProcedureFront;
+            while (candidate != null)
+            {
+                if (depth == 0 && candidate.Is(TokenType.TerminatorSymbol, TokenType.End))
+                    break;
+
+                if (depth == 0 && expectBinding)
+                {
+                    if (candidate.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.NamespaceKeyword))
+                    {
+                        Engine.SetLocalKeyword(candidate);
+                        expectBinding = false;
+                    }
+                    else if (candidate.Is("{", "["))
+                    {
+                        // Destructuring patterns are parsed as a nested scope; do not
+                        // mistake their initializer identifiers for declarator names.
+                        expectBinding = false;
+                    }
+                }
+                else if (depth == 0 && candidate.Is(","))
+                {
+                    expectBinding = true;
+                }
+
+                if (candidate.Is("(", "[", "{")) depth++;
+                else if (candidate.Is(")", "]", "}")) depth = Math.Max(0, depth - 1);
+
+                offset++;
+                candidate = walker.PeekProcedure(offset);
+            }
+        }
+
         protected override Node AssembleStatementNode(Node node, NodeWalker walker)
         {
             var before = walker.ProcedureBefore;
@@ -836,21 +874,11 @@ namespace MiMFa.Engine.DEAL.JS
                 case "var":
                 case "let":
                 case "const":
-                    // JavaScript lexical declarations are local bindings. Register
-                    // them explicitly so they shadow same-named private namespace
-                    // symbols without being rewritten to this.<name>.
-                    var variableDeclaration = CompactAssembleNode(walker);
-                    void registerLocalIdentifiers(Node current)
-                    {
-                        if (current == null) return;
-                        if (current.Count > 0)
-                            foreach (var child in current.Children)
-                                registerLocalIdentifiers(child);
-                        else if (current.Is(TokenType.Keyword))
-                            Engine.SetLocalKeyword(current);
-                    }
-                    registerLocalIdentifiers(variableDeclaration.ForceFirst);
-                    return node.Add(variableDeclaration);
+                    // Register every top-level declarator before assembling initializers.
+                    // This makes later bindings in a multi-declaration visible while
+                    // preventing identifiers used only by an initializer from becoming locals.
+                    RegisterLocalDeclarationIdentifiers(walker);
+                    return node.Add(CompactAssembleNode(walker));
 
                 case "consider":
                     string ntype = "";
