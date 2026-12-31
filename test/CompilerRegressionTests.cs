@@ -145,6 +145,23 @@ if (!addressOnly)
             throw new InvalidOperationException(
                 "JavaScript getter/setter property names were rewritten as DEAL-accessible identifiers. Output: " +
                 accessorOutput + " Errors: " + string.Join(" | ", accessorEngine.Errors));
+        using var classMethodEngine = new Engine();
+        const string classMethodSource = @"
+            private first = null;
+            class File {
+                first(query = null) { return first(query); }
+            }
+        ";
+        var classMethodOutput = classMethodEngine.Compile(classMethodSource, null)?.Content ?? string.Empty;
+        var compactClassMethodOutput = System.Text.RegularExpressions.Regex.Replace(classMethodOutput, @"\\s+", string.Empty);
+        if (classMethodEngine.Errors.Any() ||
+            !compactClassMethodOutput.Contains("first(query=null){", StringComparison.Ordinal) ||
+            !compactClassMethodOutput.Contains("returnthis.first(query);", StringComparison.Ordinal) ||
+            compactClassMethodOutput.Contains("this.first(query=null)", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "JavaScript class method names were rewritten as DEAL-accessible identifiers. Output: " +
+                classMethodOutput + " Errors: " + string.Join(" | ", classMethodEngine.Errors));
+        Console.WriteLine("JavaScript class method-name regression test: PASS");
         Console.WriteLine("JavaScript accessor-name regression test: PASS");
         Console.WriteLine("Multi-binding and reserved-noise JavaScript identifier regression tests: PASS");
         Console.WriteLine("Local binding shadowing compilation regression test: PASS");
