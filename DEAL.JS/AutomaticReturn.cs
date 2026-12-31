@@ -45,6 +45,12 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
+        private static bool IsPropertyName(string code, int index)
+        {
+            while (index < code.Length && char.IsWhiteSpace(code[index])) index++;
+            return index < code.Length && code[index] == ':';
+        }
+
         public static string Apply(string code)
         {
             if (string.IsNullOrWhiteSpace(code)) return code;
@@ -143,7 +149,7 @@ namespace MiMFa.Engine.DEAL.JS
 
                 if (arrowPending && token != "{") arrowPending = false;
 
-                if (token == "return" && functionDepth == 0) explicitReturn = true;
+                if (token == "return" && functionDepth == 0 && previousToken != "." && !IsPropertyName(code, i)) explicitReturn = true;
                 if (token == "function") functionPending = true;
                 if (token == "=>") arrowPending = true;
                 if (token == "if" || token == "for" || token == "while" ||
