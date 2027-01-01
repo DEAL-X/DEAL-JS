@@ -1196,6 +1196,14 @@ static void RunNestedUseResolutionTests()
         int parentCodePosition = cachedParentOutput.IndexOf("global.parentResourceMarker", StringComparison.Ordinal);
         if (nestedEngine.Errors.Any() || sharedCodePosition < 0 || parentCodePosition <= sharedCodePosition)
             throw new InvalidOperationException("USE did not emit cached module code in dependency order. Output: " + cachedParentOutput);
+
+        using var inputOverloadEngine = new Engine();
+        inputOverloadEngine.Resource.ApplicationDirectory = appRoot;
+        var inputOverloadOutput = inputOverloadEngine.Compile(new Input("use ./modules/parent;", mainFile))?.Content ?? string.Empty;
+        int inputSharedPosition = inputOverloadOutput.IndexOf("global.nestedResourceMarker", StringComparison.Ordinal);
+        int inputParentPosition = inputOverloadOutput.IndexOf("global.parentResourceMarker", StringComparison.Ordinal);
+        if (inputOverloadEngine.Errors.Any() || inputSharedPosition < 0 || inputParentPosition <= inputSharedPosition)
+            throw new InvalidOperationException("USE dependencies were not emitted when compilation was invoked with an Input object. Output: " + inputOverloadOutput);
         if (nestedEngine.Errors.Any() ||
             !sharedModuleOutput.StartsWith("(async function(global) {", StringComparison.Ordinal) ||
             !sharedModuleOutput.Contains("global.nestedResourceMarker", StringComparison.Ordinal) ||
