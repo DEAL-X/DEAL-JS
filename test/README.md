@@ -68,7 +68,7 @@ The .NET regression runner compiles every `.djs` runtime test source on each CI 
 These host smoke tests are intentionally DEAL-first. JavaScript remains embedded only where a test must exercise ordinary JavaScript semantics or host interop.
 
 
-The compiler regression harness checks every accessibility target in generated JavaScript. The runtime test exercises the same matrix through the DEAL host: commands and actions default to Internal (`global`), while ordinary named functions and free `Consider` definitions default to Private (`this`). Explicit `Public`, `Internal`, `Protected`, and `Private` modifiers override only the immediately following declaration. Namespaced forms and async-generator commands are included.
+The compiler regression harness checks every accessibility target in generated JavaScript. The runtime test exercises the same matrix through the DEAL host: commands and actions default to Internal (`global`), while ordinary named functions and free `Consider` definitions default to Private (`this`). Explicit `Public`, `Internal`, `Protected`, and `Private` modifiers override only the immediately following declaration. Dotted object-member forms and async-generator commands are included.
 
 ## Test boundaries
 
