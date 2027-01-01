@@ -312,7 +312,7 @@ namespace MiMFa.Engine.DEAL.JS
                 token.Is(TokenType.FunctionKeyword) &&
                 string.Equals(token.Value, "function", System.StringComparison.OrdinalIgnoreCase);
             bool isDeclarationName =
-                walker.ProcedureBefore?.Is("function", "command", "def", "const", "let", "var", "consider") == true;
+                walker.ProcedureBefore?.Is("function", "command", "def", "class", "const", "let", "var", "consider") == true;
             // JavaScript accessor names are property keys, not variable references.
             // Resolving a registered DEAL symbol here would produce invalid syntax
             // such as "get this.count()".
