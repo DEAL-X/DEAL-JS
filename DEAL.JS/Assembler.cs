@@ -584,6 +584,8 @@ namespace MiMFa.Engine.DEAL.JS
             var next2 = walker.ProcedureAfter;
 
             var lname = node.Token.Value.ToLower();
+            if (lname == "var" || lname == "let" || lname == "const")
+                RegisterLocalDeclarationIdentifiers(walker);
             switch (lname)
             {
                 case "namespace":
