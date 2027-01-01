@@ -303,6 +303,9 @@ namespace MiMFa.Engine.DEAL.JS
 
         public virtual string GetAllowanceFile(string path)
         {
+            if (string.IsNullOrWhiteSpace(path)) return path;
+            var directoryEntry = Resource.Normalize(path.TrimEnd('/', '\\') + "/.djs");
+            if (Resource.Exists(directoryEntry)) return directoryEntry;
             foreach (var item in AllowanceExtension)
             {
                 var s = Resource.Normalize(path + item);
