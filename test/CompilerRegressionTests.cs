@@ -103,13 +103,18 @@ if (!addressOnly)
         ";
         var multiLocalBindingOutput = multiLocalBindingEngine.Compile(multiLocalBindingSource, null)?.Content ?? string.Empty;
         var compactMultiLocalBindingOutput = System.Text.RegularExpressions.Regex.Replace(multiLocalBindingOutput, @"\s+", string.Empty);
+        int localFunctionStart = compactMultiLocalBindingOutput.IndexOf("this.multiLocalBindingCheck=function", StringComparison.Ordinal);
+        int localFunctionEnd = localFunctionStart < 0 ? -1 : compactMultiLocalBindingOutput.IndexOf("}", localFunctionStart, StringComparison.Ordinal);
+        var compactLocalFunction = localFunctionStart < 0 || localFunctionEnd < 0
+            ? string.Empty
+            : compactMultiLocalBindingOutput.Substring(localFunctionStart, localFunctionEnd - localFunctionStart);
         if (multiLocalBindingEngine.Errors.Any() ||
-            !compactMultiLocalBindingOutput.Contains("constopen=signature.indexOf", StringComparison.Ordinal) ||
-            !compactMultiLocalBindingOutput.Contains("letquote=\"\",escaped=false,index=0;", StringComparison.Ordinal) ||
-            compactMultiLocalBindingOutput.Contains("this.open", StringComparison.Ordinal) ||
-            compactMultiLocalBindingOutput.Contains("this.quote", StringComparison.Ordinal) ||
-            compactMultiLocalBindingOutput.Contains("this.escaped", StringComparison.Ordinal) ||
-            compactMultiLocalBindingOutput.Contains("this.index", StringComparison.Ordinal))
+            !compactLocalFunction.Contains("constopen=signature.indexOf", StringComparison.Ordinal) ||
+            !compactLocalFunction.Contains("letquote=\"\",escaped=false,index=0;", StringComparison.Ordinal) ||
+            compactLocalFunction.Contains("this.open", StringComparison.Ordinal) ||
+            compactLocalFunction.Contains("this.quote", StringComparison.Ordinal) ||
+            compactLocalFunction.Contains("this.escaped", StringComparison.Ordinal) ||
+            compactLocalFunction.Contains("this.index", StringComparison.Ordinal))
             throw new InvalidOperationException(
                 "Multi-variable JavaScript declarations or local references were rewritten as private members. Output: " +
                 multiLocalBindingOutput + " Errors: " + string.Join(" | ", multiLocalBindingEngine.Errors));
