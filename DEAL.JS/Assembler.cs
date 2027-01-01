@@ -620,8 +620,28 @@ namespace MiMFa.Engine.DEAL.JS
             //    return AssembleSymbolNode(node.Update(node.Token.Type | next.Token.Type, node.Value + next.Value), walker.MoveToProcedure());
             return base.AssembleSymbolNode(node, walker);
         }
+        /// <summary>
+        /// A bare identifier followed by a parameter list directly inside a class
+        /// body is a JavaScript method name, not a DEAL global/function reference.
+        /// Only suppress accessibility resolution at the class-body level; calls
+        /// inside the method's own body must continue through normal resolution.
+        /// </summary>
+        private bool IsClassMethodDeclaration(Node node, NodeWalker walker)
+        {
+            if (node?.Token == null || walker.PeekProcedure()?.Is("(") != true)
+                return false;
+
+            var currentScope = NodesStack.FirstOrDefault(n =>
+                n != null && n.Is(TokenType.Scope));
+
+            return currentScope?.Parent?.Is("class") == true;
+        }
+
         protected override Node AssembleKeywordNode(Node node, NodeWalker walker)
         {
+            if (IsClassMethodDeclaration(node, walker))
+                return node.Update(TokenType.IdentifierKeyword);
+
             var before = walker.PeekProcedure(-2);
             if (before?.Is("class", "interface", "enum", "implements", "extends", "static") == true)
                 return node;
