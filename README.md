@@ -154,40 +154,19 @@ For example, the default command `Command defaultCommand(...)` becomes an assign
 
 The exhaustive compiler regression matrix and the executable runtime checks live in `test/CompilerRegressionTests.cs` and `test/runtimes/Commands-and-Reserves.djs`.
 
-## Namespaces
+## Dotted object-member declarations
 
-A namespace qualifies DEAL command, function, definition, and keyword registrations. It also provides the lookup context used while assembling the namespace body.
-
-A block-scoped namespace keeps the namespace active only inside its braces:
+Dotted names use ordinary JavaScript object-member access; they are not lexical DEAL namespaces. DEAL does not provide `namespace` declarations, implicit namespace creation, or namespace-based name lookup. Initialize the object path before assigning members, just as in JavaScript:
 
 ```deal
-namespace app.services {
-    public command start() => "ready";
-    function normalize(value) => value.trim();
+global.app = global.app || {};
+global.app.services = global.app.services || {};
 
-    start();
-    normalize("  DEAL  ");
-}
+command app.services.start() => "ready";
+app.services.start();
 ```
 
-A file-scoped namespace applies to the remainder of the current source file:
-
-```deal
-namespace app.services;
-
-public command start() => "ready";
-start();
-```
-
-Resolution rules:
-
-- An unqualified name is searched in the innermost active namespace, then each enclosing namespace, and finally the global registry.
-- An explicitly qualified name is resolved against that exact namespace.
-- The accessibility modifier is retained with the registration and determines the emitted JavaScript target (`globalThis`, `global`, `this`, or an unprefixed name).
-- Registrations created inside a lexical block are removed when that block ends. If they shadow an outer registration, the outer registration is restored.
-- A file-scoped namespace remains active through the end of that compilation unit; the compiler restores the previous namespace context before the next compilation.
-
-Namespace objects are initialized before their declarations are emitted. Both the global namespace path and its local `this` path are prepared so `Public`/`Internal` and `Private` declarations retain their existing accessibility behavior.
+Accessibility modifiers still select the root assignment target. For example, a `Public` declaration is emitted under `globalThis`, an `Internal` command under `global`, and a `Private` definition under `this`; the dotted member path is preserved after that target.
 
 ## Main principles
 DEAL does not attempt to turn unrestricted natural language into executable programs. Instead, it defines a constrained and extensible grammatical language whose declarative instructions have deterministic JavaScript translations, while allowing ordinary JavaScript to remain embedded in the same source.
