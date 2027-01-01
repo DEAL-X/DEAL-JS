@@ -13,7 +13,7 @@ command Test.compare = function(name, fromExt = ".djs", toExt = ".js", pattern =
 
 // Keep this bootstrap call positional: it must work before the named-argument
 // metadata for imported Console commands is available in the runtime.
-Handler.files(
+return Handler.files(
     [
         "/test/Inputs",
         "/test/Outputs",
