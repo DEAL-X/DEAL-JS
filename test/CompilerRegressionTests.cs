@@ -1182,6 +1182,10 @@ static void RunNestedUseResolutionTests()
     string noIndexTwo = Path.Combine(noIndexDirectory, "two.djs");
     string attachmentDirectory = Path.Combine(scriptsDirectory, "modules", "attached");
     Directory.CreateDirectory(attachmentDirectory);
+    string applicationModuleDirectory = Path.Combine(appRoot, "test");
+    Directory.CreateDirectory(applicationModuleDirectory);
+    string applicationModuleEntry = Path.Combine(applicationModuleDirectory, ".djs");
+    File.WriteAllText(applicationModuleEntry, "command applicationRootModuleMarker = true;");
     string attachmentFile = Path.Combine(attachmentDirectory, "+setup.djs");
     string attachedNormalFile = Path.Combine(attachmentDirectory, "normal.djs");
     string detachedFile = Path.Combine(attachmentDirectory, "-excluded.djs");
@@ -1215,6 +1219,13 @@ static void RunNestedUseResolutionTests()
         int parentCodePosition = cachedParentOutput.IndexOf("global.parentResourceMarker", StringComparison.Ordinal);
         if (nestedEngine.Errors.Any() || sharedCodePosition < 0 || parentCodePosition <= sharedCodePosition)
             throw new InvalidOperationException("USE did not emit cached module code in dependency order. Output: " + cachedParentOutput);
+
+        using var applicationRootEngine = new Engine();
+        applicationRootEngine.Resource.ApplicationDirectory = appRoot;
+        var applicationRootOutput = applicationRootEngine.Compile("use test;", mainFile)?.Content ?? string.Empty;
+        if (applicationRootEngine.Errors.Any() ||
+            !applicationRootOutput.Contains("global.applicationRootModuleMarker", StringComparison.Ordinal))
+            throw new InvalidOperationException("A bare USE module name did not fall back to the application root. Output: " + applicationRootOutput);
 
         using var inputOverloadEngine = new Engine();
         inputOverloadEngine.Resource.ApplicationDirectory = appRoot;
