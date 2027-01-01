@@ -457,6 +457,13 @@ namespace MiMFa.Engine.DEAL.JS
             {
                 if (Engine.Resource.Exists(folder))
                 {
+                    var directoryEntry = Engine.Resource.Normalize(folder + "/.djs");
+                    if (Engine.Resource.Exists(directoryEntry))
+                    {
+                        results = UseFile(directoryEntry, force);
+                        if (results > 0) return results;
+                    }
+
                     results = UseFile(folder + Path.DirectorySeparatorChar, force);
                     if (results > 0) return results;
 
