@@ -394,7 +394,7 @@ namespace MiMFa.Engine.DEAL.JS
                 !Uri.TryCreate(path, UriKind.Absolute, out _);
             if (isBareLocalAddress && !Engine.Resource.Exists(resolved))
             {
-                var applicationRootAddress = Engine.Resource.Normalize("/" + path.TrimStart('/', '\\\\'));
+                var applicationRootAddress = Engine.Resource.Normalize("/" + path.TrimStart('/', '\\'));
                 if (Engine.Resource.Exists(applicationRootAddress))
                     resolved = applicationRootAddress;
             }
