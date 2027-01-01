@@ -520,10 +520,13 @@ namespace MiMFa.Engine.DEAL.JS
                 }
 
                 int count = Engine.Dependencies.Count;
-                Engine.UseDependency(
+                if (Engine.UseDependency(
                     new Input(Engine.Resource.GetFileText(file, System.Text.Encoding.UTF8), file),
                     force
-                );
+                ))
+                    // UseDependency executes a nested compile, which clears the active
+                    // USE collection. Re-register this source for the parent output.
+                    Engine.RegisterUsedDependency(file);
                 return num + Engine.Dependencies.Count - count;
             }
             catch (Exception error)
