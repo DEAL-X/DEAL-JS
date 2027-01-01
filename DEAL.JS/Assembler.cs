@@ -643,6 +643,16 @@ namespace MiMFa.Engine.DEAL.JS
                 return node.Update(TokenType.IdentifierKeyword);
 
             var before = walker.PeekProcedure(-2);
+
+            // Keep simple lexical declaration bindings as Keyword nodes until
+            // the JavaScript assembler's declaration handler registers them in
+            // the current locality. Converting them to IdentifierKeyword here
+            // makes that handler miss the binding, so later references can be
+            // resolved against an unrelated global keyword (e.g. local "open"
+            // becoming "global.open").
+            if (before?.Is("var", "let", "const") == true)
+                return node.Update(TokenType.Keyword);
+
             if (before?.Is("class", "interface", "enum", "implements", "extends", "static") == true)
                 return node;
 
