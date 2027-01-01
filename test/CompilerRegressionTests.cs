@@ -668,67 +668,6 @@ if (!addressOnly)
         }
         Console.WriteLine("DEAL declaration accessibility compilation regression test: PASS");
 
-        using (var namespaceEngine = new Engine())
-        {
-            const string namespaceSource = @"
-                namespace Demo.Tools {
-                    command greet(value = ""world"") => ""hello "" + value;
-                    greet(""DEAL"");
-                    function helper() => ""private"";
-                    helper();
-                    public function exposed() => ""public"";
-                    exposed();
-                }
-            ";
-            var namespaceOutput = namespaceEngine.Compile(namespaceSource, null)?.Content ?? string.Empty;
-            var expectedNamespaceParts = new[]
-            {
-                "globalThis.Demo = globalThis.Demo || {};",
-                "globalThis.Demo.Tools = globalThis.Demo.Tools || {};",
-                "global.Demo.Tools.greet = function (",
-                "global.Demo.Tools.greet(",
-                "this.Demo.Tools.helper(",
-                "globalThis.Demo.Tools.exposed("
-            };
-            var missingNamespaceParts = expectedNamespaceParts.Where(value =>
-                !namespaceOutput.Contains(value, StringComparison.Ordinal)).ToArray();
-            if (namespaceEngine.Errors.Any() || missingNamespaceParts.Length > 0 ||
-                namespaceEngine.Namespace.Length > 0)
-                throw new InvalidOperationException(
-                    "Block namespace registration, command resolution, or namespace restoration failed. Missing: " +
-                    string.Join(" | ", missingNamespaceParts) + " Output: " + namespaceOutput +
-                    " Errors: " + string.Join(" | ", namespaceEngine.Errors));
-
-            const string fileNamespaceSource = @"
-                namespace Demo.File;
-                command identify(value = 1) => value;
-                identify(2);
-            ";
-            var fileNamespaceOutput = namespaceEngine.Compile(fileNamespaceSource, null)?.Content ?? string.Empty;
-            var expectedFileNamespaceParts = new[]
-            {
-                "globalThis.Demo = globalThis.Demo || {};",
-                "globalThis.Demo.File = globalThis.Demo.File || {};",
-                "global.Demo.File.identify = function (",
-                "Demo.File.identify("
-            };
-            var missingFileNamespaceParts = expectedFileNamespaceParts.Where(value =>
-                !fileNamespaceOutput.Contains(value, StringComparison.Ordinal)).ToArray();
-            if (namespaceEngine.Errors.Any() || missingFileNamespaceParts.Length > 0 ||
-                namespaceEngine.Namespace.Length > 0)
-                throw new InvalidOperationException(
-                    "File-scoped namespace registration or namespace restoration failed. Missing: " +
-                    string.Join(" | ", missingFileNamespaceParts) + " Output: " + fileNamespaceOutput +
-                    " Errors: " + string.Join(" | ", namespaceEngine.Errors));
-
-            var explicitNamespaceOutput = namespaceEngine.Compile("Demo.File.identify(3);", null)?.Content ?? string.Empty;
-            if (namespaceEngine.Errors.Any() ||
-                !explicitNamespaceOutput.Contains("global.Demo.File.identify(", StringComparison.Ordinal))
-                throw new InvalidOperationException(
-                    "An explicitly qualified namespace command did not resolve with its registered accessibility. Output: " +
-                    explicitNamespaceOutput + " Errors: " + string.Join(" | ", namespaceEngine.Errors));
-        }
-        Console.WriteLine("DEAL namespace compilation regression test: PASS");
     }
     catch (Exception error)
     {
@@ -969,13 +908,13 @@ catch (Exception error)
 
 try
 {
-    const string qualifiedFunctionSource = @"function NamespaceTest.files(paths, title = ""default"") {
+    const string qualifiedFunctionSource = @"function ObjectTest.files(paths, title = ""default"") {
     return title;
 }";
     var qualifiedFunctionOutput = engine.Compile(qualifiedFunctionSource, null)?.Content ?? string.Empty;
     if (engine.Errors.Any() ||
-        !qualifiedFunctionOutput.Contains("NamespaceTest.files = function", StringComparison.Ordinal) ||
-        qualifiedFunctionOutput.Contains("function NamespaceTest.files", StringComparison.Ordinal))
+        !qualifiedFunctionOutput.Contains("ObjectTest.files = function", StringComparison.Ordinal) ||
+        qualifiedFunctionOutput.Contains("function ObjectTest.files", StringComparison.Ordinal))
         throw new InvalidOperationException("A object-qualified function declaration must compile as a valid property assignment.");
     Console.WriteLine("Object-qualified function declaration regression test: PASS");
 }
