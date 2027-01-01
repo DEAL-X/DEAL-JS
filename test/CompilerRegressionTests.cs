@@ -1,7 +1,9 @@
 using MiMFa.Engine.DEAL.JS;
+using MiMFa.Engine.Model;
 using MiMFa.Core.Resources;
 using MiMFa.Net.Browsers;
 using System.Reflection;
+using System.Collections.Generic;
 
 var addressOnly = args.Any(argument => argument.Equals("--resource-address-only", StringComparison.OrdinalIgnoreCase));
 var updateExpects = args.Any(argument => argument.Equals("--update-expects", StringComparison.OrdinalIgnoreCase));
