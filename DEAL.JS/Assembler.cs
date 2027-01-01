@@ -259,17 +259,21 @@ namespace MiMFa.Engine.DEAL.JS
 
         private bool IsClassMemberName(NodeWalker walker)
         {
-            if (walker?.ProcedureFront?.Is("(") != true ||
-                ClassBodyLocalities.Count == 0 ||
-                ClassBodyLocalities.Peek() != Location)
+            if (walker?.ProcedureFront?.Is("(") != true || ClassBodyLocalities.Count == 0)
                 return false;
+
+            var before = walker.ProcedureBefore;
+            // Explicit accessibility modifiers can introduce a class method at a
+            // parser locality different from the class body's recorded locality.
+            // They are unambiguous here: the next token is the method parameter list.
+            if (before?.Is("public", "private", "protected") == true)
+                return true;
 
             // Only treat a name at the direct class-body depth as a method key.
             // A call inside a method body is one lexical scope deeper and must
             // continue through normal DEAL accessibility resolution.
-            var before = walker.ProcedureBefore;
-            return before?.Is("{", "}", ";", "static", "get", "set", "async",
-                "public", "private", "protected", "*", "#") == true;
+            if (ClassBodyLocalities.Peek() != Location) return false;
+            return before?.Is("{", "}", ";", "static", "get", "set", "async", "*", "#") == true;
         }
 
         private bool IsAccessibilityAssignmentTarget(NodeWalker walker)
