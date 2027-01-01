@@ -1161,6 +1161,9 @@ static void RunNestedUseResolutionTests()
 
         using var applicationRootEngine = new Engine();
         applicationRootEngine.Resource.ApplicationDirectory = appRoot;
+        var allowanceEntry = applicationRootEngine.GetAllowanceFile(applicationModuleDirectory);
+        if (!string.Equals(Path.GetFullPath(allowanceEntry), Path.GetFullPath(applicationModuleEntry), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("A directory module was not resolved to its .djs entry file: " + allowanceEntry);
         var applicationRootOutput = applicationRootEngine.Compile("use test;", mainFile)?.Content ?? string.Empty;
         if (applicationRootEngine.Errors.Any() ||
             !applicationRootOutput.Contains("global.applicationRootModuleMarker", StringComparison.Ordinal))
