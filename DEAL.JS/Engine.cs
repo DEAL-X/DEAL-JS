@@ -305,19 +305,12 @@ namespace MiMFa.Engine.DEAL.JS
 
         public override Output Compile(string content, string source)
         {
-            return Compile(new Input(content, source));
-        }
-
-        public override Output Compile(Input input)
-        {
-            if (input == null) return base.Compile(input);
-            string source = input.Source;
             string s = source?.ToLowerInvariant();
             if (!string.IsNullOrEmpty(s) && !AcceptanceExtension.Any(a => s.EndsWith(a)))
-                return new Output(input.Content, source);
+                return new Output(content, source);
 
             ClearUsedDependencies();
-            Output op = base.Compile(input);
+            Output op = base.Compile(content, source);
             if (op != null)
             {
                 var dependencies = UsedDependencies.ToArray();
