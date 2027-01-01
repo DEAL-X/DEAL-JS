@@ -357,6 +357,7 @@ namespace MiMFa.Engine.DEAL.JS
                 !isClassMemberName &&
                 token.Is(TokenType.Keyword, TokenType.FunctionKeyword, TokenType.IdentifierKeyword, TokenType.NamespaceKeyword) &&
                 walker.ProcedureBefore?.Is(TokenType.ConcatenatorSymbol) != true &&
+                walker.Peek(-1)?.Is(TokenType.ConcatenatorSymbol) != true &&
                 !IsAccessibilityAssignmentTarget(walker) &&
                 !(NodesStack.Any(n => n?.Token?.Is(TokenType.ObjectData) == true) && walker.ProcedureFront?.Is(":") == true))
                 token.Value = Engine.ResolveRegisteredName(token.Value);
