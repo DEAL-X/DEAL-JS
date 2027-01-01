@@ -480,7 +480,8 @@ namespace MiMFa.Engine.DEAL.JS
 
             int num = 0;
             bool isRemote = (Engine.Resource as UniversalResourceProvider)?.CurrentRemoteAddress != null;
-            if (!isRemote && !Path.HasExtension(file))
+            bool isDirectoryEntry = string.Equals(Path.GetFileName(file.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)), ".djs", StringComparison.OrdinalIgnoreCase);
+            if (!isRemote && !Path.HasExtension(file) && !isDirectoryEntry)
             {
                 foreach (var item in Engine.AllowanceExtension)
                 {
