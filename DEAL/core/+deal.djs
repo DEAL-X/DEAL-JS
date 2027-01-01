@@ -7,7 +7,7 @@ class DEAL {
             throw new TypeError("DEAL.invoke expects a callable function.");
 
         const argumentMap = args == null ? {} : args;
-        // Namespace methods can be registered under their fully qualified name.
+        // Object methods can be registered under their qualified member path.
         // Host-bound methods may not expose Function.name, so keep the compiler hint.
         const callableName = typeof fn.name === "string" ? fn.name.replace(/^bound\s+/, "") : "";
         const functionName = (typeof functionNameHint === "string" ? functionNameHint : callableName).replace(/^bound\s+/, "");
