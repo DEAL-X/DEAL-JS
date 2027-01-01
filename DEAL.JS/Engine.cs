@@ -251,7 +251,13 @@ namespace MiMFa.Engine.DEAL.JS
         /// Registers a JavaScript lexical binding. Local bindings shadow namespace
         /// accessibility declarations but are emitted as ordinary lexical names.
         /// </summary>
-        public virtual bool SetLocalKeyword(Node node)
+        public virtual bool SetLocalKeyword(Node node) => SetLocalKeyword(node, node?.Location ?? -1);
+
+        /// <summary>
+        /// Registers a JavaScript lexical binding at its assembler scope, rather than
+        /// the parser token's source location. Parser nodes do not carry lexical depth.
+        /// </summary>
+        public virtual bool SetLocalKeyword(Node node, int locality)
         {
             if (node == null) return false;
             var name = QualifyName(node.Token.Value);
@@ -263,7 +269,7 @@ namespace MiMFa.Engine.DEAL.JS
             try
             {
                 Accessibility = "Local";
-                return SetRegisteredEntry(Keywords, name, node.Token.Type, node.Location, null, "Local", false);
+                return SetRegisteredEntry(Keywords, name, node.Token.Type, locality, null, "Local", false);
             }
             finally
             {
