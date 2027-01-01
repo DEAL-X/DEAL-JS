@@ -88,7 +88,7 @@ if (!addressOnly)
             compactLocalBindingOutput.Contains("this.records.push", StringComparison.Ordinal) ||
             compactLocalBindingOutput.Contains("this.values.push", StringComparison.Ordinal))
             throw new InvalidOperationException(
-                "Local JavaScript declarations were incorrectly resolved as private namespace members. Output: " +
+                "Local JavaScript declarations were incorrectly resolved as private DEAL members. Output: " +
                 localBindingOutput + " Errors: " + string.Join(" | ", localBindingEngine.Errors));
         using var multiLocalBindingEngine = new Engine();
         const string multiLocalBindingSource = @"
