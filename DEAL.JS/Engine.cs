@@ -18,8 +18,6 @@ namespace MiMFa.Engine.DEAL.JS
         public string GlobalName { get; set; } = "global";
         public string LocalName { get; set; } = "this";
 
-        /// <summary>The namespace currently active while assembling a namespace body.</summary>
-        public string Namespace { get; private set; } = "";
         public string Accessibility { get; set; } = "";
 
         public string UseAttachmentSymbol { get; set; } = "+";
@@ -82,62 +80,11 @@ namespace MiMFa.Engine.DEAL.JS
                 output.AppendLine(dependency.Content);
         }
 
-        private void EnsureNamespacePath(string namespaceName)
-        {
-            if (string.IsNullOrWhiteSpace(namespaceName)) return;
-            foreach (var registry in new[] { Keywords, ActionCommands, FunctionCommands, DefinitionCommands })
-            {
-                var current = registry;
-                foreach (var part in namespaceName.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    var key = ReferenceEquals(registry, Keywords) ? part : part.ToLowerInvariant();
-                    if (!current.TryGetValue(key, out var child))
-                        current[key] = child = new Keywords(part, TokenType.Unknown, -1);
-                    current = child;
-                }
-            }
-        }
-
-        public virtual string EnterNamespace(string name)
-        {
-            var previous = Namespace;
-            if (!string.IsNullOrWhiteSpace(name))
-                Namespace = string.IsNullOrWhiteSpace(previous) ? name.Trim('.') : previous + "." + name.Trim('.');
-            EnsureNamespacePath(Namespace);
-            return previous;
-        }
-        public virtual void EnsureNamespace(string name)
-        {
-            EnsureNamespacePath(name);
-        }
-
-        public virtual void ExitNamespace(string previousNamespace)
-        {
-            Namespace = previousNamespace ?? "";
-        }
-        public virtual string QualifyName(string name)
-        {
-            if (string.IsNullOrWhiteSpace(name) || name.Contains(".") || string.IsNullOrWhiteSpace(Namespace))
-                return name;
-            return Namespace + "." + name;
-        }
-
         private Keywords GetScopedEntry(Keywords registry, string name, TokenType? type = null)
         {
             if (registry == null || string.IsNullOrWhiteSpace(name)) return null;
-            if (name.Contains("."))
-                return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
-
-            var scope = Namespace;
-            while (!string.IsNullOrWhiteSpace(scope))
-            {
-                var candidate = scope + "." + name;
-                var scoped = type.HasValue ? registry.Get(type.Value, candidate.Split('.')) : registry.Get(candidate.Split('.'));
-                if (scoped != null) return scoped;
-                int dot = scope.LastIndexOf('.');
-                scope = dot < 0 ? "" : scope.Substring(0, dot);
-            }
-            return type.HasValue ? registry.Get(type.Value, name.Split('.')) : registry.Get(name.Split('.'));
+            var parts = name.Split('.');
+            return type.HasValue ? registry.Get(type.Value, parts) : registry.Get(parts);
         }
         private static int AccessibilityPriority(string accessibility)
         {
@@ -160,66 +107,40 @@ namespace MiMFa.Engine.DEAL.JS
             return registry.GetDefinitions(parts);
         }
 
-        private Keywords FindRegisteredEntry(string name, string namespaceName)
+        private Keywords FindRegisteredEntry(string name)
         {
-            var qualifiedName = string.IsNullOrWhiteSpace(namespaceName) ? name : namespaceName + "." + name;
-            return FindRegisteredEntries(Keywords, qualifiedName, false)
-                .Concat(FindRegisteredEntries(ActionCommands, qualifiedName, true))
-                .Concat(FindRegisteredEntries(FunctionCommands, qualifiedName, true))
-                .Concat(FindRegisteredEntries(DefinitionCommands, qualifiedName, true))
-                // Resolve the nearest lexical/local registration first. Accessibility
-                // is only a tie-breaker within the same locality.
+            return FindRegisteredEntries(Keywords, name, false)
+                .Concat(FindRegisteredEntries(ActionCommands, name, true))
+                .Concat(FindRegisteredEntries(FunctionCommands, name, true))
+                .Concat(FindRegisteredEntries(DefinitionCommands, name, true))
                 .OrderByDescending(entry => entry.Locality)
                 .ThenBy(entry => AccessibilityPriority(entry.Accessibility))
                 .FirstOrDefault();
         }
 
-        private string ApplyRegisteredAccessibility(Keywords entry, string qualifiedName)
+        private string ApplyRegisteredAccessibility(Keywords entry, string name)
         {
             switch ((entry?.Accessibility ?? "").ToLowerInvariant())
             {
-                case "local": return qualifiedName.Substring(qualifiedName.LastIndexOf('.') + 1);
-                case "public": return UniversalName + "." + qualifiedName;
-                case "internal": return GlobalName + "." + qualifiedName;
-                case "protected": return qualifiedName;
-                case "private": return LocalName + "." + qualifiedName;
-                default: return qualifiedName;
+                case "local": return name;
+                case "public": return UniversalName + "." + name;
+                case "internal": return GlobalName + "." + name;
+                case "protected": return name;
+                case "private": return LocalName + "." + name;
+                default: return name;
             }
         }
 
         public virtual string ResolveRegisteredName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return name;
-            EnsureNamespacePath(Namespace);
-
             if (name.StartsWith(UniversalName + ".", StringComparison.Ordinal) ||
                 name.StartsWith(GlobalName + ".", StringComparison.Ordinal) ||
                 name.StartsWith(LocalName + ".", StringComparison.Ordinal) ||
                 name.StartsWith("this.", StringComparison.Ordinal)) return name;
 
-            if (name.Contains("."))
-            {
-                var parts = name.Split('.');
-                var explicitNamespace = string.Join(".", parts.Take(parts.Length - 1));
-                EnsureNamespacePath(explicitNamespace);
-                var explicitSymbol = FindRegisteredEntry(parts[parts.Length - 1], explicitNamespace);
-                return explicitSymbol == null ? name : ApplyRegisteredAccessibility(explicitSymbol, name);
-            }
-
-            var scope = Namespace;
-            while (true)
-            {
-                var symbol = FindRegisteredEntry(name, scope);
-                if (symbol != null)
-                {
-                    var qualifiedName = string.IsNullOrWhiteSpace(scope) ? name : scope + "." + name;
-                    return ApplyRegisteredAccessibility(symbol, qualifiedName);
-                }
-                if (string.IsNullOrWhiteSpace(scope)) break;
-                int dot = scope.LastIndexOf('.');
-                scope = dot < 0 ? "" : scope.Substring(0, dot);
-            }
-            return name;
+            var symbol = FindRegisteredEntry(name);
+            return symbol == null ? name : ApplyRegisteredAccessibility(symbol, name);
         }
 
         private bool SetRegisteredEntry(Keywords registry, string name, TokenType type, int location, object metadata, string defaultAccessibility, bool ignoreCase)
@@ -228,7 +149,6 @@ namespace MiMFa.Engine.DEAL.JS
             var keys = parts.Select(n => new KeyValuePair<string, string>(ignoreCase ? n.ToLowerInvariant() : n, n)).ToArray();
             string namespaceName = parts.Length > 1 ? string.Join(".", parts.Take(parts.Length - 1)) : "";
             string accessibility = string.IsNullOrWhiteSpace(Accessibility) ? defaultAccessibility : Accessibility;
-            EnsureNamespacePath(namespaceName);
             return registry.Set(type, location, metadata, namespaceName, accessibility, keys);
         }
 
@@ -243,12 +163,12 @@ namespace MiMFa.Engine.DEAL.JS
         public override bool SetKeyword(Node node, object metadata = null)
         {
             if (node == null) return false;
-            var name = QualifyName(node.Token.Value);
+            var name = node.Token.Value;
             return SetRegisteredEntry(Keywords, name, node.Token.Type, node.Location, metadata, "Private", false);
         }
 
         /// <summary>
-        /// Registers a JavaScript lexical binding. Local bindings shadow namespace
+        /// Registers a JavaScript lexical binding. Local bindings shadow DEAL
         /// accessibility declarations but are emitted as ordinary lexical names.
         /// </summary>
         public virtual bool SetLocalKeyword(Node node) => SetLocalKeyword(node, node?.Location ?? -1);
@@ -260,7 +180,7 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual bool SetLocalKeyword(Node node, int locality)
         {
             if (node == null) return false;
-            var name = QualifyName(node.Token.Value);
+            var name = node.Token.Value;
 
             // Lexical JavaScript bindings must never inherit the surrounding DEAL
             // declaration's accessibility (for example, a private function body).
@@ -332,7 +252,7 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual bool SetActionCommand(Node node, object metadata = null)
         {
             if (node == null) return false;
-            var name = QualifyName(node.Token.Value);
+            var name = node.Token.Value;
             return SetRegisteredEntry(ActionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
         }
         public virtual Keywords GetActionCommand(string name) => GetScopedEntry(ActionCommands, name.ToLowerInvariant());
@@ -341,7 +261,7 @@ namespace MiMFa.Engine.DEAL.JS
         public virtual bool SetFunctionCommand(Node node, object metadata = null)
         {
             if (node == null) return false;
-            var name = QualifyName(node.Token.Value);
+            var name = node.Token.Value;
             return SetRegisteredEntry(FunctionCommands, name, node.Token.Type, node.Location, metadata, "Internal", true);
         }
         public virtual Keywords GetFunctionCommand(string name) => GetScopedEntry(FunctionCommands, name.ToLowerInvariant());
@@ -353,7 +273,7 @@ namespace MiMFa.Engine.DEAL.JS
         }
         public virtual bool SetDefinitionCommand(string name, TokenType type, int location, object metadata = null)
         {
-            name = QualifyName(name);
+            // Dotted command names remain ordinary object-member paths.
             return SetRegisteredEntry(DefinitionCommands, name, type, location, metadata, "Internal", true);
         }
         public virtual Keywords GetDefinitionCommand(string name) => GetScopedEntry(DefinitionCommands, name.ToLowerInvariant());
@@ -532,21 +452,6 @@ namespace MiMFa.Engine.DEAL.JS
                 CreateReturnedBlockNode(body)
             );
         }
-        public virtual Node CreateNamespaceNode(string ns, Node node)
-        {
-            var statements = new List<Node>();
-            string path = UniversalName;
-            foreach (var part in (ns ?? "").Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                path += "." + part;
-                string initialization = path + " = " + path + " || {};";
-                statements.Add(new Node(new Token(TokenType.Unknown, initialization), NodeType.Line));
-                string localPath = "this" + path.Substring(UniversalName.Length);
-                string localInitialization = localPath + " = " + localPath + " || " + path + ";";
-                statements.Add(new Node(new Token(TokenType.Unknown, localInitialization), NodeType.Line));
-            }
-            if (node != null) statements.Add(node);
-            return new Node(null, NodeType.Chunk, 0, statements.ToArray());
-        }
+
     }
 }
