@@ -242,6 +242,21 @@ namespace MiMFa.Engine.DEAL.JS
             }
         }
 
+        private bool IsClassDeclarationName(NodeWalker walker)
+        {
+            // Accessible class declarations may be rewritten to "global.Name = class global.Name".
+            // Walk backwards over the qualified name so its final identifier is not resolved again.
+            int offset = -1;
+            while (walker.Peek(offset)?.Is(".") == true)
+            {
+                offset--;
+                if (walker.Peek(offset)?.Is(TokenType.IdentifierKeyword, TokenType.Keyword) != true)
+                    return false;
+                offset--;
+            }
+            return walker.Peek(offset)?.Is("class") == true;
+        }
+
         private bool IsClassMemberName(NodeWalker walker)
         {
             if (walker?.ProcedureFront?.Is("(") != true ||
@@ -312,7 +327,7 @@ namespace MiMFa.Engine.DEAL.JS
                 token.Is(TokenType.FunctionKeyword) &&
                 string.Equals(token.Value, "function", System.StringComparison.OrdinalIgnoreCase);
             bool isDeclarationName =
-                walker.Peek(-1)?.Is("class") == true ||
+                IsClassDeclarationName(walker) ||
                 walker.ProcedureBefore?.Is("function", "command", "def", "class", "const", "let", "var", "consider") == true;
             // JavaScript accessor names are property keys, not variable references.
             // Resolving a registered DEAL symbol here would produce invalid syntax
