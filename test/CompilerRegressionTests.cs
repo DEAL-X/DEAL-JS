@@ -915,7 +915,7 @@ try
     if (engine.Errors.Any() ||
         !qualifiedFunctionOutput.Contains("ObjectTest.files = function", StringComparison.Ordinal) ||
         qualifiedFunctionOutput.Contains("function ObjectTest.files", StringComparison.Ordinal))
-        throw new InvalidOperationException("A object-qualified function declaration must compile as a valid property assignment.");
+        throw new InvalidOperationException("An object-qualified function declaration must compile as a valid property assignment.");
     Console.WriteLine("Object-qualified function declaration regression test: PASS");
 }
 catch (Exception error)
