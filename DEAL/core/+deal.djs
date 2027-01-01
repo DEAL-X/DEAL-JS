@@ -76,7 +76,7 @@ class DEAL {
             parameters.push(readCollectionItem(storedParameters, i));
 
         // Prefer the actual JavaScript callable signature when it is available.
-        // Registered metadata can be incomplete for imported namespace commands;
+        // Registered metadata can be incomplete for imported object-qualified commands;
         // using a partial list shifts later named parameters (for example, "unit").
         const inferredParameters = inferParameters(fn);
         if (inferredParameters.length > 0) {
