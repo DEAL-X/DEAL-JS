@@ -167,8 +167,10 @@ namespace MiMFa.Engine.DEAL.JS
                 .Concat(FindRegisteredEntries(ActionCommands, qualifiedName, true))
                 .Concat(FindRegisteredEntries(FunctionCommands, qualifiedName, true))
                 .Concat(FindRegisteredEntries(DefinitionCommands, qualifiedName, true))
-                .OrderBy(entry => AccessibilityPriority(entry.Accessibility))
-                .ThenByDescending(entry => entry.Locality)
+                // Resolve the nearest lexical/local registration first. Accessibility
+                // is only a tie-breaker within the same locality.
+                .OrderByDescending(entry => entry.Locality)
+                .ThenBy(entry => AccessibilityPriority(entry.Accessibility))
                 .FirstOrDefault();
         }
 
