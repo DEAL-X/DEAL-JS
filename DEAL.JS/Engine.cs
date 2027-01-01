@@ -255,7 +255,20 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (node == null) return false;
             var name = QualifyName(node.Token.Value);
-            return SetRegisteredEntry(Keywords, name, node.Token.Type, node.Location, null, "Local", false);
+
+            // Lexical JavaScript bindings must never inherit the surrounding DEAL
+            // declaration's accessibility (for example, a private function body).
+            // Save and restore the active modifier so this registration is always Local.
+            var previousAccessibility = Accessibility;
+            try
+            {
+                Accessibility = "Local";
+                return SetRegisteredEntry(Keywords, name, node.Token.Type, node.Location, null, "Local", false);
+            }
+            finally
+            {
+                Accessibility = previousAccessibility;
+            }
         }
 
         public override Keywords GetKeyword(string name) => GetScopedEntry(Keywords, name);
