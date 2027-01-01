@@ -1149,7 +1149,7 @@ namespace MiMFa.Engine.DEAL.JS
                 // the invocation already contains the complete bound callee.
                 // The member-chain assembler can wrap a rewritten invocation in
                 // intermediate member-chain nodes. Find the invocation within that
-                // qualified expression before prefixing it with the namespace.
+                // qualified expression before prefixing it with the object-member path.
                 var rewrittenInvocation = qualifiedChild?.Seek(n =>
                     n.Is(NodeType.CallStructure) &&
                     string.Equals(n.Token?.Value, "DEAL.invoke", StringComparison.Ordinal));
