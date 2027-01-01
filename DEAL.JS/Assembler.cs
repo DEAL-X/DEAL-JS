@@ -544,8 +544,13 @@ namespace MiMFa.Engine.DEAL.JS
 
                 if (depth == 0 && expectBinding)
                 {
-                    if (candidate.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword, TokenType.NamespaceKeyword))
+                    if (candidate.Token != null &&
+                        System.Text.RegularExpressions.Regex.IsMatch(candidate.Token.Value, @"^[A-Za-z_$][A-Za-z0-9_$]*$") &&
+                        !IsJavaScriptKeyword(candidate.Token.Value))
                     {
+                        // A later declarator in "let first = 0, second = 1" may
+                        // be tokenized as an ordinary identifier rather than a
+                        // registered keyword. It is still a lexical binding.
                         Engine.SetLocalKeyword(candidate);
                         expectBinding = false;
                     }
