@@ -19,6 +19,7 @@ namespace MiMFa.Engine.DEAL.JS
         private bool IsNamespaceBodyNext { get; set; }
         private bool IsAccessorNameNext { get; set; }
         private readonly HashSet<Node> PreAccessibleDefinitions = new HashSet<Node>();
+        private readonly Stack<int> ClassBodyLocalities = new Stack<int>();
 
         private string AccessibleName(string name, bool isCommand)
         {
@@ -254,23 +255,17 @@ namespace MiMFa.Engine.DEAL.JS
 
         private bool IsClassMemberName(NodeWalker walker)
         {
-            if (walker?.ProcedureFront?.Is("(") != true) return false;
+            if (walker?.ProcedureFront?.Is("(") != true ||
+                ClassBodyLocalities.Count == 0 ||
+                ClassBodyLocalities.Peek() != Location)
+                return false;
 
-            // NodesStack is a Stack and enumerates from the current node outward.
-            // The class-body scope therefore appears before its owning class node.
-            // A method declaration is assembled before its own body is entered, so
-            // exactly one brace must be encountered before the class node. Inside
-            // a method body there are at least two braces and normal name resolution
-            // must remain enabled.
-            int nestedBlocks = 0;
-            foreach (var ancestor in NodesStack)
-            {
-                if (ancestor?.Token?.Is("{") == true)
-                    nestedBlocks++;
-                else if (ancestor?.Token?.Is("class") == true)
-                    return nestedBlocks == 1;
-            }
-            return false;
+            // Only treat a name at the direct class-body depth as a method key.
+            // A call inside a method body is one lexical scope deeper and must
+            // continue through normal DEAL accessibility resolution.
+            var before = walker.ProcedureBefore;
+            return before?.Is("{", "}", ";", "static", "get", "set", "async",
+                "public", "private", "protected", "*", "#") == true;
         }
 
         private bool IsAccessibilityAssignmentTarget(NodeWalker walker)
@@ -591,6 +586,13 @@ namespace MiMFa.Engine.DEAL.JS
             var lname = node.Token.Value.ToLower();
             switch (lname)
             {
+                case "class":
+                    // The class body is assembled one lexical scope deeper. Track
+                    // that exact depth instead of inferring it from token ancestors.
+                    ClassBodyLocalities.Push(Location + 1);
+                    try { return base.AssembleStatementNode(node, walker); }
+                    finally { ClassBodyLocalities.Pop(); }
+
                 case "namespace":
                     var namespaceParts = new List<string>();
                     var namespacePart = walker.WalkProcedure();
