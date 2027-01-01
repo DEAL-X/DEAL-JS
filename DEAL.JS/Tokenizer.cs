@@ -385,6 +385,19 @@ namespace MiMFa.Engine.DEAL.JS
             // modules use their active URL as the base; plain names remain CWD-relative.
             var baseAddress = remoteBase ?? Engine.Input?.Source;
             var resolved = Engine.Resource.Normalize(path, baseAddress) ?? path;
+            // Bare module names first retain their process-relative meaning. If that
+            // address does not exist, also allow the stable application root so
+            // Console commands such as "use test" work independently of its CWD.
+            bool isBareLocalAddress = !Path.IsPathRooted(path) &&
+                !path.StartsWith(".", StringComparison.Ordinal) &&
+                !path.StartsWith("~", StringComparison.Ordinal) &&
+                !Uri.TryCreate(path, UriKind.Absolute, out _);
+            if (isBareLocalAddress && !Engine.Resource.Exists(resolved))
+            {
+                var applicationRootAddress = Engine.Resource.Normalize("/" + path.TrimStart('/', '\\\\'));
+                if (Engine.Resource.Exists(applicationRootAddress))
+                    resolved = applicationRootAddress;
+            }
             if (!Path.IsPathRooted(resolved) &&
                 !(resolved.Length >= 2 && char.IsLetter(resolved[0]) && resolved[1] == ':') &&
                 Uri.TryCreate(resolved, UriKind.Absolute, out var address))
