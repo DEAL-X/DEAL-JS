@@ -883,7 +883,7 @@ Selectors support:
 - **Numeric indexes**, including negative indexes, against arrays and array-like values.
 - **Nested partial-object and function predicates** against arrays, iterables, or a single object.
 
-The built-in `select` instruction is a separate projection operation. It projects fields from records and does not require the optional selector module; import `/deal/query/select` only when using the optional `Select` namespace and its `select all`, `select any`, or `select one` extensions.
+The built-in `select` instruction is a separate projection operation. It projects fields from records and does not require the optional selector module; import `/deal/query/select` only when using the optional `Select` object and its `select all`, `select any`, or `select one` extensions.
 
 ### Handlers
 There are multiple defined variables accessible globally, which users can interact with.
