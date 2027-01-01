@@ -127,6 +127,34 @@ if (!addressOnly)
             throw new InvalidOperationException(
                 "The core noise-word reserve removed the JavaScript identifier 'each'. Output: " +
                 eachIdentifierOutput + " Errors: " + string.Join(" | ", eachIdentifierEngine.Errors));
+        using var sameScopeShadowEngine = new Engine();
+        const string sameScopeShadowSource = @"
+            private open = ""outer open"";
+            const open = 1;
+            return open;
+        ";
+        var sameScopeShadowOutput = sameScopeShadowEngine.Compile(sameScopeShadowSource, null)?.Content ?? string.Empty;
+        var compactSameScopeShadowOutput = System.Text.RegularExpressions.Regex.Replace(sameScopeShadowOutput, @"\s+", string.Empty);
+        if (sameScopeShadowEngine.Errors.Any() ||
+            !compactSameScopeShadowOutput.Contains("constopen=1;", StringComparison.Ordinal) ||
+            !compactSameScopeShadowOutput.Contains("returnopen;", StringComparison.Ordinal) ||
+            compactSameScopeShadowOutput.Contains("constglobal.open", StringComparison.Ordinal) ||
+            compactSameScopeShadowOutput.Contains("constthis.open", StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "A local declaration did not shadow an accessibility registration in the same scope. Output: " +
+                sameScopeShadowOutput + " Errors: " + string.Join(" | ", sameScopeShadowEngine.Errors));
+
+        var nestedKeywords = new MiMFa.Engine.JavaScript.Keywords("", TokenType.Unknown, -1);
+        nestedKeywords["scope"] = new MiMFa.Engine.JavaScript.Keywords("scope", TokenType.Unknown, -1);
+        nestedKeywords.Set(TokenType.Keyword, 2, null, "scope", "Private",
+            new KeyValuePair<string, string>("stale", "stale"));
+        nestedKeywords.Set(TokenType.Keyword, 1, null, "scope", "Private",
+            new KeyValuePair<string, string>("persistent", "persistent"));
+        nestedKeywords.RemoveAll(2);
+        if (nestedKeywords.GetDefinitions("scope", "stale").Any() ||
+            !nestedKeywords.GetDefinitions("scope", "persistent").Any())
+            throw new InvalidOperationException("Scoped keyword cleanup did not recursively remove only expired nested registrations.");
+
         using var accessorEngine = new Engine();
         const string accessorSource = @"
             private count = 0;
