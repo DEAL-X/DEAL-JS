@@ -1,15 +1,16 @@
 Use /deal/core;
 Use /console/handler;
 
-Handler.folder(
+return Handler.folder(
     "./",
-    title: "DEAL.JS Test Expected Results",
-    unit: "File",
-    alwaysPrint: true,
-    allowExecute: false,
-    allowCompile: false,
-    allowPrint: false,
-    allowClear: true,
-    allowRepeat: true,
-    allowAll: false
+    "DEAL.JS Test Expected Results",
+    false,
+    false,
+    false,
+    "File",
+    true,
+    true,
+    true,
+    false,
+    false
 );
