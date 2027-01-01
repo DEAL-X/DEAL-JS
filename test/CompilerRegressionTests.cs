@@ -201,13 +201,16 @@ if (!addressOnly)
         const string accessibleClassSource = @"
             public class File {
                 open() { return true; }
+                public clear() { return true; }
             }
         ";
         var accessibleClassOutput = accessibleClassEngine.Compile(accessibleClassSource, null)?.Content ?? string.Empty;
         var compactAccessibleClassOutput = System.Text.RegularExpressions.Regex.Replace(accessibleClassOutput, @"\s+", string.Empty);
         if (accessibleClassEngine.Errors.Any() ||
             !compactAccessibleClassOutput.Contains("global.File=classFile", StringComparison.Ordinal) ||
-            compactAccessibleClassOutput.Contains("classglobal.File", StringComparison.Ordinal))
+            compactAccessibleClassOutput.Contains("classglobal.File", StringComparison.Ordinal) ||
+            !compactAccessibleClassOutput.Contains("clear(){returntrue;}", StringComparison.Ordinal) ||
+            compactAccessibleClassOutput.Contains("global.clear()", StringComparison.Ordinal))
             throw new InvalidOperationException(
                 "An accessible class declaration emitted a qualified class identifier. Output: " +
                 accessibleClassOutput + " Errors: " + string.Join(" | ", accessibleClassEngine.Errors));
