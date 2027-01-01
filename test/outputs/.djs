@@ -11,6 +11,5 @@ return Handler.folder(
     true,
     true,
     true,
-    false,
     false
 );
