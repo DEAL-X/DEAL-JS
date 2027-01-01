@@ -100,10 +100,12 @@ if (sumCommand(a: 2) !== 7) throw new Error("Function-command metadata lookup fa
 
 // Namespace-qualified commands must register their parameter metadata too.
 command NamespaceTest = {};
-command NamespaceTest.files(paths, title = "default") => title;
+command NamespaceTest.files(paths, title = "default", allowExecute = true, allowCompile = true, allowPrint = true, unit = "File", alwaysPrint = false, allowClear = true, allowRepeat = true, allowAll = false) => unit;
 const namespaceEntry = application.Engine.GetKeywordOrCommand("NamespaceTest", "files");
 const namespaceMetadata = namespaceEntry ? namespaceEntry.MetaData : null;
 if (!namespaceMetadata || !namespaceMetadata.ContainsKey("parameters"))
     throw new Error("Namespace-qualified command metadata was not registered.");
 if (NamespaceTest.files([], title: "named") !== "named")
     throw new Error("Named arguments failed for a namespace-qualified command.");
+if (NamespaceTest.files([], unit: "Tests Category", allowRepeat: false) !== "Tests Category")
+    throw new Error("Later named parameters on a namespace-qualified command were not mapped to their declared positions.");
