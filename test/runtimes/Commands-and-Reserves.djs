@@ -54,6 +54,15 @@ if (global.defaultCMD_2(4).next().value !== 5 ||
     this.privateCMD_2(4).next().value !== 9)
     throw new Error("An async generator command did not preserve its declaration or accessibility.");
 
+// Dotted declarations are ordinary object-member paths. Initialize each
+// accessibility target explicitly; DEAL does not create implicit namespaces.
+global.name = global.name || {};
+globalThis.name = globalThis.name || {};
+this.name = this.name || {};
+global.name.space = global.name.space || {};
+globalThis.name.space = globalThis.name.space || {};
+this.name.space = this.name.space || {};
+
 command async * name.space.defaultCMD_3(value = 0) => value + 1;
 public async * command name.space.publicCMD_3(value = 0) => value + 2;
 internal async * command name.space.internalCMD_3(value = 0) => value + 3;
@@ -65,7 +74,7 @@ if (global.name.space.defaultCMD_3(4).next().value !== 5 ||
     global.name.space.internalCMD_3(4).next().value !== 7 ||
     name.space.protectedCMD_3(4).next().value !== 8 ||
     this.name.space.privateCMD_3(4).next().value !== 9)
-    throw new Error("A namespace-qualified async generator command used the wrong target.");
+    throw new Error("A object-qualified async generator command used the wrong target.");
 
 command defaultSettings = { mode: "default" };
 public command publicSettings = { mode: "public" };
@@ -91,7 +100,7 @@ if (global.name.space.defaultSettings.mode !== "default" ||
     global.name.space.internalSettings.mode !== "internal" ||
     name.space.protectedSettings.mode !== "protected" ||
     this.name.space.privateSettings.mode !== "private")
-    throw new Error("A namespace-qualified command object used the wrong accessibility target.");
+    throw new Error("A object-qualified command object used the wrong accessibility target.");
 
 function defaultFunction(value = 0) => value + 1;
 public function publicFunction(value = 0) => value + 2;
@@ -117,7 +126,7 @@ if (this.name.space.defaultFunction(1) !== 2 ||
     global.name.space.internalFunction(1) !== 4 ||
     name.space.protectedFunction(1) !== 5 ||
     this.name.space.privateFunction(1) !== 6)
-    throw new Error("A namespace-qualified function did not use the correct accessibility target.");
+    throw new Error("A object-qualified function did not use the correct accessibility target.");
 
 Consider defaultFreeValue be 1;
 Public consider publicFreeValue be 2;
@@ -143,7 +152,7 @@ if (this.name.space.defaultFreeValue !== 1 ||
     global.name.space.internalFreeValue !== 3 ||
     name.space.protectedFreeValue !== 4 ||
     this.name.space.privateFreeValue !== 5)
-    throw new Error("A namespace-qualified free definition used the wrong accessibility target.");
+    throw new Error("A object-qualified free definition used the wrong accessibility target.");
 
 // Explicit modifiers must apply to one declaration only.
 command commandAfterPrivate(value = 0) => value + 8;
