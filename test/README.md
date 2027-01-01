@@ -47,8 +47,8 @@ The `runtimes/` directory currently contains 20 separate executable `.djs` tests
 |---|---|
 | `Core-Language.djs` | `Consider`, `For each`, logical aliases, functions, commands, classes, constructors, and exception handling. |
 | `Compiler-Output-Boundaries.djs` | Complete-file global wrapper, template-literal expressions (including `by` calls), and safe trailing line comments. |
-| `Commands-and-Reserves.djs` | All five accessibility targets for commands, async generators, namespaced commands, command objects, action commands, ordinary functions, and free `Consider` definitions; command/action Internal defaults; other-definition Private defaults; one-declaration modifier scope; and reserve/delegation behavior. |
-| `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; namespaces; receiver preservation; `by` and its aliases. |
+| `Commands-and-Reserves.djs` | All five accessibility targets for commands, async generators, object-qualified commands, command objects, action commands, ordinary functions, and free `Consider` definitions; command/action Internal defaults; other-definition Private defaults; one-declaration modifier scope; and reserve/delegation behavior. |
+| `Named-Mixed-Arguments.djs` | Positional, named, and mixed arguments; defaults; metadata; object-qualified calls; receiver preservation; `by` and its aliases. |
 | `Data-Operations.djs` | `Make` and `Array` conversions, matrices, bytes/Base64, numeric and string normalization, and object helpers. |
 | `Collection-Queries.djs` | `select`, `collect`, `distinct by`, `where`, `order by`, `limit`, and `all`, `any`, `one` over records, nested paths, and regular expressions. |
 | `Mutation-Commands.djs` | Optional `by` target separators; array/object/File INSERT and UPDATE; WHERE-filtered DELETE; nested-array cleanup via `undefined`; in-place array identity; and native one-operand JavaScript `delete`. |
