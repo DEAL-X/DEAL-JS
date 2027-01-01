@@ -11,6 +11,8 @@ command Test.compare = function(name, fromExt = ".djs", toExt = ".js", pattern =
 	return application.Engine.Compare(`/test/outputs/${name}${toExt}`, `/test/expects/${name}${toExt}`, pattern);
 }
 
+// Keep this bootstrap call positional: it must work before the named-argument
+// metadata for imported Console commands is available in the runtime.
 Handler.files(
     [
         "/test/Inputs",
@@ -18,13 +20,13 @@ Handler.files(
         "/test/Expects",
         "/test/Runtimes"
     ],
-    title: "DEAL.JS Test Categories",
-    unit: "Tests Category",
-    alwaysPrint: false,
-    allowExecute: true,
-    allowCompile: false,
-    allowPrint: false,
-    allowClear: true,
-    allowRepeat: true,
-    allowAll: false
+    "DEAL.JS Test Categories",
+    true,
+    false,
+    false,
+    "Tests Category",
+    false,
+    true,
+    true,
+    false
 );
