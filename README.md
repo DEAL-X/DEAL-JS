@@ -110,7 +110,7 @@ The default depends on the declaration category:
 - **Commands and actions** default to `Internal`, so an unqualified `Command` or `# action` is assigned to `global.name`.
 - **Other definitions** default to `Private`, so a named `function` and a free `Consider name be value` definition are assigned to `this.name`.
 - An explicit modifier overrides the default for that declaration only. The next declaration returns to its own default.
-- Dotted object-member declarations retain their member path after the selected target, for example `global.object.item`, `globalThis.object.item`, `object.item`, or `this.object.item`. The object must be initialized explicitly, as with ordinary JavaScript property assignment.
+- Dotted object-member declarations retain their member path after the selected target, for example `global.object.item`, `globalThis.object.item`, `object.item`, or `this.object.item`. The object must be initialized explicitly, as with ordinary JavaScript property assignment. DEAL does not provide lexical `namespace` declarations or implicit namespace creation.
 - Explicit JavaScript `let`, `const`, and `var` declarations keep their normal lexical/declaration semantics; accessibility applies to free DEAL definitions that do not request one of those declaration forms.
 
 ```deal
@@ -123,7 +123,9 @@ Private command privateCommand(value = 0) => value + 5;
 
 Command async * defaultGenerator(value = 0) => value + 1;
 Public async * command publicGenerator(value = 0) => value + 3;
-global.name = global.name || {};\nglobal.name.space = global.name.space || {};\nCommand async * name.space.defaultGenerator(value = 0) => value + 1;
+global.name = global.name || {};
+global.name.space = global.name.space || {};
+Command async * name.space.defaultGenerator(value = 0) => value + 1;
 
 // Other definitions default to Private.
 function defaultFunction(value = 0) => value + 1;
