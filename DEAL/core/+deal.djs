@@ -75,8 +75,19 @@ class DEAL {
         for (let i = 0; i < parameterCount; i++)
             parameters.push(readCollectionItem(storedParameters, i));
 
-        if (parameters.length === 0)
-            parameters.push(...inferParameters(fn));
+        // Prefer the actual JavaScript callable signature when it is available.
+        // Registered metadata can be incomplete for imported namespace commands;
+        // using a partial list shifts later named parameters (for example, "unit").
+        const inferredParameters = inferParameters(fn);
+        if (inferredParameters.length > 0) {
+            const metadataMatches = parameters.length === inferredParameters.length &&
+                parameters.every((parameter, index) =>
+                    readMetadata(parameter, "name") === inferredParameters[index].name);
+            if (!metadataMatches) {
+                parameters.length = 0;
+                parameters.push(...inferredParameters);
+            }
+        }
 
         const values = [];
         const assigned = new Set();
