@@ -256,25 +256,19 @@ namespace MiMFa.Engine.DEAL.JS
         {
             if (walker?.ProcedureFront?.Is("(") != true) return false;
 
-            // The nearest class node identifies the active class body. Its opening
-            // brace is present in NodesStack; additional braces mean we are inside
-            // a method body or nested block, where ordinary identifier resolution
-            // must continue to work.
+            // NodesStack is a Stack and enumerates from the current node outward.
+            // The class-body scope therefore appears before its owning class node.
+            // A method declaration is assembled before its own body is entered, so
+            // exactly one brace must be encountered before the class node. Inside
+            // a method body there are at least two braces and normal name resolution
+            // must remain enabled.
+            int nestedBlocks = 0;
             foreach (var ancestor in NodesStack)
             {
-                if (ancestor?.Token?.Is("class") == true) return false;
                 if (ancestor?.Token?.Is("{") == true)
-                {
-                    // A direct class member has exactly one active block before
-                    // the class node: the class body itself.
-                    int nestedBlocks = 0;
-                    foreach (var item in NodesStack)
-                    {
-                        if (item?.Token?.Is("class") == true) break;
-                        if (item?.Token?.Is("{") == true) nestedBlocks++;
-                    }
+                    nestedBlocks++;
+                else if (ancestor?.Token?.Is("class") == true)
                     return nestedBlocks == 1;
-                }
             }
             return false;
         }
