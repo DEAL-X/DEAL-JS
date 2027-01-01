@@ -2,7 +2,7 @@
 use /deal/core;
 
 private first = function (query = null) {
-    return query;
+    return "private:" + query;
 };
 
 class RuntimeFile {
@@ -19,6 +19,6 @@ const file = new RuntimeFile();
 if (file.first("method") !== "method")
     throw new Error("A class method name was rewritten as an accessibility-qualified identifier.");
 
-if (file.inspect("private") !== "private")
+if (file.inspect("private") !== "private:private")
     throw new Error("A private DEAL function reference inside a class method was not resolved.");
 
