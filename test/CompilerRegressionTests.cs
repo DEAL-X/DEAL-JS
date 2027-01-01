@@ -1,4 +1,5 @@
 using MiMFa.Engine.DEAL.JS;
+using MiMFa.Engine.Put;
 using MiMFa.Engine.Model;
 using MiMFa.Core.Resources;
 using MiMFa.Net.Browsers;
@@ -945,6 +946,24 @@ catch (Exception error)
 {
     failed++;
     Console.Error.WriteLine("JavaScript declaration identifier regression test: FAIL");
+    Console.Error.WriteLine(error);
+}
+
+try
+{
+    const string regexMemberSource = @"command Test = function(name) { return name; };
+const validIdentifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(""name"");";
+    var regexMemberOutput = engine.Compile(regexMemberSource, null)?.Content ?? string.Empty;
+    if (engine.Errors.Any() ||
+        !regexMemberOutput.Contains(".test(", StringComparison.Ordinal) ||
+        regexMemberOutput.Contains(".global.Test(", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("A regex literal member call was incorrectly resolved as a DEAL command. Output: " + regexMemberOutput);
+    Console.WriteLine("JavaScript regex member-access regression test: PASS");
+}
+catch (Exception error)
+{
+    failed++;
+    Console.Error.WriteLine("JavaScript regex member-access regression test: FAIL");
     Console.Error.WriteLine(error);
 }
 
