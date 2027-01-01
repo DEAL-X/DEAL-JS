@@ -43,6 +43,13 @@ namespace MiMFa.Engine.JavaScript
             foreach (var item in this)
                 clone[item.Key] = item.Value?.CloneTree();
             clone.Alternatives.AddRange(Alternatives.Select(item => item.CloneTree()));
+            foreach (var item in Shadowed)
+            {
+                var stack = new Stack<Keywords>();
+                foreach (var shadowed in item.Value.Reverse())
+                    stack.Push(shadowed.CloneTree());
+                clone.Shadowed[item.Key] = stack;
+            }
             return clone;
         }
 
@@ -302,8 +309,13 @@ namespace MiMFa.Engine.JavaScript
             {
                 if (!TryGetValue(key, out var current)) continue;
 
-                int removedAlternatives = current.Alternatives.RemoveAll(item => item.Locality >= fromLocality);
-                count += removedAlternatives;
+                // Namespace nodes contain registrations at multiple lexical depths.
+                // Prune their descendants too; checking only the root leaves stale
+                // nested symbols available to later compilations and scopes.
+                if (current.Locality < fromLocality)
+                    count += current.RemoveAll(fromLocality);
+
+                count += current.Alternatives.RemoveAll(item => item.Locality >= fromLocality);
 
                 while (TryGetValue(key, out current) && current.Locality >= fromLocality)
                 {
@@ -319,7 +331,11 @@ namespace MiMFa.Engine.JavaScript
                     }
                     count++;
                     if (TryGetValue(key, out current))
+                    {
                         count += current.Alternatives.RemoveAll(item => item.Locality >= fromLocality);
+                        if (current.Locality < fromLocality)
+                            count += current.RemoveAll(fromLocality);
+                    }
                 }
             }
             return count;
