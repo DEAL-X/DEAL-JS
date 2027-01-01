@@ -551,7 +551,7 @@ namespace MiMFa.Engine.DEAL.JS
                         // A later declarator in "let first = 0, second = 1" may
                         // be tokenized as an ordinary identifier rather than a
                         // registered keyword. It is still a lexical binding.
-                        Engine.SetLocalKeyword(candidate);
+                        Engine.SetLocalKeyword(candidate, Location);
                         expectBinding = false;
                     }
                     else if (candidate.Is("{", "["))
@@ -589,8 +589,6 @@ namespace MiMFa.Engine.DEAL.JS
             var next2 = walker.ProcedureAfter;
 
             var lname = node.Token.Value.ToLower();
-            if (lname == "var" || lname == "let" || lname == "const")
-                RegisterLocalDeclarationIdentifiers(walker);
             switch (lname)
             {
                 case "namespace":
