@@ -16,7 +16,6 @@ namespace MiMFa.Engine.DEAL.JS
         private bool IsMutationArguments { get; set; }
         private int ByArgumentSwitch { get; set; }
         private AccessType? CurrentAccessibility { get; set; }
-        private bool IsNamespaceBodyNext { get; set; }
         private bool IsAccessorNameNext { get; set; }
         private readonly HashSet<Node> PreAccessibleDefinitions = new HashSet<Node>();
         private readonly Stack<int> ClassBodyLocalities = new Stack<int>();
@@ -24,7 +23,6 @@ namespace MiMFa.Engine.DEAL.JS
         private string AccessibleName(string name, bool isCommand)
         {
             var access = CurrentAccessibility ?? (isCommand ? AccessType.Internal : AccessType.Private);
-            name = Engine.QualifyName(name);
             switch (access)
             {
                 case AccessType.Public: return Engine.UniversalName + "." + name;
@@ -56,19 +54,10 @@ namespace MiMFa.Engine.DEAL.JS
             BreakSectionSwitch = BreakSequenceSwitch = 0;
             PreAccessibleDefinitions.Clear();
             if (!Initialize(compiler)) return new Node[0];
-            var previousNamespace = Engine.Namespace;
-            try
-            {
-                Assembled = new NodeWalker();
-                while (!walker.IsEnded)
-                    Assembled.Add(SectionAssembleNode(walker));
-                return Assembled.Content;
-            }
-            finally
-            {
-                // A file-scoped namespace applies only to this compilation unit.
-                Engine.ExitNamespace(previousNamespace);
-            }
+            Assembled = new NodeWalker();
+            while (!walker.IsEnded)
+                Assembled.Add(SectionAssembleNode(walker));
+            return Assembled.Content;
         }
 
         protected virtual Node TrimmedSectionAssembleNode(NodeWalker walker)
@@ -319,26 +308,6 @@ namespace MiMFa.Engine.DEAL.JS
                     (isObjectValue && !IsJavaScriptKeyword(token.Value)))
                     token.Update(TokenType.Keyword);
             }
-            if (token != null &&
-                !token.Is(Engine.UniversalName, Engine.GlobalName, Engine.LocalName, "this") &&
-                walker.ProcedureFront?.Is(TokenType.ConcatenatorSymbol) == true)
-            {
-                var qualifiedParts = new List<string> { token.Value };
-                int offset = 2;
-                var member = walker.PeekProcedure(offset);
-                while (member != null)
-                {
-                    qualifiedParts.Add(member.Value);
-                    offset++;
-                    var separator = walker.PeekProcedure(offset);
-                    if (separator?.Is(TokenType.ConcatenatorSymbol) != true) break;
-                    offset++;
-                    member = walker.PeekProcedure(offset);
-                }
-                if (qualifiedParts.Count > 1)
-                    Engine.EnsureNamespace(string.Join(".", qualifiedParts.Take(qualifiedParts.Count - 1)));
-            }
-
             bool isFunctionSyntax = token != null &&
                 token.Is(TokenType.FunctionKeyword) &&
                 string.Equals(token.Value, "function", System.StringComparison.OrdinalIgnoreCase);
@@ -497,30 +466,8 @@ namespace MiMFa.Engine.DEAL.JS
         }
         protected override Node AssembleScopeNode(Node node, NodeWalker walker)
         {
-            // A namespace's opening brace follows an identifier, which the base
-            // JavaScript assembler normally interprets as an object literal.
-            // Temporarily mark that identifier as a keyword so this brace is a block.
-            var before = walker.ProcedureBefore;
-            var previousType = before?.Token?.Type;
-            bool forceNamespaceBlock = IsNamespaceBodyNext;
-            if (forceNamespaceBlock)
-            {
-                IsNamespaceBodyNext = false;
-                if (before?.Token != null) before.Token.Update(TokenType.Keyword);
-            }
-
             int scopeLocality = Location + 1;
-            Node result;
-            try { result = base.AssembleScopeNode(node, walker); }
-            finally
-            {
-                if (forceNamespaceBlock && before?.Token != null)
-                    before.Token.Update(previousType);
-            }
-
-            // The base assembler already removes ordinary keyword entries. Remove
-            // command registrations at the same lexical depth as well; Keywords
-            // restores any outer entry that was shadowed in this scope.
+            var result = base.AssembleScopeNode(node, walker);
             Engine?.ActionCommands.RemoveAll(scopeLocality);
             Engine?.FunctionCommands.RemoveAll(scopeLocality);
             Engine?.DefinitionCommands.RemoveAll(scopeLocality);
@@ -593,45 +540,6 @@ namespace MiMFa.Engine.DEAL.JS
                     ClassBodyLocalities.Push(Location + 1);
                     try { return base.AssembleStatementNode(node, walker); }
                     finally { ClassBodyLocalities.Pop(); }
-
-                case "namespace":
-                    var namespaceParts = new List<string>();
-                    var namespacePart = walker.WalkProcedure();
-                    if (namespacePart == null) return node;
-                    namespaceParts.Add(namespacePart.Token.Value);
-                    while (walker.ProcedureFront?.Is(TokenType.ConcatenatorSymbol) == true)
-                    {
-                        walker.WalkProcedure();
-                        namespacePart = walker.WalkProcedure();
-                        if (namespacePart == null) break;
-                        namespaceParts.Add(namespacePart.Token.Value);
-                    }
-                    var namespaceName = string.Join(".", namespaceParts);
-                    bool fileScopedNamespace = walker.ProcedureFront?.Is(TokenType.TerminatorSymbol) == true;
-                    if (fileScopedNamespace)
-                    {
-                        walker.WalkProcedure();
-                        Engine.EnterNamespace(namespaceName);
-                        return Engine.CreateNamespaceNode(Engine.Namespace, null);
-                    }
-
-                    var previousNamespace = Engine.EnterNamespace(namespaceName);
-                    var fullNamespace = Engine.Namespace;
-                    Node namespaceBody;
-                    try
-                    {
-                        if (walker.ProcedureFront?.Is("{") == true)
-                        {
-                            IsNamespaceBodyNext = true;
-                            namespaceBody = AssembleNode(walker);
-                        }
-                        else namespaceBody = NormalSectionAssembleNode(walker);
-                    }
-                    finally
-                    {
-                        Engine.ExitNamespace(previousNamespace);
-                    }
-                    return Engine.CreateNamespaceNode(fullNamespace, namespaceBody);
 
                 case "#":
                 case "##":
