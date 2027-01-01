@@ -387,7 +387,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     Def definedVariable be procedure;
     Def functionVariable () be procedure;
     Def * generatorVariable (inp1) be procedure;
-    Def * namespaced.Variable (inp1, inp2) be procedure;
+    Def * objectName.Variable (inp1, inp2) be procedure;
     Def async asynchronus.Variable (inp1, inp2) be procedure;
     ```
     They will compile to:
@@ -403,7 +403,7 @@ Instead of supporting all JS structures, DEAL engine contains some special struc
     function * generatorVariable (inp1) {
         return procedure;
     }
-    namespaced.Variable = function * (inp1, inp2) {
+    objectName.Variable = function * (inp1, inp2) {
         return procedure;
     }
     asynchronus.Variable = async function (inp1, inp2) {
