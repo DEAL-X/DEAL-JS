@@ -1147,8 +1147,8 @@ namespace MiMFa.Engine.DEAL.JS
                 // final member is assembled. Do not leave the outer namespace
                 // nodes in front of that standalone DEAL.invoke expression:
                 // the invocation already contains the complete bound callee.
-                // The namespace assembler can wrap a rewritten invocation in
-                // intermediate namespace nodes. Find the invocation within that
+                // The member-chain assembler can wrap a rewritten invocation in
+                // intermediate member-chain nodes. Find the invocation within that
                 // qualified expression before prefixing it with the namespace.
                 var rewrittenInvocation = qualifiedChild?.Seek(n =>
                     n.Is(NodeType.CallStructure) &&
@@ -1179,7 +1179,7 @@ namespace MiMFa.Engine.DEAL.JS
         /// their original AST and generated JavaScript.
         /// </summary>
         /// <summary>
-        /// Removes namespace wrappers before a rewritten DEAL.invoke node while
+        /// Removes qualified-member wrappers before a rewritten DEAL.invoke node while
         /// retaining any expression nodes that follow that invocation (for
         /// example, a comparison operator and its right-hand operand).
         /// </summary>
@@ -1461,7 +1461,7 @@ namespace MiMFa.Engine.DEAL.JS
                     continue;
                 }
 
-                // Whitespace-separated namespace components have no explicit
+                // Whitespace-separated member components have no explicit
                 // separator token, so consecutive identifier tokens form the
                 // receiver chain.
                 if (candidate.Is(TokenType.Keyword, TokenType.IdentifierKeyword, TokenType.FunctionKeyword))
